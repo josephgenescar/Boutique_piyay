@@ -1125,6 +1125,133 @@ title: Akèy - Boutique Piyay
       .guide-option { padding: 17px; }
       .guide-option p { margin-bottom: 12px; }
     }
+    .sponsored-ad {
+      position: relative;
+      margin: 28px 0 36px;
+      overflow: hidden;
+      border-radius: 18px;
+      background: #172a2a;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+    }
+    .sponsored-ad-track {
+      display: flex;
+      transition: transform 0.55s ease;
+    }
+    .sponsored-ad-slide {
+      position: relative;
+      display: block;
+      flex: 0 0 100%;
+      height: clamp(190px, 25vw, 300px);
+      overflow: hidden;
+      color: #fff;
+      text-decoration: none;
+    }
+    .sponsored-ad-slide::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 25, 28, 0.78), rgba(10, 25, 28, 0.12) 78%);
+      content: '';
+    }
+    .sponsored-ad-slide img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 5s ease;
+    }
+    .sponsored-ad-slide:hover img { transform: scale(1.04); }
+    .sponsored-ad-copy {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: clamp(20px, 5vw, 64px);
+      width: min(460px, calc(100% - 112px));
+      transform: translateY(-50%);
+    }
+    .sponsored-ad-label {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.32);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .sponsored-ad-copy strong {
+      display: block;
+      font-family: 'Sora', sans-serif;
+      font-size: clamp(24px, 4vw, 42px);
+      line-height: 1.12;
+    }
+    .sponsored-ad-cta {
+      display: inline-flex;
+      margin-top: 16px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: #ff4747;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .sponsored-ad-control {
+      position: absolute;
+      z-index: 2;
+      top: 50%;
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      transform: translateY(-50%);
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 50%;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.48);
+      font: inherit;
+      font-size: 25px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .sponsored-ad-control:hover { background: #ff4747; }
+    .sponsored-ad-previous { left: 12px; }
+    .sponsored-ad-next { right: 12px; }
+    .sponsored-ad-dots {
+      position: absolute;
+      z-index: 2;
+      right: 0;
+      bottom: 14px;
+      left: 0;
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .sponsored-ad-dot {
+      width: 9px;
+      height: 9px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.6);
+      cursor: pointer;
+    }
+    .sponsored-ad-dot[aria-current="true"] { width: 24px; background: #fff; }
+    .sponsored-ad a:focus-visible,
+    .sponsored-ad button:focus-visible { outline: 3px solid #ff4747; outline-offset: 3px; }
+    @media (max-width: 600px) {
+      .sponsored-ad { margin: 20px 0 28px; border-radius: 14px; }
+      .sponsored-ad-slide { height: 200px; }
+      .sponsored-ad-copy { left: 54px; width: calc(100% - 108px); }
+      .sponsored-ad-label { margin-bottom: 8px; font-size: 10px; }
+      .sponsored-ad-cta { margin-top: 12px; padding: 9px 12px; font-size: 12px; }
+      .sponsored-ad-control { width: 34px; height: 34px; }
+      .sponsored-ad-previous { left: 8px; }
+      .sponsored-ad-next { right: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sponsored-ad-track,
+      .sponsored-ad-slide img { transition: none; }
+    }
 </style>
 
 <dialog class="first-visit-guide" id="first-visit-guide" aria-labelledby="guide-title" aria-describedby="guide-intro">
@@ -1304,6 +1431,42 @@ title: Akèy - Boutique Piyay
       </div>
     </section>
 
+    <section class="sponsored-ad" id="smartlink-ad" aria-label="Piblisite patwone" aria-roledescription="carousel">
+      <div class="sponsored-ad-track" id="smartlink-ad-track">
+        <a class="sponsored-ad-slide" href="https://asiafilm.org/4/3fb6d5a7a19f14387c49574fe301d26d" target="_blank" rel="sponsored noopener noreferrer" aria-label="Piblisite: dekouvri plis" aria-hidden="false">
+          <img src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&amp;fit=crop&amp;q=85&amp;w=1400" alt="Vizyèl piblisite ki prezante pwodui bote" fetchpriority="high">
+          <span class="sponsored-ad-copy">
+            <span class="sponsored-ad-label">Piblisite patwone</span>
+            <strong>Dekouvri yon bagay nouvo</strong>
+            <span class="sponsored-ad-cta">Klike pou dekouvri</span>
+          </span>
+        </a>
+        <a class="sponsored-ad-slide" href="https://asiafilm.org/4/3fb6d5a7a19f14387c49574fe301d26d" target="_blank" rel="sponsored noopener noreferrer" aria-label="Piblisite: dekouvri plis" aria-hidden="true" inert>
+          <img src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&amp;fit=crop&amp;q=85&amp;w=1400" alt="Vizyèl piblisite ki prezante aparèy elektwonik" loading="lazy">
+          <span class="sponsored-ad-copy">
+            <span class="sponsored-ad-label">Piblisite patwone</span>
+            <strong>Dekouvri yon bagay nouvo</strong>
+            <span class="sponsored-ad-cta">Klike pou dekouvri</span>
+          </span>
+        </a>
+        <a class="sponsored-ad-slide" href="https://asiafilm.org/4/3fb6d5a7a19f14387c49574fe301d26d" target="_blank" rel="sponsored noopener noreferrer" aria-label="Piblisite: dekouvri plis" aria-hidden="true" inert>
+          <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&amp;fit=crop&amp;q=85&amp;w=1400" alt="Vizyèl piblisite ki prezante mòd ak rad" loading="lazy">
+          <span class="sponsored-ad-copy">
+            <span class="sponsored-ad-label">Piblisite patwone</span>
+            <strong>Dekouvri yon bagay nouvo</strong>
+            <span class="sponsored-ad-cta">Klike pou dekouvri</span>
+          </span>
+        </a>
+      </div>
+      <button class="sponsored-ad-control sponsored-ad-previous" type="button" aria-label="Piblisite anvan" data-ad-previous>&lsaquo;</button>
+      <button class="sponsored-ad-control sponsored-ad-next" type="button" aria-label="Piblisite apre" data-ad-next>&rsaquo;</button>
+      <div class="sponsored-ad-dots" role="group" aria-label="Chwazi piblisite">
+        <button class="sponsored-ad-dot" type="button" aria-label="Montre piblisite 1" aria-current="true" data-ad-index="0"></button>
+        <button class="sponsored-ad-dot" type="button" aria-label="Montre piblisite 2" aria-current="false" data-ad-index="1"></button>
+        <button class="sponsored-ad-dot" type="button" aria-label="Montre piblisite 3" aria-current="false" data-ad-index="2"></button>
+      </div>
+    </section>
+
     <!-- MARCHÉ -->
     <section id="user-market">
       <div class="section-hdr">
@@ -1334,6 +1497,67 @@ title: Akèy - Boutique Piyay
   let adAutoplay    = null;
   let lastScrollY   = window.scrollY;
   let adHidden      = false;
+
+  (() => {
+    const carousel = document.getElementById('smartlink-ad');
+    const track = document.getElementById('smartlink-ad-track');
+    if (!carousel || !track) return;
+
+    const slides = Array.from(track.querySelectorAll('.sponsored-ad-slide'));
+    const dots = Array.from(carousel.querySelectorAll('.sponsored-ad-dot'));
+    if (slides.length < 2) return;
+
+    let activeIndex = 0;
+    let autoplay = null;
+    const showSlide = (index) => {
+      activeIndex = (index + slides.length) % slides.length;
+      track.style.transform = `translateX(-${activeIndex * 100}%)`;
+      slides.forEach((slide, slideIndex) => {
+        const isActive = slideIndex === activeIndex;
+        slide.setAttribute('aria-hidden', String(!isActive));
+        slide.inert = !isActive;
+      });
+      dots.forEach((dot, dotIndex) => {
+        dot.setAttribute('aria-current', String(dotIndex === activeIndex));
+      });
+    };
+    const stopAutoplay = () => {
+      window.clearInterval(autoplay);
+      autoplay = null;
+    };
+    const startAutoplay = () => {
+      stopAutoplay();
+      if (document.hidden || carousel.matches(':hover') || carousel.contains(document.activeElement) ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      autoplay = window.setInterval(() => showSlide(activeIndex + 1), 5000);
+    };
+
+    carousel.querySelector('[data-ad-previous]').addEventListener('click', () => {
+      showSlide(activeIndex - 1);
+      startAutoplay();
+    });
+    carousel.querySelector('[data-ad-next]').addEventListener('click', () => {
+      showSlide(activeIndex + 1);
+      startAutoplay();
+    });
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        showSlide(Number(dot.dataset.adIndex));
+        startAutoplay();
+      });
+    });
+    carousel.addEventListener('mouseenter', stopAutoplay);
+    carousel.addEventListener('mouseleave', startAutoplay);
+    carousel.addEventListener('focusin', stopAutoplay);
+    carousel.addEventListener('focusout', (event) => {
+      if (!carousel.contains(event.relatedTarget)) startAutoplay();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAutoplay();
+      else startAutoplay();
+    });
+    startAutoplay();
+  })();
 
   function getVisibleAds() {
     return adBanners.filter(id => !hiddenAds.has(id));
