@@ -1,433 +1,314 @@
-<!-- INVOICE / RECEIPT TEMPLATE -->
-<div id="invoice-template" class="invoice-container" style="display:none;">
-  <div class="invoice-paper">
-    <!-- HEADER -->
-    <div class="invoice-header">
-      <div class="header-left">
-        <div class="invoice-label">INVOICE DATE</div>
-        <div class="invoice-date" id="invoice-date">--</div>
+<div id="invoice-template" class="invoice-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="invoice-title">
+  <article class="order-receipt">
+    <header class="receipt-header">
+      <a class="receipt-brand" href="/" aria-label="Boutique Piyay">
+        <img src="/assets/images/logo.png" alt="Logo Boutique Piyay" class="receipt-logo">
+        <span>Boutique <strong>Piyay</strong></span>
+      </a>
+      <div class="receipt-heading">
+        <p class="receipt-eyebrow">FICH KÒMAND</p>
+        <h2 id="invoice-title">Detay acha ou</h2>
+        <p class="receipt-caption">Tanpri verifye detay kòmand ou an.</p>
       </div>
-      <div class="header-center">
-        <div class="logo-wrapper">
-          <img src="/assets/images/logo.png" alt="Boutique Piyay" class="invoice-logo">
-          <div class="ribbon-bg"></div>
-        </div>
-        <div class="company-name">🛍️Boutique Piyay</div>
-      </div>
-      <div class="header-right">
-        <div class="invoice-label">INVOICE #</div>
-        <div class="invoice-number" id="invoice-number">--</div>
-      </div>
-    </div>
+      <div class="receipt-state" id="receipt-payment-state">AN ATANT PEMAN</div>
+    </header>
 
-    <!-- GENERAL INFORMATION -->
-    <div class="invoice-info">
-      <div class="info-left">
-        <div class="info-title">INVOICE</div>
-        <div class="info-item">
-          <span class="info-label">Account No:</span>
-          <span class="info-value" id="account-no">--</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Name:</span>
-          <span class="info-value" id="customer-name">--</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Date:</span>
-          <span class="info-value" id="invoice-date-info">--</span>
-        </div>
+    <section class="receipt-meta" aria-label="Detay kòmand">
+      <div class="receipt-meta-item">
+        <span>NIMEWO KÒMAND</span>
+        <strong id="account-no">—</strong>
       </div>
-      <div class="info-right">
-        <div class="info-title">BALANCE</div>
-        <div class="info-item">
-          <span class="info-label">Total:</span>
-          <span class="info-value" id="balance-total">--</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Paid:</span>
-          <span class="info-value" id="balance-paid">--</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Due:</span>
-          <span class="info-value" id="balance-due">--</span>
-        </div>
+      <div class="receipt-meta-item">
+        <span>DAT</span>
+        <strong id="invoice-date">—</strong>
       </div>
-    </div>
+      <div class="receipt-meta-item">
+        <span>REFERANS RESI</span>
+        <strong id="invoice-number">—</strong>
+      </div>
+    </section>
 
-    <!-- PRODUCT TABLE -->
-    <div class="invoice-table">
-      <table>
-        <thead>
-          <tr>
-            <th>SL</th>
-            <th>Item Description</th>
-            <th>Price</th>
-            <th>Qty</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody id="invoice-items">
-          <!-- Items will be populated by JavaScript -->
-        </tbody>
-      </table>
-    </div>
+    <section class="receipt-customer">
+      <h3>ENFÒMASYON KLIYAN</h3>
+      <div class="receipt-customer-grid">
+        <div><span>Non</span><strong id="invoice-customer-name">—</strong></div>
+        <div><span>Telefòn</span><strong id="invoice-customer-phone">—</strong></div>
+        <div><span>Zòn livrezon</span><strong id="invoice-customer-zone">—</strong></div>
+        <div class="receipt-address"><span>Adrès livrezon</span><strong id="invoice-customer-address">—</strong></div>
+      </div>
+    </section>
 
-    <!-- TOTAL CALCULATION -->
-    <div class="invoice-totals">
-      <div class="total-row">
-        <span class="total-label">Subtotal:</span>
-        <span class="total-value" id="subtotal">--</span>
+    <section class="receipt-items">
+      <h3>PWODWI NAN KÒMAND LAN</h3>
+      <div class="receipt-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Pwodwi</th>
+              <th scope="col" class="receipt-number">Pri inite</th>
+              <th scope="col" class="receipt-number">Kantite</th>
+              <th scope="col" class="receipt-number">Total</th>
+            </tr>
+          </thead>
+          <tbody id="invoice-items"></tbody>
+        </table>
       </div>
-      <div class="total-row">
-        <span class="total-label">Tax Rate:</span>
-        <span class="total-value" id="tax-rate">0%</span>
-      </div>
-      <div class="total-row total-highlight">
-        <span class="total-label">TOTAL:</span>
-        <span class="total-value" id="grand-total">--</span>
-      </div>
-    </div>
+    </section>
 
-    <!-- FOOTER -->
-    <div class="invoice-footer">
-      <div class="footer-section">
-        <div class="footer-title">Payment Method</div>
-        <div class="footer-content">
-        <div>MonCash via 4Poch</div>
-        <div>Payment is confirmed securely online.</div>
-        </div>
+    <section class="receipt-bottom">
+      <div class="receipt-payment">
+        <span>METÒD PEMAN</span>
+        <strong>MonCash atravè 4Poch</strong>
+        <small>Estati peman: <b id="payment-status">An atant konfimasyon 4Poch</b></small>
       </div>
-      <div class="footer-section">
-        <div class="footer-title">Terms & Conditions</div>
-        <div class="footer-content">
-          <div>Order processing begins after payment confirmation.</div>
-          <div>Delivery within 2-3 business days</div>
-          <div>Returns accepted within 7 days</div>
-        </div>
+      <div class="receipt-totals">
+        <div><span>Sou-total</span><strong id="subtotal">—</strong></div>
+        <div><span>Taks</span><strong id="tax-rate">0%</strong></div>
+        <div class="receipt-grand-total"><span>Total kòmand lan</span><strong id="grand-total">—</strong></div>
       </div>
-      <div class="footer-section">
-        <div class="footer-title">Manager Signature</div>
-        <div class="signature-line">_____________________</div>
-        <div class="signature-name">Joseph Genescar</div>
-      </div>
-      <div class="footer-section">
-        <div class="footer-title">Contact</div>
-        <div class="footer-content">
-          <div>📞 +509 4886-8964</div>
-          <div>📧 josephgenescar@gmail.com</div>
-          <div>🌐 boutique-piyay.netlify.app</div>
-        </div>
-      </div>
+    </section>
+
+    <footer class="receipt-footer">
+      <p>Mèsi paske ou chwazi Boutique Piyay.</p>
+      <span>Kesyon? WhatsApp +509 4886-8964</span>
+    </footer>
+
+    <div class="receipt-actions">
+      <button type="button" class="receipt-button receipt-button-secondary" onclick="window.closeInvoice()">Fèmen</button>
+      <button type="button" class="receipt-button receipt-button-primary" onclick="window.print()">Enprime / Sove PDF</button>
     </div>
-  </div>
+  </article>
 </div>
 
 <style>
-.invoice-container {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.8);
-  z-index: 10001;
-  display: none;
-  justify-content: center;
-  align-items: center;
-  padding: 20px;
-}
-
-.invoice-paper {
-  background: white;
-  max-width: 800px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  border-radius: 12px;
-  padding: 40px;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-.invoice-header {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
-  gap: 30px;
-  margin-bottom: 40px;
-  padding-bottom: 30px;
-  border-bottom: 2px solid #f1f5f9;
-}
-
-.header-left, .header-right {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.invoice-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.invoice-date, .invoice-number {
-  font-size: 18px;
-  font-weight: 800;
-  color: #1e293b;
-}
-
-.header-center {
-  text-align: center;
-  position: relative;
-}
-
-.logo-wrapper {
-  position: relative;
-  display: inline-block;
-  margin-bottom: 10px;
-}
-
-.invoice-logo {
-  width: 80px;
-  height: 80px;
-  object-fit: contain;
-  position: relative;
-  z-index: 2;
-}
-
-.ribbon-bg {
-  position: absolute;
-  top: -10px;
-  left: -20px;
-  right: -20px;
-  bottom: -10px;
-  background: linear-gradient(135deg, #ff4747 0%, #ff6b6b 100%);
-  border-radius: 20px;
-  transform: rotate(-5deg);
-  z-index: 1;
-  opacity: 0.1;
-}
-
-.company-name {
-  font-size: 24px;
-  font-weight: 900;
-  color: #1e293b;
-  letter-spacing: -1px;
-}
-
-.invoice-info {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 40px;
-  margin-bottom: 40px;
-}
-
-.info-title {
-  font-size: 14px;
-  font-weight: 800;
-  color: #1e293b;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid #ff4747;
-}
-
-.info-item {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  padding: 8px 0;
-}
-
-.info-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.info-value {
-  font-size: 14px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.invoice-table {
-  margin-bottom: 30px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.invoice-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.invoice-table thead {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-}
-
-.invoice-table th {
-  padding: 15px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 800;
-  color: white;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.invoice-table th:first-child {
-  border-top-left-radius: 8px;
-}
-
-.invoice-table th:last-child {
-  border-top-right-radius: 8px;
-  text-align: right;
-}
-
-.invoice-table td {
-  padding: 15px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.invoice-table tbody tr:nth-child(odd) {
-  background: #f8fafc;
-}
-
-.invoice-table tbody tr:nth-child(even) {
-  background: white;
-}
-
-.invoice-table tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 8px;
-}
-
-.invoice-table tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 8px;
-}
-
-.invoice-table td:last-child {
-  text-align: right;
-  font-weight: 800;
-  color: #ff4747;
-}
-
-.invoice-totals {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-  margin-bottom: 40px;
-  padding: 20px;
-  background: #f8fafc;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-}
-
-.total-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-width: 250px;
-}
-
-.total-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.total-value {
-  font-size: 16px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.total-highlight {
-  background: linear-gradient(135deg, #ff4747 0%, #ff6b6b 100%);
-  padding: 15px 25px;
-  border-radius: 8px;
-  margin-top: 10px;
-  min-width: 280px;
-}
-
-.total-highlight .total-label {
-  color: white;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.total-highlight .total-value {
-  color: white;
-  font-size: 24px;
-  font-weight: 900;
-}
-
-.invoice-footer {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  padding-top: 30px;
-  border-top: 2px solid #f1f5f9;
-}
-
-.footer-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 12px;
-}
-
-.footer-content {
-  font-size: 13px;
-  color: #475569;
-  line-height: 1.6;
-}
-
-.footer-content div {
-  margin-bottom: 6px;
-}
-
-.signature-line {
-  border-bottom: 1px solid #1e293b;
-  margin-bottom: 5px;
-}
-
-.signature-name {
-  font-size: 12px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-@media (max-width: 768px) {
-  .invoice-paper {
-    padding: 20px;
+  .invoice-overlay,
+  .invoice-overlay * { box-sizing: border-box; }
+  .invoice-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10001;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    overflow: auto;
+    background: rgba(15, 23, 42, .62);
+    backdrop-filter: blur(5px);
   }
-  
-  .invoice-header {
-    grid-template-columns: 1fr;
+  .order-receipt {
+    width: min(100%, 850px);
+    max-height: calc(100vh - 44px);
+    overflow: auto;
+    padding: clamp(22px, 4vw, 42px);
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    background: #fff;
+    color: #172033;
+    box-shadow: 0 28px 80px rgba(2, 6, 23, .24);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+  }
+  .receipt-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
     gap: 20px;
-    text-align: center;
+    padding-bottom: 24px;
+    border-bottom: 2px solid #e8edf3;
   }
-  
-  .invoice-info {
-    grid-template-columns: 1fr;
-    gap: 20px;
+  .receipt-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #172033;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
   }
-  
-  .invoice-footer {
-    grid-template-columns: 1fr 1fr;
+  .receipt-brand strong { color: #e5473f; }
+  .receipt-logo {
+    display: block;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
   }
-  
-  .invoice-table {
+  .receipt-heading {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .receipt-eyebrow,
+  .receipt-meta-item > span,
+  .receipt-customer h3,
+  .receipt-items h3,
+  .receipt-payment > span {
+    color: #667085;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .12em;
+  }
+  .receipt-eyebrow { margin: 0 0 7px; color: #e5473f; }
+  .receipt-heading h2 {
+    margin: 0;
+    color: #101828;
+    font-size: clamp(25px, 4vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.04em;
+  }
+  .receipt-caption { margin: 7px 0 0; color: #667085; font-size: 14px; }
+  .receipt-state {
+    align-self: start;
+    padding: 8px 11px;
+    border: 1px solid #f5d6a5;
+    border-radius: 999px;
+    background: #fff8e8;
+    color: #915e0b;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    white-space: nowrap;
+  }
+  .receipt-meta {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px 0;
+    border-bottom: 1px solid #e8edf3;
+  }
+  .receipt-meta-item { display: grid; gap: 7px; min-width: 0; }
+  .receipt-meta-item strong {
+    overflow-wrap: anywhere;
+    color: #172033;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .receipt-customer,
+  .receipt-items { padding-top: 23px; }
+  .receipt-customer h3,
+  .receipt-items h3 { margin: 0 0 13px; }
+  .receipt-customer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 22px;
+    padding: 17px;
+    border: 1px solid #e7ebf0;
+    border-radius: 12px;
+    background: #fbfcfe;
+  }
+  .receipt-customer-grid > div { display: grid; gap: 5px; min-width: 0; }
+  .receipt-customer-grid span { color: #667085; font-size: 11px; }
+  .receipt-customer-grid strong {
+    overflow-wrap: anywhere;
+    color: #172033;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .receipt-address { grid-column: 1 / -1; }
+  .receipt-table-wrap { overflow-x: auto; border: 1px solid #e7ebf0; border-radius: 12px; }
+  .receipt-table-wrap table { width: 100%; border-collapse: collapse; }
+  .receipt-table-wrap th {
+    padding: 12px 14px;
+    background: #f5f7fa;
+    color: #667085;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .receipt-table-wrap td {
+    padding: 13px 14px;
+    border-top: 1px solid #edf0f4;
+    color: #344054;
+    font-size: 13px;
+  }
+  .receipt-table-wrap td:first-child { color: #172033; font-weight: 650; }
+  .receipt-number { text-align: right !important; }
+  .receipt-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, .75fr);
+    gap: 24px;
+    align-items: start;
+    padding: 22px 0;
+  }
+  .receipt-payment {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    color: #172033;
+    font-size: 13px;
+  }
+  .receipt-payment strong { font-size: 14px; }
+  .receipt-payment small { color: #667085; font-size: 11px; }
+  .receipt-payment small b { color: #915e0b; }
+  .receipt-totals { display: grid; gap: 11px; }
+  .receipt-totals > div { display: flex; justify-content: space-between; gap: 14px; color: #667085; font-size: 12px; }
+  .receipt-totals strong { color: #172033; font-weight: 700; text-align: right; }
+  .receipt-totals .receipt-grand-total {
+    margin-top: 3px;
+    padding-top: 13px;
+    border-top: 2px solid #172033;
+    color: #172033;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .receipt-grand-total strong { color: #e5473f; font-size: 19px; }
+  .receipt-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-top: 15px;
+    border-top: 1px solid #e8edf3;
+    color: #667085;
+    font-size: 11px;
+  }
+  .receipt-footer p { margin: 0; color: #344054; font-weight: 650; }
+  .receipt-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 20px; }
+  .receipt-button {
+    min-height: 42px;
+    padding: 10px 16px;
+    border: 1px solid #d0d5dd;
+    border-radius: 9px;
+    font: inherit;
     font-size: 12px;
+    font-weight: 750;
+    cursor: pointer;
   }
-  
-  .invoice-table th, .invoice-table td {
-    padding: 10px 8px;
+  .receipt-button-secondary { background: #fff; color: #344054; }
+  .receipt-button-primary { border-color: #172033; background: #172033; color: #fff; }
+  @media (max-width: 560px) {
+    .invoice-overlay { padding: 8px; align-items: flex-start; }
+    .order-receipt { max-height: calc(100vh - 16px); padding: 20px 16px; border-radius: 14px; }
+    .receipt-header { gap: 12px; }
+    .receipt-state { padding: 7px 8px; font-size: 8px; }
+    .receipt-meta { grid-template-columns: 1fr 1fr; }
+    .receipt-meta-item:first-child { grid-column: 1 / -1; }
+    .receipt-customer-grid { gap: 12px; padding: 14px; }
+    .receipt-bottom { grid-template-columns: 1fr; gap: 18px; }
+    .receipt-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .receipt-button { padding: 10px 8px; }
   }
-}
+  @media print {
+    body:has(.invoice-overlay[style*="flex"]) > *:not(.invoice-overlay) { display: none !important; }
+    .invoice-overlay {
+      position: static !important;
+      display: block !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+    .order-receipt {
+      width: 100% !important;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    .receipt-actions { display: none !important; }
+    .receipt-header, .receipt-meta, .receipt-customer, .receipt-items, .receipt-bottom, .receipt-footer {
+      break-inside: avoid;
+    }
+    @page { size: A4; margin: 16mm; }
+  }
 </style>

@@ -4,7 +4,7 @@ The marketplace checkout offers MonCash only. `create-order` creates the order a
 
 ## Required server configuration
 
-Set these variables in Netlify's private environment settings (and in the local Netlify Dev environment when testing):
+Set these variables in Netlify's private environment settings for deployment:
 
 - `FOURPOCH_API_KEY`
 - `FOURPOCH_SECRET_KEY`
@@ -13,6 +13,14 @@ Set these variables in Netlify's private environment settings (and in the local 
 - `SITE_ORIGIN` (the public site origin; may contain comma-separated allowed origins)
 
 Never put either 4Poch key or the Supabase service-role key in browser code or send them in chat.
+
+For local Netlify Dev, the project must be linked to the Netlify site and the CLI must be logged in before site environment variables are available. If the keys are scoped to the production context, start the local server with:
+
+```powershell
+netlify dev --context production --dir _site --functions netlify/functions --no-open --port 8888
+```
+
+Alternatively, copy `.env.example` to `.env` in the repository root, replace the placeholders with the test keys and service-role key, then stop and restart Netlify Dev. The `.env` file is Git-ignored. Do not copy the placeholder values from `.env.example` as real credentials.
 
 Apply `supabase-migration-fourpoch-marketplace-payments.sql` after `supabase-schema-marketplace-ledger.sql` before creating marketplace orders. Configure the 4Poch webhook to call:
 

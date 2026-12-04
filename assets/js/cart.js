@@ -1018,51 +1018,52 @@ window.showInvoice = function(receiptData, totalAmount) {
   const invoiceContainer = document.getElementById('invoice-template');
   if (!invoiceContainer) return;
 
-  // Date aktuel
   const now = new Date();
-  const invoiceDate = now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const invoiceNumber = 'INV-' + Date.now().toString().slice(-8);
+  const invoiceDate = now.toLocaleDateString('fr-HT', { day: '2-digit', month: 'long', year: 'numeric' });
+  const invoiceNumber = `BP-${now.getTime().toString().slice(-8)}`;
+  const money = (value) => `${Number(value || 0).toLocaleString('fr-HT', { maximumFractionDigits: 2 })} HTG`;
+  const setText = (id, value) => {
+    const element = document.getElementById(id);
+    if (element) element.textContent = value || '—';
+  };
 
-  // Rempli enfòmasyon anlè
-  document.getElementById('invoice-date').textContent = invoiceDate;
-  document.getElementById('invoice-number').textContent = invoiceNumber;
+  setText('invoice-date', invoiceDate);
+  setText('invoice-number', invoiceNumber);
+  setText('account-no', receiptData.transactionId || invoiceNumber);
+  setText('invoice-customer-name', receiptData.name);
+  setText('invoice-customer-phone', receiptData.phone);
+  setText('invoice-customer-zone', receiptData.zone);
+  setText('invoice-customer-address', receiptData.address);
+  setText('payment-status', 'An atant konfimasyon 4Poch');
+  setText('receipt-payment-state', 'AN ATANT PEMAN');
+  setText('subtotal', money(totalAmount));
+  setText('tax-rate', '0 HTG');
+  setText('grand-total', money(totalAmount));
 
-  // Rempli enfòmasyon jeneral
-  document.getElementById('account-no').textContent = receiptData.transactionId || '--';
-  document.getElementById('customer-name').textContent = receiptData.sellerName || receiptData.name || '--';
-  document.getElementById('invoice-date-info').textContent = invoiceDate;
-
-  // Rempli balance
-  document.getElementById('balance-total').textContent = totalAmount.toLocaleString() + ' HTG';
-  document.getElementById('balance-paid').textContent = '0 HTG';
-  document.getElementById('balance-due').textContent = totalAmount.toLocaleString() + ' HTG';
-
-  // Rempli tablo pwodwi
   const itemsTable = document.getElementById('invoice-items');
-  if (receiptData.cart && receiptData.cart.length > 0) {
-    itemsTable.innerHTML = receiptData.cart.map((item, index) => {
-      const lineTotal = (item.price * item.qty).toLocaleString();
-      return `
-        <tr>
-          <td>${index + 1}</td>
-          <td>${item.title}</td>
-          <td>${item.price.toLocaleString()} HTG</td>
-          <td>${item.qty}</td>
-          <td>${lineTotal} HTG</td>
-        </tr>
-      `;
-    }).join('');
-  } else {
-    itemsTable.innerHTML = '<tr><td colspan="5" style="text-align:center;">Aucun article</td></tr>';
+  if (itemsTable) {
+    const rows = (receiptData.cart || []).map((item) => {
+      const quantity = Number(item.qty || item.quantity || 1);
+      const unitPrice = Number(item.price || 0);
+      const row = document.createElement('tr');
+      for (const [value, className] of [
+        [item.title || 'Pwodwi', ''],
+        [money(unitPrice), 'receipt-number'],
+        [String(quantity), 'receipt-number'],
+        [money(unitPrice * quantity), 'receipt-number']
+      ]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        if (className) cell.className = className;
+        row.appendChild(cell);
+      }
+      return row;
+    });
+    itemsTable.replaceChildren(...rows);
   }
 
-  // Rempli total
-  document.getElementById('subtotal').textContent = totalAmount.toLocaleString() + ' HTG';
-  document.getElementById('tax-rate').textContent = '0%';
-  document.getElementById('grand-total').textContent = totalAmount.toLocaleString() + ' HTG';
-
-  // Afiche fakti
   invoiceContainer.style.display = 'flex';
+  document.querySelector('.receipt-button-primary')?.focus();
 };
 
 // Fonksyon pou fèmen fakti

@@ -6,7 +6,7 @@ function getFourPochCredentials(env = process.env) {
   const apiKey = String(env.FOURPOCH_API_KEY || '').trim();
   const secretKey = String(env.FOURPOCH_SECRET_KEY || '').trim();
   if (!apiKey || !secretKey) {
-    throw new Error('FOURPOCH_API_KEY ak FOURPOCH_SECRET_KEY dwe konfigire sou sèvè a.');
+    throw new Error('Fonksyon an pa jwenn kle 4Poch yo. Pou Netlify Dev lokal, mete FOURPOCH_API_KEY ak FOURPOCH_SECRET_KEY nan fichye .env ki nan rasin pwojè a, epi rekòmanse Netlify Dev.');
   }
   return { apiKey, secretKey };
 }
