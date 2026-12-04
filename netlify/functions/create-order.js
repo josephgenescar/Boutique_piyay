@@ -198,7 +198,7 @@ async function getOrderQuote(items) {
   if (!supabase) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for price quotes');
   const productIds = items.map((item) => item.product_id);
   const { data: products, error } = await supabase.from('user_products')
-    .select('id,title,price,image_url,stock,is_approved,seller_id')
+    .select('id,title,price,image_url,is_approved,seller_id')
     .in('id', productIds);
   if (error) throw error;
 
@@ -208,8 +208,7 @@ async function getOrderQuote(items) {
   const lines = items.map((item) => {
     const product = productsById.get(item.product_id);
     const price = Number(product.price);
-    const stock = Number(product.stock);
-    if (product.is_approved !== true || !product.seller_id || !Number.isFinite(price) || price < 0 || stock < item.quantity) {
+    if (product.is_approved !== true || !product.seller_id || !Number.isFinite(price) || price < 0) {
       throw new Error(`Product unavailable or insufficient stock: ${item.product_id}`);
     }
     const unitPriceCents = Math.round(price * 100);
