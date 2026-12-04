@@ -7,3 +7,8 @@ vendor
 
 # Local Netlify folder
 .netlify
+
+# Local environment secrets
+.env
+.env.*
+!.env.example

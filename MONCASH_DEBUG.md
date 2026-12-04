@@ -1,134 +1,32 @@
-# 🔴 MONCASH ERROR: Unexpected token '<' JSON
+# MonCash checkout through 4Poch
 
-## Kisa l di?
-Lè ou klike btn "Koneksyon MonCash...", ou resevwa:
-```
-Unexpected token '<', "<!DOCTYPE "... is not valid JSON
-```
+The marketplace checkout offers MonCash only. `create-order` creates the order and its 4Poch payment; the browser redirects to the HTTPS checkout URL returned by 4Poch. The return page does not mark an order paid by itself: `payment-status` and the webhook retrieve the payment from 4Poch and verify the stored ID, amount, currency, and method before the server-only Supabase RPC records payment and ledger entries.
 
-Sa vle di: **Sèvè a pa retounen JSON - li retounen HTML (erè paj)**.
+## Required server configuration
 
----
+Set these variables in Netlify's private environment settings (and in the local Netlify Dev environment when testing):
 
-## 🚨 REZON PRINCIPAL
+- `FOURPOCH_API_KEY`
+- `FOURPOCH_SECRET_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_URL` (optional if using the configured project URL)
+- `SITE_ORIGIN` (the public site origin; may contain comma-separated allowed origins)
 
-### **1. NETLIFY ENVIRONMENT VARIABLES MANKE** (99% ka)
+Never put either 4Poch key or the Supabase service-role key in browser code or send them in chat.
 
-Fonksyon `moncash.js` bezwen 2 variables:
-- `MONCASH_CLIENT_ID`
-- `MONCASH_CLIENT_SECRET`
+Apply `supabase-migration-fourpoch-marketplace-payments.sql` after `supabase-schema-marketplace-ledger.sql` before creating marketplace orders. Configure the 4Poch webhook to call:
 
-Si yo pa egziste → Netlify retounen HTML erè 500
+`https://<your-site>/.netlify/functions/moncash-webhook`
 
----
+The webhook is only a notification; the server fetches authoritative payment details from 4Poch before confirming an order.
 
-## ✅ FIX: AJOUTE VARIABLES
+## Local test
 
-### Etap 1: Ale Netlify Dashboard
-```
-https://app.netlify.com → Select your site → Site settings
-```
+Build the static site and run it through Netlify Dev so the functions are available:
 
-### Etap 2: Build & Deploy → Environment
-```
-Search: "Environment variables"
+```powershell
+bundle exec jekyll build
+netlify dev --dir _site --functions netlify/functions --no-open --port 8888
 ```
 
-### Etap 3: Ajouter variables
-| Variable Name | Value |
-|---|---|
-| `MONCASH_CLIENT_ID` | [Your ID] |
-| `MONCASH_CLIENT_SECRET` | [Your Secret] |
-
-### Etap 4: DEPLOY SITE LA
-- Change make Netlify rebuild
-- Rantri sou site la
-- Essaye MonCash pay button anko
-
----
-
-## 🔍 COMMENT JWENN CREDENTIALS MONCASH?
-
-1. Ale `https://sandbox.moncashbutton.digicelgroup.com` (Test)
-2. Login oswa signup
-3. Ale Settings → API Keys / Credentials
-4. Copy `Client ID` + `Client Secret`
-5. Paste nan Netlify environment variables
-
----
-
-## 🛠️ ALTERNATIVE: LOCAL TEST
-
-Si ou bezwen test locally:
-
-### Create `.env` file:
-```
-# .env (NEVER commit this)
-MONCASH_CLIENT_ID=your_client_id_here
-MONCASH_CLIENT_SECRET=your_client_secret_here
-```
-
-### Run locally:
-```bash
-npm install -g netlify-cli
-netlify dev
-# Now http://localhost:8888 works with functions
-```
-
----
-
-## 📋 CHECKLIST DEBUGGAGE
-
-- [ ] Credentials copied to Netlify environment
-- [ ] Site redeployed after adding variables
-- [ ] Netlify shows "Deployed" (green checkmark)
-- [ ] Browser DevTools (F12) → Console tab open
-- [ ] Click MonCash button
-- [ ] Check console logs - should show:
-  - `📤 Sending to MonCash: {amount: XX, orderId: "BP-..."}`
-  - `📥 MonCash response status: 200` (or error details)
-
----
-
-## 🔗 VERIFY FUNCTION EXISTS
-
-Go to:
-```
-https://your-site.netlify.app/.netlify/functions/moncash
-```
-
-Should return something like:
-```json
-{"error": "Method Not Allowed"}
-```
-
-If you get 404 or HTML page → Function NOT deployed
-
----
-
-## 📞 STILL BROKEN?
-
-1. Check Netlify deploy logs:
-   - Site settings → Deploys → Latest deploy → View logs
-   - Look for errors during build
-
-2. Check Function logs:
-   - Functions tab → moncash → View logs
-
-3. If still stuck:
-   - Test with CURL:
-   ```bash
-   curl -X POST https://your-site.netlify.app/.netlify/functions/moncash \
-     -H "Content-Type: application/json" \
-     -d '{"amount": 100, "orderId": "TEST-123"}'
-   ```
-
----
-
-## ✅ SUCCESS SIGNS
-
-When working:
-- Console shows: `📥 MonCash response status: 200`
-- You get redirected to MonCash checkout page
-- URL changes to: `https://sandbox.moncashbutton.digicelgroup.com/MonCash-middleware/Checkout/...`
-
+Open the Netlify Dev address, add an available product to the cart, and complete checkout. Do not use `jekyll serve` to test `/.netlify/functions/*`; it serves only static files. No live deployment is required for local testing.

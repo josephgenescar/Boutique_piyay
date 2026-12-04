@@ -1,12 +1,21 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
-const { getPaymentProvider } = require('./_payment-provider');
+const {
+  getFourPochCredentials,
+  createFourPochPayment,
+  getFourPochPayment,
+  isFourPochPaymentRetryable
+} = require('./_fourpoch-client');
 const { sendPushToUserIds } = require('./_push-delivery');
 const { sendTransactionalEmail } = require('./_transactional-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabase = serviceKey ? createClient(supabaseUrl, serviceKey, { realtime: { transport: ws } }) : null;
+const quoteSupabaseUrl = process.env.SUPABASE_PUBLIC_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
+const quoteSupabaseKey = process.env.SUPABASE_PUBLIC_ANON_KEY
+  || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg';
+const quoteSupabase = createClient(quoteSupabaseUrl, quoteSupabaseKey, { realtime: { transport: ws } });
 const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app').split(',').map((origin) => origin.trim());
 
 exports.handler = async (event) => {
@@ -20,14 +29,21 @@ exports.handler = async (event) => {
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers };
   if (event.httpMethod !== 'POST') return respond(405, { error: 'Method not allowed' }, headers);
-  if (!supabase) return respond(500, { error: 'Payment service is not configured' }, headers);
-
+  let body;
   try {
-    const body = JSON.parse(event.body || '{}');
+    body = JSON.parse(event.body || '{}');
     const items = normalizeItems(body.items);
     if (body.action === 'quote') {
       const quote = await getOrderQuote(items);
       return respond(200, { quote }, headers);
+    }
+    if (!supabase) return respond(500, { error: 'Payment service is not configured' }, headers);
+    const paymentMethod = String(body.payment_method || '').toLowerCase();
+    if (paymentMethod !== 'moncash') return respond(400, { error: 'Only MonCash through 4Poch is available at checkout.' }, headers);
+    try {
+      getFourPochCredentials();
+    } catch (error) {
+      return respond(503, { error: error.message }, headers);
     }
 
     const idempotencyKey = String(body.idempotency_key || '');
@@ -42,34 +58,37 @@ exports.handler = async (event) => {
       p_customer_email: auth.user?.email || null,
       p_delivery_zone: String(body.customer?.zone || '').trim(),
       p_delivery_address: String(body.customer?.address || '').trim(),
-      p_payment_method: String(body.payment_method || '').toLowerCase(),
+      p_payment_method: paymentMethod,
       p_referral_code: typeof body.referral_code === 'string' ? body.referral_code.trim() : null,
       p_customer_id: auth.user?.id || null,
       p_idempotency_key: idempotencyKey
     });
     if (error) return respond(400, { error: error.message }, headers);
+    const payment = await getOrCreateFourPochPayment({
+      order: data,
+      checkoutReference: idempotencyKey,
+      customerName: String(body.customer?.name || '').trim(),
+      customerPhone: String(body.customer?.phone || '').trim(),
+      customerEmail: auth.user?.email
+    });
     try {
       await notifyOrderSellers(data.order_group_id);
     } catch (notificationError) {
       console.error('Seller order notification failed:', notificationError.message || notificationError);
     }
-    let payment = null;
-    if (['moncash', 'natcash'].includes(String(body.payment_method).toLowerCase())) {
-      const { data: settings, error: settingsError } = await supabase.from('payment_settings')
-        .select('moncash_number,moncash_qr_url,natcash_number,natcash_qr_url').eq('id', true).single();
-      if (settingsError) throw settingsError;
-      payment = await getPaymentProvider(body.payment_method).createPayment({
-        payment_method: String(body.payment_method).toLowerCase(),
-        total_amount: data.total_amount,
-        currency: data.currency,
-        payment_reference: data.payment_reference,
-        expires_at: data.expires_at
-      }, settings);
-    }
     return respond(201, { data, payment }, headers);
   } catch (error) {
     console.error('Create marketplace order failed:', error.message);
-    return respond(400, { error: 'Unable to create order' }, headers);
+    if (error.response) {
+      return respond(502, {
+        error: '4Poch pa t kapab pare peman an. Kòmand lan rete an sekirite; eseye ankò ak menm panier an.'
+      }, headers);
+    }
+    return respond(400, {
+      error: body?.action === 'quote' && error.message
+        ? error.message
+        : 'Unable to create order'
+    }, headers);
   }
 };
 
@@ -105,6 +124,7 @@ async function notifyOrderSellers(orderGroupId) {
       data: { click_url: 'https://boutique-piyay.netlify.app/admin-stats.html' },
     }));
   }
+
   const pushResults = await Promise.allSettled(pushJobs);
   pushResults.forEach((result) => {
     if (result.status === 'rejected') console.error('Order push notification failed:', result.reason?.message || result.reason);
@@ -162,6 +182,77 @@ async function notifyOrderSellers(orderGroupId) {
   });
 }
 
+async function getOrCreateFourPochPayment({ order, checkoutReference, customerName, customerPhone, customerEmail }) {
+  const { data: existing, error: lookupError } = await supabase.from('marketplace_payments')
+    .select('provider_transaction_id,provider_checkout_url,payment_status')
+    .eq('order_group_id', order.order_group_id)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  if (!existing) throw new Error('Order payment record was not found.');
+  if (existing.payment_status === 'paid') {
+    return { provider: '4poch', payment_status: 'paid', payment_id: existing.provider_transaction_id };
+  }
+  if (existing.payment_status !== 'pending_payment') {
+    throw new Error('Kòmand sa a deja soumèt oswa li pa disponib pou peman ankò.');
+  }
+
+  let previousPaymentId = existing.provider_transaction_id;
+  if (previousPaymentId) {
+    const previousPayment = await getFourPochPayment(previousPaymentId);
+    if (!isFourPochPaymentRetryable(previousPayment)) {
+      const checkoutUrl = existing.provider_checkout_url || previousPayment.checkout_url;
+      if (!checkoutUrl) throw new Error('4Poch pa retounen lyen checkout pou peman sa a.');
+      return {
+        provider: '4poch',
+        payment_id: previousPaymentId,
+        checkout_url: checkoutUrl
+      };
+    }
+  }
+
+  const newPayment = await createFourPochPayment({
+    amount: order.total_amount,
+    orderId: order.order_group_id,
+    checkoutReference,
+    customerName,
+    customerPhone,
+    customerEmail
+  });
+  let updateQuery = supabase.from('marketplace_payments')
+    .update({
+      provider_transaction_id: newPayment.payment_id,
+      provider_checkout_url: newPayment.checkout_url,
+      updated_at: new Date().toISOString()
+    })
+    .eq('order_group_id', order.order_group_id)
+    .eq('payment_status', 'pending_payment');
+  updateQuery = previousPaymentId
+    ? updateQuery.eq('provider_transaction_id', previousPaymentId)
+    : updateQuery.is('provider_transaction_id', null);
+  const { data: updated, error: updateError } = await updateQuery
+    .select('provider_transaction_id')
+    .maybeSingle();
+  if (updateError) throw updateError;
+
+  if (updated?.provider_transaction_id === newPayment.payment_id) {
+    return { ...newPayment, provider: '4poch' };
+  }
+
+  const { data: saved, error: savedError } = await supabase.from('marketplace_payments')
+    .select('provider_transaction_id,provider_checkout_url')
+    .eq('order_group_id', order.order_group_id)
+    .maybeSingle();
+  if (savedError) throw savedError;
+  if (saved?.provider_transaction_id && saved.provider_checkout_url) {
+    return {
+      provider: '4poch',
+      payment_id: saved.provider_transaction_id,
+      checkout_url: saved.provider_checkout_url
+    };
+  }
+  throw new Error('4Poch peman an te kreye, men referans li pa t ka sove.');
+}
+
 async function getIdentity(authorization = '') {
   const token = authorization.replace(/^Bearer\s+/i, '').trim();
   if (!token) return { user: null, error: false };
@@ -195,9 +286,8 @@ function normalizeItems(items) {
 }
 
 async function getOrderQuote(items) {
-  if (!supabase) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required for price quotes');
   const productIds = items.map((item) => item.product_id);
-  const { data: products, error } = await supabase.from('user_products')
+  const { data: products, error } = await quoteSupabase.from('user_products')
     .select('id,title,price,image_url,is_approved,seller_id')
     .in('id', productIds);
   if (error) throw error;
@@ -226,7 +316,7 @@ async function getOrderQuote(items) {
   const sellerIds = [...new Set(lines.map((line) => line.seller_id).filter(Boolean))];
   let sellersById = {};
   if (sellerIds.length) {
-    const { data: sellers, error: sellerError } = await supabase.from('profiles')
+    const { data: sellers, error: sellerError } = await quoteSupabase.from('profiles')
       .select('id,shop_name,full_name').in('id', sellerIds);
     if (sellerError) throw sellerError;
     sellersById = Object.fromEntries((sellers || []).map((seller) => [seller.id, seller]));

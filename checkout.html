@@ -5,53 +5,70 @@ title: Finaliser la Commande - Boutique Piyay
 
 <div class="checkout-page">
   <style>
-    .checkout-page { padding: 30px 15px; }
-    .checkout-container { max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: 1.3fr .9fr; gap: 30px; }
-    .checkout-steps { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+    .checkout-page, .checkout-page * { box-sizing: border-box; }
+    .checkout-page { padding: clamp(18px, 3vw, 32px) 15px; }
+    .checkout-container { max-width: 1180px; margin: 0 auto; min-width: 0; }
+    .checkout-steps { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
     .step { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; background: #f8fafc; color: #334155; }
     .step.active { background: #fef3c7; color: #b45309; font-weight: 700; }
     .step-number { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fef3c7; color: #b45309; font-weight: 800; }
     .step-label { font-size: 14px; }
     .step-line { flex: 1; height: 2px; background: #e2e8f0; }
-    .checkout-content { display: grid; grid-template-columns: 1.3fr .9fr; gap: 30px; }
-    .checkout-forms, .order-summary { background: #fff; border-radius: 30px; box-shadow: 0 20px 60px rgba(15,23,42,.08); padding: 30px; }
+    .checkout-content { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, .9fr); gap: clamp(18px, 2.5vw, 30px); align-items: start; min-width: 0; }
+    .checkout-forms, .order-summary { min-width: 0; background: #fff; border-radius: 24px; box-shadow: 0 16px 44px rgba(15,23,42,.08); padding: clamp(18px, 2.5vw, 30px); }
     .checkout-forms form { display: grid; gap: 24px; }
     .form-section { padding: 20px; background: #f8fafc; border-radius: 24px; }
     .form-section h2 { margin-top: 0; }
-    .form-row { display: grid; gap: 18px; grid-template-columns: 1fr 1fr; }
+    .form-row { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .form-group label { display: block; margin-bottom: 8px; font-weight: 700; color: #334155; }
-    .form-group input, .form-group select { width: 100%; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 15px; }
+    .form-group input, .form-group select { display: block; width: 100%; max-width: 100%; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 15px; }
     .payment-methods { display: grid; gap: 16px; }
     .payment-option { display: block; cursor: pointer; }
     .payment-option input { margin-right: 12px; }
-    .payment-card { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 22px; border: 1px solid #e2e8f0; background: #fff; transition: transform .2s, border-color .2s; }
+    .payment-card { display: flex; gap: 16px; align-items: flex-start; min-width: 0; padding: 18px; border-radius: 18px; border: 1px solid #e2e8f0; background: #fff; transition: transform .2s, border-color .2s; }
     .payment-option input:checked + .payment-card { border-color: #fbbf24; transform: translateY(-2px); }
     .payment-icon { width: 44px; height: 44px; border-radius: 16px; background: #fef3c7; display: grid; place-items: center; font-size: 20px; }
+    .payment-info { min-width: 0; overflow-wrap: anywhere; }
     .payment-info strong { display: block; margin-bottom: 6px; }
+    .payment-info p { margin: 0; line-height: 1.55; }
     .form-actions { display: flex; flex-direction: column; gap: 16px; }
     .btn-primary { border: none; border-radius: 18px; background: #ef4444; color: #fff; font-size: 16px; padding: 18px 22px; cursor: pointer; width: 100%; box-shadow: 0 20px 35px rgba(239,68,68,.25); }
-    .order-summary .summary-card { display: flex; flex-direction: column; gap: 18px; }
-    .order-card-header { display: flex; align-items: center; gap: 16px; }
-    .order-card-logo { width: 70px; border-radius: 18px; background: #fff; padding: 10px; box-shadow: 0 15px 35px rgba(15,23,42,.1); }
-    .order-card-title { font-size: 24px; font-weight: 900; margin: 0; }
+    .order-summary .summary-card { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .order-card-banner { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .order-card-logo { display: grid; flex: 0 0 58px; place-items: center; width: 58px; height: 58px; overflow: hidden; border-radius: 16px; background: #fff; padding: 8px; box-shadow: 0 8px 22px rgba(15,23,42,.1); }
+    .order-card-logo img { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
+    .order-card-heading { min-width: 0; }
+    .order-card-title { font-size: clamp(19px, 2vw, 24px); font-weight: 900; margin: 0; overflow-wrap: anywhere; }
     .order-card-subtitle { margin: 4px 0 0; color: #64748b; }
     .order-card-info { padding: 18px; background: #f8fafc; border-radius: 22px; border: 1px solid #f1f5f9; }
-    .info-row { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .info-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; margin-bottom: 12px; flex-wrap: wrap; }
     .info-row span { color: #334155; font-weight: 600; }
-    .info-row strong { color: #0f172a; }
-    .order-card-products { border-radius: 22px; overflow: hidden; border: 1px solid #e2e8f0; }
-    .product-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 14px 18px; background: #fff; }
+    .info-row strong { max-width: 100%; color: #0f172a; text-align: right; overflow-wrap: anywhere; }
+    .order-card-products { min-width: 0; border-radius: 18px; overflow: hidden; border: 1px solid #e2e8f0; }
+    .product-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 14px 16px; background: #fff; }
     .product-row:nth-child(odd) { background: #f8fafc; }
     .product-title { font-weight: 700; color: #0f172a; }
     .product-price { font-weight: 700; color: #ef4444; text-align: right; }
     .product-qty { color: #475569; text-align: center; }
     .summary-row.total { font-size: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .manual-payment-panel { display: none; padding: 20px; border: 1px solid #fbbf24; border-radius: 12px; background: #fffbeb; }
-    .manual-payment-panel img { max-width: 180px; max-height: 180px; object-fit: contain; }
-    @media (max-width: 980px) {
-      .checkout-container, .checkout-content { grid-template-columns: 1fr; }
-      .form-row { grid-template-columns: 1fr; }
-      .order-card-info, .order-card-products { padding: 16px; }
+    @media (max-width: 900px) {
+      .checkout-content { grid-template-columns: minmax(0, 1fr); }
+      .order-summary { order: -1; }
+    }
+    @media (max-width: 560px) {
+      .checkout-page { padding: 16px 10px; }
+      .checkout-steps { gap: 6px; margin-bottom: 18px; }
+      .step { gap: 7px; padding: 8px 10px; }
+      .step-number { width: 28px; height: 28px; }
+      .step-label { font-size: 12px; }
+      .step-line { min-width: 8px; }
+      .checkout-forms, .order-summary { border-radius: 18px; padding: 16px; }
+      .form-section { padding: 15px; border-radius: 16px; }
+      .form-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .payment-card { gap: 12px; padding: 14px; }
+      .product-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .product-qty { grid-column: 1; text-align: left; }
+      .product-price { grid-column: 2; grid-row: 1 / span 2; }
     }
   </style>
   <div class="checkout-container">
@@ -103,67 +120,21 @@ title: Finaliser la Commande - Boutique Piyay
             <h2 data-i18n="pages.checkout.payment_title">💳 Choisissez kijan w ap peye</h2>
             <div class="payment-methods">
               <label class="payment-option">
-                <input type="radio" name="payment-method" value="MonCash">
+                <input type="radio" name="payment-method" value="moncash" checked>
                 <div class="payment-card">
                   <div class="payment-icon">⚡</div>
                   <div class="payment-info">
-                    <strong data-i18n="pages.checkout.payment_moncash">MonCash</strong>
-                    <p data-i18n="pages.checkout.payment_moncash_desc">Peye Boutique Piyay, mete kòd BP kòmand lan kòm nòt, antre ID tranzaksyon an, epi tann verifikasyon admin.</p>
-                  </div>
-                </div>
-              </label>
-              <label class="payment-option">
-                <input type="radio" name="payment-method" value="NatCash">
-                <div class="payment-card">
-                  <div class="payment-icon">🔵</div>
-                  <div class="payment-info">
-                    <strong data-i18n="pages.checkout.payment_natcash">NatCash</strong>
-                    <p data-i18n="pages.checkout.payment_natcash_desc">Peye Boutique Piyay, mete kòd BP kòmand lan kòm nòt, antre ID tranzaksyon an, epi tann verifikasyon admin.</p>
-                  </div>
-                </div>
-              </label>
-              <label class="payment-option">
-                <input type="radio" name="payment-method" value="Cash" checked>
-                <div class="payment-card">
-                  <div class="payment-icon">💵</div>
-                  <div class="payment-info">
-                    <strong data-i18n="pages.checkout.payment_cod">Lè w resevwa (COD)</strong>
-                    <p data-i18n="pages.checkout.payment_cod_desc">Si opsyon an disponib, peye ajan livrezon Boutique Piyay la lè w resevwa pwodwi a.</p>
+                    <strong data-i18n="pages.checkout.payment_moncash">MonCash via 4Poch</strong>
+                    <p data-i18n="pages.checkout.payment_moncash_desc">Apre konfimasyon kòmand lan, w ap ale sou paj peman 4Poch la pou peye ak MonCash.</p>
                   </div>
                 </div>
               </label>
             </div>
-          </div>
-
-          <div class="manual-payment-panel" id="manualPaymentPanel">
-            <h2>Peman pou Boutique Piyay</h2>
-            <p id="paymentInstructionText">Tanpri voye montan egzak la sou nimewo platfòm nan, epi mete referans lan kòm nòt.</p>
-            <div class="info-row"><span>Montan egzak</span><strong id="manualPaymentAmount">0 HTG</strong></div>
-            <div class="info-row"><span>Nimewo peman Boutique Piyay</span><strong id="manualPaymentNumber">Ap chaje...</strong></div>
-            <div class="info-row"><span>Kòd referans pou nòt la</span><strong id="manualPaymentReference"></strong></div>
-            <img id="manualPaymentQr" alt="QR peman Boutique Piyay" hidden>
-            <p id="manualPaymentExpiry"></p>
-            <div class="form-group">
-              <label for="manualTransactionId">ID tranzaksyon an *</label>
-              <input id="manualTransactionId" type="text" maxlength="120" autocomplete="off" required>
-            </div>
-            <div class="form-group" style="margin-top:14px;">
-              <label for="paymentProof">Foto konfimasyon (opsyonèl, PNG/JPG/WEBP, max 4 MB)</label>
-              <input id="paymentProof" type="file" accept="image/png,image/jpeg,image/webp">
-            </div>
-            <button type="button" class="btn-primary" id="submitManualPayment">Voye peman pou verifikasyon</button>
-            <p id="manualPaymentStatus" role="status"></p>
-          </div>
-
-          <div id="cashPaymentPanel" class="manual-payment-panel" style="background:#f0fdf4;border-color:#86efac;">
-            <strong>Kòmand lan anrejistre kòm peman lè livrezon.</strong>
-            <p>Peye ajan livrezon Boutique Piyay la; pa peye founisè a dirèkteman. Pa gen lajan ki kredite founisè a anvan administratè a konfime Boutique Piyay resevwa peman an.</p>
-            <strong id="cashPaymentReference"></strong>
           </div>
 
           <div class="form-actions">
             <button type="button" class="btn-primary" id="btn-pay" style="width:100%; padding:20px; display:none;" data-i18n="pages.checkout.confirm_button">
-              KONFIME & POURSUIVRE PEMAN →
+              KONFIME & PEYE AK MONCASH →
             </button>
 
             <!-- Validation Message -->
@@ -174,10 +145,9 @@ title: Finaliser la Commande - Boutique Piyay
             <div style="margin-top:18px; color:#64748b; font-size:15px;">
               <strong data-i18n="pages.checkout.guide_title">Gid pou Peman:</strong><br>
               <span data-i18n="pages.checkout.guide_step_1">1. Ranpli enfòmasyon yo.</span><br>
-              <span data-i18n="pages.checkout.guide_step_2">2. Chwazi MonCash, NatCash oswa Cash.</span><br>
-              <span data-i18n="pages.checkout.guide_step_3">3. Pou MonCash/NatCash, voye montan egzak la bay Boutique Piyay epi mete kòd BP a kòm nòt.</span><br>
-              <span data-i18n="pages.checkout.guide_step_4">4. Antre ID tranzaksyon an; prèv foto a opsyonèl.</span><br>
-              <span data-i18n="pages.checkout.guide_step_5">5. Admin verifye peman an anvan kòmand lan konfime.</span><br>
+              <span data-i18n="pages.checkout.guide_step_2">2. Metòd peman an se MonCash atravè 4Poch.</span><br>
+              <span data-i18n="pages.checkout.guide_step_3">3. Apre konfimasyon an, w ap ale sou paj 4Poch la pou peye.</span><br>
+              <span data-i18n="pages.checkout.guide_step_4">4. 4Poch ap verifye tranzaksyon an epi retounen w sou Boutique Piyay.</span><br>
             </div>
           </div>
         </form>
@@ -190,9 +160,9 @@ title: Finaliser la Commande - Boutique Piyay
               <img src="/assets/images/logo.png" alt="Boutique Piyay">
             </div>
             <div class="order-card-heading">
-              <span class="order-card-badge" data-i18n="pages.checkout.summary_badge">Fiche Priorité</span>
-              <div class="order-card-title" data-i18n="pages.checkout.summary_title">Fiche Commande Boutique Piyay</div>
-              <div class="order-card-subtitle" data-i18n="pages.checkout.summary_subtitle">Retade tout enfòmasyon sou pwodwi, kliyan ak total ou anvan ou konfime.</div>
+              <span class="order-card-badge" data-i18n="pages.checkout.summary_badge">Rezime acha</span>
+              <div class="order-card-title" data-i18n="pages.checkout.summary_title">Rezime kòmand ou</div>
+              <div class="order-card-subtitle" data-i18n="pages.checkout.summary_subtitle">Verifye pwodwi, livrezon ak total la anvan peman.</div>
             </div>
           </div>
           <div class="order-card-info" id="checkoutCustomerInfo" style="display:none;">
@@ -283,59 +253,9 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', handlePaymentButtonClick);
   }
   
-  document.getElementById('submitManualPayment')?.addEventListener('click', submitManualPayment);
   // Initial visibility check
   updatePaymentVisibility();
 });
-
-async function submitManualPayment() {
-  const transactionId = document.getElementById('manualTransactionId').value.trim();
-  const phone = document.getElementById('customer-phone').value.trim();
-  const status = document.getElementById('manualPaymentStatus');
-  const button = document.getElementById('submitManualPayment');
-  const order = window.marketplaceOrder;
-  if (!order || !transactionId || !phone) {
-    status.textContent = 'Antre ID tranzaksyon an ak menm telefòn ki nan kòmand lan.';
-    return;
-  }
-
-  button.disabled = true;
-  status.textContent = 'Ap voye peman an pou verifikasyon...';
-  try {
-    const file = document.getElementById('paymentProof').files[0];
-    let proof;
-    if (file) {
-      if (file.size > 4 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-        throw new Error('Foto a dwe PNG, JPG oswa WEBP epi li pa dwe depase 4 MB.');
-      }
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      let binary = '';
-      for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-      }
-      proof = { data: btoa(binary) };
-    }
-    const response = await fetch('/.netlify/functions/marketplace-payments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'submit-payment', order_group_id: order.order_group_id,
-        customer_phone: phone, provider_transaction_id: transactionId, proof
-      })
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Pa t kapab soumèt peman an.');
-    status.textContent = 'Peman an soumèt. Li pral pase nan verifikasyon admin anvan kòmand lan konfime.';
-    button.hidden = true;
-    localStorage.removeItem('boutique_piyay_cart');
-    localStorage.removeItem('bp_checkout_idempotency');
-    if (typeof refreshBadge === 'function') refreshBadge();
-    if (typeof drawCart === 'function') drawCart();
-  } catch (error) {
-    status.textContent = error.message;
-    button.disabled = false;
-  }
-}
 
 let checkoutQuoteRequest = 0;
 window.checkoutQuoteReady = false;
@@ -396,9 +316,16 @@ async function renderCheckoutSummary() {
     window.checkoutQuoteReady = true;
   } catch (error) {
     if (requestId !== checkoutQuoteRequest) return;
-    container.textContent = 'Retire atik ki pa disponib la oswa eseye ankò.';
-    totalDisplay.textContent = 'Pa disponib';
-    quoteStatus.textContent = error.message;
+    const message = error instanceof Error ? error.message : String(error);
+    const productUnavailable = /unavailable|insufficient stock/i.test(message);
+    console.error('Checkout price verification failed:', error);
+    container.textContent = productUnavailable
+      ? 'Gen pwodwi ki pa disponib ankò.'
+      : 'Nou pa rive kontakte fonksyon checkout la.';
+    totalDisplay.textContent = productUnavailable ? 'Pa disponib' : 'Pa verifye';
+    quoteStatus.textContent = productUnavailable
+      ? 'Retire pwodwi ki pa disponib la oswa eseye ankò.'
+      : 'Sou òdinatè lokal, lanse sit la ak “netlify dev” (pa “jekyll serve”) epi louvri adrès Netlify Dev la.';
     window.checkoutQuoteReady = false;
   }
   updatePaymentVisibility();

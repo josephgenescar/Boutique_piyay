@@ -358,8 +358,15 @@ async function refreshCartQuote(cart) {
     window.cartQuoteReady = true;
   } catch (error) {
     if (requestId !== cartQuoteSequence) return;
-    if (total) total.textContent = 'Pa disponib';
-    if (status) status.textContent = 'Gen yon atik ki pa disponib oswa nou pa ka verifye pri yo. Retire atik la oswa eseye ankò.';
+    const message = error instanceof Error ? error.message : String(error);
+    const productUnavailable = /unavailable|insufficient stock/i.test(message);
+    console.error('Cart price verification failed:', error);
+    if (total) total.textContent = productUnavailable ? 'Pa disponib' : 'Pa verifye';
+    if (status) {
+      status.textContent = productUnavailable
+        ? 'Pwodwi sa a pa disponib ankò oswa stock li pa sifi. Retire l oswa chwazi yon lòt.'
+        : 'Nou pa rive kontakte fonksyon checkout la. Sou òdinatè lokal, lanse sit la ak “netlify dev” (pa “jekyll serve”) epi louvri adrès Netlify Dev la.';
+    }
     if (checkoutButton) checkoutButton.disabled = true;
     window.cartQuoteReady = false;
   }
@@ -1075,14 +1082,17 @@ window.submitOrder = async function() {
   const method = document.querySelector('input[name="payment-method"]:checked')?.value || '';
   const cart = getCart();
   const button = document.getElementById('btn-pay');
-  if (!name || !phone || !zone || !address || !method || !cart.length) {
+  const originalButtonText = button?.textContent;
+  if (!name || !phone || !zone || !address || method !== 'moncash' || !cart.length) {
     alert('Tanpri ranpli enfòmasyon livrezon yo epi verifye panier an.');
     return;
   }
   if (window.marketplaceOrder) return;
 
-  button.disabled = true;
-  button.textContent = 'Ap kalkile epi anrejistre kòmand lan...';
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Ap prepare peman MonCash la...';
+  }
   try {
     let idempotencyKey = localStorage.getItem('bp_checkout_idempotency');
     if (!idempotencyKey) {
@@ -1110,38 +1120,31 @@ window.submitOrder = async function() {
     if (!response.ok) throw new Error(result.error || 'Pa t kapab kreye kòmand lan.');
 
     const order = result.data;
-    window.marketplaceOrder = order;
-    document.getElementById('checkoutTotal').textContent = `${Number(order.total_amount).toLocaleString()} HTG`;
-    document.getElementById('paymentSection').style.display = 'none';
-    if (button) button.style.display = 'none';
-
-    if (['moncash', 'natcash'].includes(method.toLowerCase())) {
-      const details = result.payment || {};
-      document.getElementById('manualPaymentPanel').style.display = 'block';
-      document.getElementById('manualPaymentAmount').textContent = `${Number(order.total_amount).toLocaleString()} HTG`;
-      document.getElementById('manualPaymentReference').textContent = order.payment_reference;
-      document.getElementById('manualPaymentNumber').textContent = details.destination || 'Kontakte Boutique Piyay';
-      document.getElementById('paymentInstructionText').textContent = `Voye peman an sou ${method}, epi mete referans lan kòm nòt peman an.`;
-      document.getElementById('manualPaymentExpiry').textContent = `Kòmand lan ekspire: ${new Date(order.expires_at).toLocaleString()}`;
-      if (details.qr_url) {
-        const qr = document.getElementById('manualPaymentQr');
-        qr.src = details.qr_url;
-        qr.hidden = false;
-      }
-      window.scrollTo({ top: document.getElementById('manualPaymentPanel').offsetTop, behavior: 'smooth' });
-    } else {
-      document.getElementById('cashPaymentPanel').style.display = 'block';
-      document.getElementById('cashPaymentReference').textContent = `Referans kòmand: ${order.payment_reference} · Total: ${Number(order.total_amount).toLocaleString()} HTG`;
-      localStorage.removeItem(CART_KEY);
-      localStorage.removeItem('bp_checkout_idempotency');
-      refreshBadge();
-      drawCart();
+    const checkoutReference = localStorage.getItem('bp_checkout_idempotency');
+    if (result.payment?.payment_status === 'paid') {
+      const returnUrl = new URL('/merci.html', window.location.origin);
+      returnUrl.searchParams.set('order_id', order.order_group_id);
+      if (checkoutReference) returnUrl.searchParams.set('checkout_ref', checkoutReference);
+      window.location.assign(returnUrl.href);
+      return;
     }
+    const checkoutLink = result.payment?.checkout_url;
+    if (typeof checkoutLink !== 'string' || !checkoutLink.trim()) {
+      throw new Error('4Poch pa retounen lyen peman an.');
+    }
+    const checkoutUrl = new URL(checkoutLink);
+    if (checkoutUrl.protocol !== 'https:' || checkoutUrl.hostname !== '4poch.com'
+      || checkoutUrl.port || checkoutUrl.username || checkoutUrl.password) {
+      throw new Error('4Poch pa retounen yon lyen peman ki valab.');
+    }
+    window.location.assign(checkoutUrl.href);
   } catch (error) {
     if (error.message.includes('Idempotency key was reused')) localStorage.removeItem('bp_checkout_idempotency');
     alert(`Erè: ${error.message}`);
-    button.disabled = false;
-    button.textContent = 'KONFIME & POURSUIVRE PEMAN →';
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalButtonText || 'KONFIME & PEYE AK MONCASH →';
+    }
   }
 };
 

@@ -3,161 +3,89 @@ layout: default
 title: Konfimasyon Peman - Boutique Piyay
 ---
 
-<div style="max-width: 600px; margin: 80px auto; text-align: center; padding: 20px; font-family: 'Plus Jakarta Sans', sans-serif;">
-    <div id="status-icon" style="font-size: 80px; margin-bottom: 20px;">⏳</div>
-    <h1 id="status-title" style="font-weight: 900; color: #0f172a; margin-bottom: 10px;">Verifikasyon...</h1>
-    <p id="status-desc" style="color: #64748b; font-size: 16px; margin-bottom: 30px;">N ap verifye peman ou an ak MonCash, tanpri pa fèmen paj la.</p>
-
-    <div id="order-details" style="display:none; background: #f8fafc; border-radius: 20px; padding: 25px; text-align: left; margin-bottom: 30px; border: 1px solid #e2e8f0;">
-        <h3 style="margin-top: 0; font-weight: 800;">Detay Peman</h3>
-        <p id="order-id-display" style="font-size: 14px; font-weight: 700; color: #0f172a;"></p>
-        <p id="payment-status" style="font-size: 14px; font-weight: 700; color: #10b981;"></p>
-        <p id="payment-amount" style="font-size: 18px; font-weight: 900; color: #ff4747; margin-top: 10px;"></p>
+<main style="box-sizing:border-box;max-width:620px;margin:64px auto;padding:24px 18px;font-family:'Plus Jakarta Sans',sans-serif;text-align:center;">
+  <section style="padding:clamp(24px,6vw,42px);border:1px solid #e2e8f0;border-radius:24px;background:#fff;box-shadow:0 18px 50px rgba(15,23,42,.08);">
+    <div id="status-icon" style="font-size:58px;margin-bottom:12px;">⏳</div>
+    <h1 id="status-title" style="margin:0 0 12px;color:#0f172a;font-size:clamp(24px,5vw,34px);font-weight:900;">N ap verifye peman an</h1>
+    <p id="status-desc" aria-live="polite" style="margin:0 auto 24px;max-width:460px;color:#64748b;font-size:16px;line-height:1.6;">Tanpri tann pandan Boutique Piyay ap verifye tranzaksyon an dirèkteman ak 4Poch.</p>
+    <div id="order-details" hidden style="margin:0 auto 24px;padding:18px;border:1px solid #e2e8f0;border-radius:16px;background:#f8fafc;text-align:left;">
+      <p id="order-id-display" style="margin:0 0 8px;font-weight:800;color:#0f172a;"></p>
+      <p id="payment-status" style="margin:0 0 8px;font-weight:700;color:#0f766e;"></p>
+      <p id="payment-amount" style="margin:0;font-size:18px;font-weight:900;color:#ea580c;"></p>
     </div>
-
-    <div style="display: flex; gap: 15px; justify-content: center;">
-        <a href="/" style="background: #0f172a; color: white; text-decoration: none; padding: 15px 25px; border-radius: 12px; font-weight: 800; font-size: 14px;">Tounen nan akèy</a>
-        <a href="https://wa.me/50948868964" target="_blank" style="background: #25d366; color: white; text-decoration: none; padding: 15px 25px; border-radius: 12px; font-weight: 800; font-size: 14px;">WhatsApp Sipò</a>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">
+      <a id="retry-link" href="/checkout.html" style="padding:14px 20px;border-radius:12px;background:#0f172a;color:#fff;text-decoration:none;font-weight:800;">Retounen nan checkout</a>
+      <a href="/" style="padding:14px 20px;border-radius:12px;background:#f1f5f9;color:#0f172a;text-decoration:none;font-weight:800;">Tounen nan akèy</a>
+      <a href="https://wa.me/50948868964" target="_blank" rel="noopener noreferrer" style="padding:14px 20px;border-radius:12px;background:#dcfce7;color:#166534;text-decoration:none;font-weight:800;">WhatsApp Sipò</a>
     </div>
-</div>
+  </section>
+</main>
 
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const orderId = urlParams.get('orderId') || urlParams.get('order_id') || urlParams.get('o');
-    const SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
+  const params = new URLSearchParams(window.location.search);
+  const orderId = params.get('order_id') || '';
+  const checkoutReference = params.get('checkout_ref') || '';
+  const retryLink = document.getElementById('retry-link');
+  let lastPayment;
 
-    if (!orderId) {
-        showError("ID kòmand lan manke.");
-        return;
-    }
+  if (!orderId || !checkoutReference) {
+    showPending('Nou pa jwenn referans peman an. Si w te peye, kontakte sipò ak nimewo kòmand ou an.');
+    return;
+  }
+  retryLink.href = `/checkout.html?order_id=${encodeURIComponent(orderId)}`;
 
-    if (!window.supabaseMain && window.supabase) {
-        window.supabaseMain = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    }
-
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
-        const resp = await fetch('/.netlify/functions/moncash-confirm', {
-            method: 'POST',
-            body: JSON.stringify({ orderId: orderId })
-        });
-
-        const data = await resp.json();
-        console.log("MonCash verify response:", data);
-
-        const paymentSuccess = resp.ok && (
-            data.status === 200 ||
-            data.payment?.status === 'successful' ||
-            data.transaction?.status === 'successful' ||
-            data.transaction?.status === 'completed' ||
-            data.order_status === 'completed' ||
-            data.transaction_status === 'successful'
-        );
-
-        if (paymentSuccess) {
-            showSuccess(data);
-
-            if (supabaseMain) {
-                await supabaseMain
-                    .from('orders')
-                    .update({ status: 'paid', updated_at: new Date().toISOString() })
-                    .eq('order_group_id', orderId);
-
-                // Envoi email au client
-                try {
-                    const { data: order } = await supabaseMain
-                        .from('orders')
-                        .select('customer_email, customer_name, total_price, order_group_id')
-                        .eq('order_group_id', orderId)
-                        .single();
-
-                    if (order?.customer_email) {
-                        const html = `
-                            <!DOCTYPE html>
-                            <html>
-                            <head>
-                                <meta charset="utf-8">
-                                <style>
-                                    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                                    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                                    .header { background: linear-gradient(135deg, #ff6b35 0%, #ff8c42 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-                                    .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-                                    .order-info { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-                                    .order-id { font-size: 18px; font-weight: bold; color: #ff6b35; }
-                                    .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-                                </style>
-                            </head>
-                            <body>
-                                <div class="container">
-                                    <div class="header">
-                                        <h1>🎉 Peman Reyisi!</h1>
-                                        <p>Mèsi ${order.customer_name || 'Chè Kliyan'}!</p>
-                                    </div>
-                                    <div class="content">
-                                        <p>Nou resevwa peman ou an. Vendeur nan pral prepare kòmand ou an kounye a.</p>
-                                        
-                                        <div class="order-info">
-                                            <div class="order-id">ID Kòmand: ${order.order_group_id}</div>
-                                            <div style="margin-top: 10px;">Montan: ${order.total_price || 'N/A'} HTG</div>
-                                        </div>
-                                        
-                                        <p style="margin-top: 20px;">
-                                            <a href="https://boutique-piyay.netlify.app/account.html" style="background: #ff6b35; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Wè Kòmand Mwen</a>
-                                        </p>
-                                    </div>
-                                    <div class="footer">
-                                        <p>Rivayo Boutique - © 2026</p>
-                                    </div>
-                                </div>
-                            </body>
-                            </html>
-                        `;
-
-                        await fetch('https://letyferfjpxmstohvgcj.supabase.co/functions/v1/send-email', {
-                            method: 'POST',
-                            headers: {
-                                'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg',
-                                'Content-Type': 'application/json',
-                            },
-                            body: JSON.stringify({
-                                type: 'order_paid',
-                                to: order.customer_email,
-                                subject: '🎉 Peman Reyisi - Kòmand ou prepare',
-                                html: html,
-                                data: { order_id: order.order_group_id },
-                            }),
-                        });
-                    }
-                } catch (err) {
-                    console.error('Erè voye email:', err);
-                }
-            }
-
-            localStorage.removeItem('boutique_piyay_cart');
-        } else {
-            showError("Peman an pa konfime kòmsadwa. Si w te peye deja, kontakte sipò a.");
+      const response = await fetch(`/.netlify/functions/payment-status?order_id=${encodeURIComponent(orderId)}&checkout_ref=${encodeURIComponent(checkoutReference)}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Verifikasyon an pa disponib.');
+      lastPayment = result;
+      if (result.payment_status === 'paid') {
+        showPaid(result);
+        if (localStorage.getItem('bp_checkout_idempotency') === checkoutReference) {
+          localStorage.removeItem('bp_checkout_idempotency');
+          localStorage.removeItem('boutique_piyay_cart');
         }
-    } catch (err) {
-        console.error(err);
-        showError("Erè verifikasyon: " + err.message);
+        return;
+      }
+      if (['failed', 'expired', 'refunded'].includes(result.payment_status)) {
+        showPending('Peman an pa konfime. Ou ka retounen nan checkout pou eseye ankò.', result);
+        return;
+      }
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 2000));
+    } catch (error) {
+      if (attempt === 3) {
+        showPending(error.message || 'Nou pa t kapab verifye peman an kounye a. Eseye rechaje paj la.');
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 2000));
     }
+  }
+  showPending(params.get('cancelled')
+    ? 'Ou kite paj peman an anvan konfimasyon. Si w te peye, tann yon ti moman epi rechaje paj la.'
+    : 'Peman an poko konfime. Si w te peye, tann yon ti moman epi rechaje paj la.', lastPayment);
 });
 
-function showSuccess(data) {
-    document.getElementById('status-icon').innerText = "✅";
-    document.getElementById('status-title').innerText = "Peman Reyisi!";
-    document.getElementById('status-desc').innerText = "Mèsi! Nou resevwa peman ou an. Vendeur nan pral prepare kòmand ou an kounye a.";
-    document.getElementById('order-details').style.display = 'block';
-    document.getElementById('order-id-display').innerText = "ID: " + (data.orderId || "Confirmer");
-    document.getElementById('payment-status').innerText = "Status: PAID";
-    document.getElementById('payment-amount').innerText = (data.amount || "") + " HTG";
+function showPaid(payment) {
+  document.getElementById('status-icon').textContent = '✅';
+  document.getElementById('status-title').textContent = 'Peman an konfime';
+  document.getElementById('status-desc').textContent = 'Mèsi! Boutique Piyay konfime peman MonCash ou an atravè 4Poch.';
+  document.getElementById('order-details').hidden = false;
+  document.getElementById('order-id-display').textContent = `Kòmand: ${payment.order_id}`;
+  document.getElementById('payment-status').textContent = 'Estati: Peye';
+  document.getElementById('payment-amount').textContent = `${Number(payment.amount).toLocaleString()} ${payment.currency}`;
 }
 
-function showError(msg) {
-    document.getElementById('status-icon').innerText = "❌";
-    document.getElementById('status-title').innerText = "Pwoblèm Peman";
-    document.getElementById('status-desc').innerText = msg;
-    document.getElementById('status-desc').style.color = "#ff4747";
+function showPending(message, payment) {
+  document.getElementById('status-icon').textContent = '⏳';
+  document.getElementById('status-title').textContent = 'Peman an poko konfime';
+  document.getElementById('status-desc').textContent = message;
+  if (payment?.order_id) {
+    document.getElementById('order-details').hidden = false;
+    document.getElementById('order-id-display').textContent = `Kòmand: ${payment.order_id}`;
+    document.getElementById('payment-status').textContent = `Estati: ${payment.payment_status}`;
+    document.getElementById('payment-amount').textContent = `${Number(payment.amount).toLocaleString()} ${payment.currency}`;
+  }
 }
 </script>
