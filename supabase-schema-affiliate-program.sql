@@ -21,12 +21,17 @@ END;
 $$;
 
 ALTER TABLE public.payment_settings
-  ALTER COLUMN default_commission_rate SET DEFAULT 0.0750,
-  ALTER COLUMN default_affiliate_rate SET DEFAULT 0.1000;
+  ALTER COLUMN default_commission_rate SET DEFAULT 0.2000,
+  ALTER COLUMN default_affiliate_rate SET DEFAULT 0.5000;
 UPDATE public.payment_settings
-SET default_commission_rate = 0.0750,
-    default_affiliate_rate = 0.1000
+SET default_commission_rate = 0.2000,
+    default_affiliate_rate = 0.5000
 WHERE id = true;
+
+ALTER TABLE public.order_items
+  ADD COLUMN IF NOT EXISTS commission_allocation_model text NOT NULL DEFAULT 'legacy_additive';
+ALTER TABLE public.order_items
+  ALTER COLUMN commission_allocation_model SET DEFAULT 'split';
 
 ALTER TABLE public.order_items
   DROP CONSTRAINT IF EXISTS order_items_fee_allocation_check,
@@ -52,7 +57,14 @@ END;
 $$;
 ALTER TABLE public.order_items
   ADD CONSTRAINT order_items_fee_allocation_check
-    CHECK (line_total = commission_amount + affiliate_amount + supplier_net),
+    CHECK (
+      (commission_allocation_model = 'split'
+        AND line_total = commission_amount + supplier_net
+        AND affiliate_amount <= commission_amount)
+      OR
+      (commission_allocation_model = 'legacy_additive'
+        AND line_total = commission_amount + affiliate_amount + supplier_net)
+    ),
   ADD CONSTRAINT order_items_commission_amount_nonnegative CHECK (commission_amount >= 0),
   ADD CONSTRAINT order_items_affiliate_amount_nonnegative CHECK (affiliate_amount >= 0),
   ADD CONSTRAINT order_items_supplier_net_nonnegative CHECK (supplier_net >= 0);
@@ -63,15 +75,16 @@ DECLARE v_affiliate_rate numeric(7,4);
 BEGIN
   SELECT default_affiliate_rate INTO v_affiliate_rate
   FROM public.payment_settings WHERE id = true;
-  v_affiliate_rate := COALESCE(v_affiliate_rate, 0.10);
+  v_affiliate_rate := COALESCE(v_affiliate_rate, 0.50);
+  NEW.commission_allocation_model := 'split';
   NEW.affiliate_rate := CASE WHEN NEW.affiliate_id IS NULL THEN 0 ELSE v_affiliate_rate END;
   NEW.affiliate_amount := CASE
     WHEN NEW.affiliate_id IS NULL THEN 0
-    ELSE round(NEW.line_total * v_affiliate_rate, 2)
+    ELSE round(NEW.commission_amount * v_affiliate_rate, 2)
   END;
-  NEW.supplier_net := NEW.line_total - NEW.commission_amount - NEW.affiliate_amount;
+  NEW.supplier_net := NEW.line_total - NEW.commission_amount;
   IF NEW.supplier_net < 0 THEN
-    RAISE EXCEPTION 'Platform and affiliate fees exceed the product amount';
+    RAISE EXCEPTION 'Platform commission exceeds the product amount';
   END IF;
   RETURN NEW;
 END;
@@ -108,7 +121,10 @@ CREATE OR REPLACE FUNCTION public.normalize_marketplace_commission_entry()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.entry_type = 'commission' AND NEW.order_item_id IS NOT NULL THEN
-    SELECT commission_amount INTO NEW.amount
+    SELECT CASE
+      WHEN commission_allocation_model = 'split' THEN commission_amount - affiliate_amount
+      ELSE commission_amount
+    END INTO NEW.amount
     FROM public.order_items WHERE id = NEW.order_item_id;
   END IF;
   RETURN NEW;
@@ -119,11 +135,13 @@ CREATE TRIGGER normalize_marketplace_commission_entry
   BEFORE INSERT ON public.ledger_entries
   FOR EACH ROW EXECUTE FUNCTION public.normalize_marketplace_commission_entry();
 
+DROP TRIGGER IF EXISTS record_platform_commission_for_affiliate ON public.order_items;
 CREATE OR REPLACE FUNCTION public.record_platform_commission_for_affiliate()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.item_status = 'paid'
     AND OLD.item_status IS DISTINCT FROM NEW.item_status
+    AND NEW.commission_allocation_model = 'legacy_additive'
     AND NEW.affiliate_id IS NOT NULL
     AND NEW.affiliate_amount >= NEW.commission_amount
     AND NEW.commission_amount > 0 THEN
@@ -134,14 +152,13 @@ BEGIN
     VALUES (
       'commission', 'platform', NULL, NEW.order_id, NEW.id,
       NEW.commission_amount, 'available', 'commission:' || NEW.id,
-      'Platform commission separate from affiliate commission'
+      'Legacy platform commission for pre-split order item'
     )
     ON CONFLICT (idempotency_key) DO NOTHING;
   END IF;
   RETURN NEW;
 END;
 $$;
-DROP TRIGGER IF EXISTS record_platform_commission_for_affiliate ON public.order_items;
 CREATE TRIGGER record_platform_commission_for_affiliate
   AFTER UPDATE OF item_status ON public.order_items
   FOR EACH ROW EXECUTE FUNCTION public.record_platform_commission_for_affiliate();
@@ -349,8 +366,8 @@ BEGIN
       )
       VALUES (
         'vendor_referral_commission', 'affiliate', application_row.referred_by_affiliate_id,
-        250, 'available', 'vendor-referral:' || application_row.id,
-        '250 HTG commission for an approved vendor with verified 1,000 HTG registration payment'
+        375, 'available', 'vendor-referral:' || application_row.id,
+        '375 HTG (37.5%) commission for an approved vendor with verified 1,000 HTG registration payment'
       )
       ON CONFLICT (idempotency_key) DO NOTHING;
     END IF;

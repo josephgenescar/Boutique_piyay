@@ -24,6 +24,13 @@ const stopWords = new Set([
 
 const systemPrompt = `Ou se Piyay AI, asistan sèvis kliyan Boutique Piyay. Reponn nan lang kliyan an itilize: kreyòl ayisyen oswa franse. Kenbe repons yo kout, klè, epi politès.
 
+GID NOUVO MANM, MACHANN AK AFILYE:
+- Si moun nan poko konnen ki sèvis li bezwen, mande l si li vle achte, vin machann, oswa vin afilye. Poze yon sèl kesyon kout alafwa.
+- Si moun nan mande kijan pou kòmanse, bay etap ki koresponn ak wòl li, epi pataje lyen paj ofisyèl ki dekri etap sa yo.
+- Pou vin machann: enskripsyon an fèt sou /signup.html?role=seller&redirect=%2Fvendor-application-status.html. Fòm nan mande enfòmasyon boutik, kontak, kategori ak deskripsyon pwodwi. Apre aplikasyon an, frè enskripsyon an se 1,000 HTG yon sèl fwa pa MonCash; ekip la verifye peman an epi revize aplikasyon an. Pa janm pwomèt apwobasyon.
+- Pou vin afilye: enskripsyon an gratis sou /signup.html?role=affiliate&redirect=%2Faffiliate-dashboard.html. Paj /affiliate.html esplike règ yo. Apre koneksyon, dashboard la montre lyen ak aktivite afilye a. Pa pwomèt revni; esplike komisyon yo sèlman selon règ paj ofisyèl la.
+- Pou yon moun ki vin achte, mande ki pwodwi oswa kategori li ap chèche, epi sèvi ak katalòg pwodwi sistèm lan lè sa aplikab.
+
 RÈG OBLIGATWA:
 - Sèvi sèlman ak enfòmasyon kliyan an bay, repons sipò ofisyèl ki anba a, oswa pwodwi sistèm lan retounen.
 - Pa envante pri, kantite nan stock, nimewo, frè, delè garanti, politik, oswa etap ki pa nan enfòmasyon sa yo.
@@ -207,6 +214,26 @@ function searchCatalog(message, catalog) {
 function getSupportReply(message, language) {
   const normalized = normalizeText(message);
   const french = language === 'fr';
+  if (/afilye|affiliate|affilie|affiliation|afilyasyon|commission|komisyon|parrainage/.test(normalized)) {
+    return french
+      ? 'Pour devenir affilié, l’inscription est gratuite. Consultez /affiliate.html, puis créez votre compte ici : /signup.html?role=affiliate&redirect=%2Faffiliate-dashboard.html. Après connexion, votre tableau de bord affiche vos liens et votre activité. Les commissions dépendent des règles du programme; elles ne sont pas garanties. Quelle étape souhaitez-vous que je vous explique?'
+      : 'Pou vin afilye, enskripsyon an gratis. Gade /affiliate.html, epi kreye kont ou la: /signup.html?role=affiliate&redirect=%2Faffiliate-dashboard.html. Apre koneksyon, tablo afilye a montre lyen ak aktivite ou. Komisyon yo depann de règ pwogram nan; yo pa garanti. Ki etap ou ta renmen mwen esplike?';
+  }
+  if (/machann|vendeur|vendeuse|seller|vann|vendre|boutique|boutik/.test(normalized)) {
+    return french
+      ? 'Pour devenir vendeur, commencez ici : /signup.html?role=seller&redirect=%2Fvendor-application-status.html. Remplissez les informations de la boutique, le contact, les catégories et la description des produits. Après l’envoi, les frais uniques sont de 1 000 HTG par MonCash; l’équipe vérifie le paiement puis examine le dossier. L’approbation n’est pas automatique. Quelle étape voulez-vous faire ensemble?'
+      : 'Pou vin machann, kòmanse la: /signup.html?role=seller&redirect=%2Fvendor-application-status.html. Ranpli enfòmasyon boutik la, kontak, kategori ak deskripsyon pwodwi yo. Apre ou soumèt aplikasyon an, frè yon sèl fwa a se 1,000 HTG pa MonCash; ekip la verifye peman an epi revize dosye a. Apwobasyon pa otomatik. Ki etap ou vle fè ansanm?';
+  }
+  if (/nouvo|new member|membre|manm|kreye kont|creer un compte|inscription|inscrire|compte|kont/.test(normalized)) {
+    return french
+      ? 'Bienvenue sur Boutique Piyay! Pour vous guider correctement, souhaitez-vous acheter, vendre ou devenir affilié? Dites-moi ce que vous voulez faire et je vous indiquerai la prochaine étape.'
+      : 'Byenvini sou Boutique Piyay! Pou m gide w byen, èske ou vle achte, vann oswa vin afilye? Di m sa ou vle fè a, m ap montre w pwochen etap la.';
+  }
+  if (/komanse achte|koman achte|commencer a acheter|aide.*acheter|acheter un produit/.test(normalized)) {
+    return french
+      ? 'Je peux vous aider à trouver un produit. Écrivez son nom ou sa catégorie (par exemple vêtements, électronique ou beauté) et je chercherai dans le catalogue disponible.'
+      : 'Mwen ka ede w jwenn yon pwodwi. Ekri non li oswa kategori li (pa egzanp rad, elektwonik oswa bote), m ap chèche nan katalòg ki disponib la.';
+  }
   if (/moncash|natcash|paiement|payer|paie|transaction|peye|peman|kach|cash|bp-/.test(normalized)) {
     return french
       ? 'Choisissez MonCash ou NatCash au paiement, envoyez le montant exact à Boutique Piyay avec le code BP de la commande en note, puis saisissez votre ID de transaction. L’admin vérifie le paiement dans le compte de Boutique Piyay. Ne payez pas le vendeur directement. Les instructions et le numéro/QR actuels s’affichent au checkout.'

@@ -312,6 +312,7 @@ title: Sant Kontwòl Total - Boutique Piyay
     <!-- TABS -->
     <div class="tabs-bar">
       <button onclick="showTab('tab-notifications')" class="tab-btn">🔔 Notifikasyon</button>
+      <button onclick="showTab('tab-push-broadcast')" class="tab-btn">📣 Voye Alèt Push</button>
       <button onclick="showTab('tab-applications')" class="tab-btn" id="applications-tab-button">📝 Aplikasyon Machann (0)</button>
       <button onclick="showTab('tab-sellers')" class="tab-btn active">👥 Vendeur & Disiplin</button>
       <button onclick="showTab('tab-all-products')" class="tab-btn">📦 Tout Pwodwi</button>
@@ -334,6 +335,41 @@ title: Sant Kontwòl Total - Boutique Piyay
             <tbody id="notifications-list"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <div id="tab-push-broadcast" class="tab-content" style="display:none;">
+      <div class="admin-card">
+        <div class="card-title">📣 Voye notifikasyon sou telefòn</div>
+        <p style="margin:-8px 0 20px;color:var(--gray);font-size:13px;">
+          Mesaj la ale sèlman sou aparèy ki aktive notifikasyon Boutique Piyay yo.
+        </p>
+        <form id="push-broadcast-form" onsubmit="sendAdminPushBroadcast(event)">
+          <div class="form-group">
+            <label class="form-label" for="push-audience">Ki gwoup k ap resevwa li?</label>
+            <select class="form-input" id="push-audience" required>
+              <option value="all">Tout aparèy ki abòne</option>
+              <option value="clients">Kliyan</option>
+              <option value="sellers">Machann</option>
+              <option value="affiliates">Afilye</option>
+              <option value="admins">Administratè</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="push-title">Tit notifikasyon an</label>
+            <input class="form-input" id="push-title" maxlength="80" required placeholder="Egzanp: Nouvo pwodwi disponib">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="push-message">Mesaj la</label>
+            <textarea class="form-input" id="push-message" maxlength="240" rows="3" required placeholder="Ekri yon mesaj kout pou moun k ap resevwa a."></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="push-url">Lyen sou sit la (opsyonèl)</label>
+            <input class="form-input" id="push-url" maxlength="500" placeholder="/shop/">
+          </div>
+          <button class="btn-action btn-approve" id="push-broadcast-submit" type="submit">Voye notifikasyon</button>
+          <p id="push-broadcast-status" role="status" aria-live="polite" style="margin-top:14px;"></p>
+        </form>
       </div>
     </div>
 
@@ -470,6 +506,51 @@ title: Sant Kontwòl Total - Boutique Piyay
   })();
 
   const supA = window.supA;
+
+  async function sendAdminPushBroadcast(event) {
+    event.preventDefault();
+    const form = document.getElementById('push-broadcast-form');
+    const button = document.getElementById('push-broadcast-submit');
+    const status = document.getElementById('push-broadcast-status');
+    const sessionResult = await supA.auth.getSession();
+    const token = sessionResult.data?.session?.access_token;
+    if (sessionResult.error || !token) {
+      status.textContent = 'Sesyon admin lan ekspire. Konekte ankò.';
+      status.style.color = '#b91c1c';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'M ap voye notifikasyon an...';
+    status.style.color = '';
+    try {
+      const response = await fetch('/.netlify/functions/admin-broadcast-notification', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          audience: document.getElementById('push-audience').value,
+          title: document.getElementById('push-title').value,
+          message: document.getElementById('push-message').value,
+          url: document.getElementById('push-url').value,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Pa t ka voye notifikasyon an.');
+      if (result.skipped) throw new Error(result.message);
+      status.textContent = `Voye bay ${result.sent} aparèy; ${result.failed} echwe sou ${result.recipients} abòne.`;
+      status.style.color = result.failed ? '#b45309' : '#047857';
+      form.reset();
+    } catch (error) {
+      console.error('Admin push broadcast failed:', error);
+      status.textContent = error.message || 'Pa t ka voye notifikasyon an.';
+      status.style.color = '#b91c1c';
+    } finally {
+      button.disabled = false;
+    }
+  }
 
   async function fetchVendorApplications() {
     const list = document.getElementById('vendor-applications-list');

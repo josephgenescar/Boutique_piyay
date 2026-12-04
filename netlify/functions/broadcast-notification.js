@@ -1,130 +1,93 @@
-const webpush = require("web-push");
-const ws = require('ws');
+const ws = require("ws");
 const { createClient } = require("@supabase/supabase-js");
+const { isPushConfigured, sendPushToSubscriptions } = require("./_push-delivery");
 
-webpush.setVapidDetails(
-  "mailto:genescarmike@gmail.com",
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
-);
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
-  { transport: ws }
-);
-
-const TEMPLATES = {
-  new_product: (d) => ({
-    title: "🆕 Nouvo pwodwi sou Boutique Piyay!",
-    body: `${d.product_name} kounye a disponib sou boutik la. Wè li kounye a!`,
-    click_url: `/pwodwi-machann.html?id=${d.product_id}`,
-  }),
-  product_updated: (d) => ({
-    title: "✍️ Pwodwi modifye!",
-    body: `${d.product_name} jwenn yon nouvo ajou. Gade nouvo detay yo.`,
-    click_url: `/pwodwi-machann.html?id=${d.product_id}`,
-  }),
-};
+const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
+const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { transport: ws })
+  : null;
 
 exports.handler = async (event) => {
-  if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: "Method Not Allowed" };
-  }
+  const headers = { "Content-Type": "application/json" };
+  if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" }, headers);
+  if (!supabase) return respond(500, { error: "Notification service is not configured" }, headers);
 
   let body;
   try {
-    body = JSON.parse(event.body);
-  } catch (err) {
-    return { statusCode: 400, body: "Invalid JSON" };
+    body = JSON.parse(event.body || "{}");
+  } catch {
+    return respond(400, { error: "Invalid JSON" }, headers);
   }
 
   const type = body.type;
-  const data = body.data || {};
-  if (!type || !TEMPLATES[type]) {
-    return { statusCode: 400, body: "Invalid or missing notification type." };
+  const productId = body.data?.product_id;
+  if (type !== "new_product" || !/^[0-9a-f-]{36}$/i.test(String(productId || ""))) {
+    return respond(400, { error: "A valid product notification is required" }, headers);
   }
 
-  const authHeader = event.headers.authorization || event.headers.Authorization || "";
-  const token = authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
-  if (!token) {
-    return { statusCode: 401, body: "Unauthorized: missing bearer token." };
-  }
+  const token = (event.headers.authorization || event.headers.Authorization || "")
+    .replace(/^Bearer\s+/i, "").trim();
+  if (!token) return respond(401, { error: "Unauthorized" }, headers);
+  const { data: authData, error: authError } = await supabase.auth.getUser(token);
+  if (authError || !authData?.user) return respond(401, { error: "Invalid login session" }, headers);
 
-  const { data: currentUser, error: userErr } = await supabase.auth.getUser(token);
-  if (userErr || !currentUser?.user) {
-    return { statusCode: 401, body: "Unauthorized: invalid token." };
-  }
-
-  if (!data.product_id) {
-    return { statusCode: 400, body: "product_id is required." };
-  }
-
-  const { data: product, error: productErr } = await supabase
-    .from("user_products")
-    .select("id, seller_id")
-    .eq("id", data.product_id)
-    .single();
-
-  if (productErr || !product) {
-    return { statusCode: 404, body: "Produit pa jwenn." };
-  }
-
-  if (product.seller_id !== currentUser.user.id) {
-    return { statusCode: 403, body: "Ou pa otorize pou voye notifikasyon sa." };
-  }
-
-  const { data: subs, error: subErr } = await supabase
-    .from("push_subscriptions")
-    .select("endpoint, p256dh, auth");
-
-  if (subErr) {
-    console.error("Failed to load subscriptions:", subErr);
-    return { statusCode: 500, body: "Pa ka jwenn abonnés notifikasyon." };
-  }
-
-  if (!subs || subs.length === 0) {
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ sent: 0, message: "Pa gen abonnés pou voye notifikasyon." }),
-    };
-  }
-
-  const template = TEMPLATES[type](data);
-  const payload = JSON.stringify({
-    title: template.title,
-    body: template.body,
-    type,
-    data: { ...data, click_url: `https://boutique-piyay.netlify.app${template.click_url}` },
-  });
-
-  const results = await Promise.allSettled(
-    subs.map((sub) =>
-      webpush.sendNotification(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        payload,
-        { TTL: 86400 }
-      )
-    )
-  );
-
-  const failedEndpoints = [];
-  results.forEach((result, index) => {
-    if (result.status === "rejected") {
-      const statusCode = result.reason?.statusCode;
-      if (statusCode === 404 || statusCode === 410) {
-        failedEndpoints.push(subs[index].endpoint);
-      }
+  try {
+    const { data: product, error: productError } = await supabase.from("user_products")
+      .select("id,title,seller_id,is_approved")
+      .eq("id", productId)
+      .maybeSingle();
+    if (productError) throw productError;
+    if (!product || product.seller_id !== authData.user.id) {
+      return respond(404, { error: "Pwodwi sa a pa jwenn." }, headers);
     }
-  });
+    if (product.is_approved !== true) {
+      return respond(409, { error: "Pwodwi a poko pibliye; pa gen notifikasyon ki voye." }, headers);
+    }
+    if (!isPushConfigured()) {
+      return respond(503, { error: "VAPID poko konfigire." }, headers);
+    }
 
-  if (failedEndpoints.length > 0) {
-    await supabase.from("push_subscriptions").delete().in("endpoint", failedEndpoints);
+    const { error: eventError } = await supabase.from("push_product_events").insert({
+      product_id: product.id,
+      event_type: "new_product",
+      seller_id: authData.user.id,
+    });
+    if (eventError?.code === "23505") {
+      return respond(200, { sent: 0, failed: 0, skipped: true, message: "Notifikasyon pwodwi sa a te deja voye." }, headers);
+    }
+    if (eventError) throw eventError;
+
+    const subscriptions = await getAllSubscriptions();
+
+    const isNewProduct = type === "new_product";
+    const result = await sendPushToSubscriptions(supabase, subscriptions, {
+      title: isNewProduct ? "Nouvo pwodwi sou Boutique Piyay" : "Pwodwi jwenn mizajou",
+      body: `${String(product.title || "Pwodwi").slice(0, 100)} — gade li sou Boutique Piyay.`,
+      type,
+      data: { click_url: `https://boutique-piyay.netlify.app/pwodwi-machann.html?id=${product.id}` },
+    });
+    if (result.skipped) return respond(503, { ...result, message: "VAPID poko konfigire." }, headers);
+    return respond(200, { ...result, recipients: subscriptions?.length || 0 }, headers);
+  } catch (error) {
+    console.error("Product notification failed:", error.message || error);
+    return respond(500, { error: "Pa t ka voye notifikasyon pwodwi a." }, headers);
   }
-
-  const sent = results.filter((result) => result.status === "fulfilled").length;
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ sent, failed: results.length - sent }),
-  };
 };
+
+async function getAllSubscriptions() {
+  const subscriptions = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("push_subscriptions")
+      .select("endpoint,p256dh,auth")
+      .order("endpoint", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    subscriptions.push(...(data || []));
+    if (!data || data.length < pageSize) return subscriptions;
+  }
+}
+
+function respond(statusCode, body, headers) {
+  return { statusCode, headers, body: JSON.stringify(body) };
+}

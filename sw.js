@@ -53,7 +53,7 @@ self.addEventListener('push', (event) => {
     tag: type ?? 'general',
     data: { url: data.click_url ?? 'https://boutique-piyay.netlify.app', ...data },
     actions: TYPE_ACTIONS[type] ?? [],
-    requireInteraction: ['new_product', 'product_updated'].includes(type),
+    requireInteraction: ['new_order', 'new_product', 'product_updated'].includes(type),
     vibrate: [200, 100, 200],
     timestamp: Date.now(),
   };
@@ -63,14 +63,14 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification.data?.url ?? 'https://boutique-piyay.netlify.app';
+  const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;
 
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
-        if (client.url.includes('boutique-piyay') && 'focus' in client) {
-          client.focus();
-          client.postMessage({ type: 'NOTIFICATION_CLICK', url });
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+          if (client.url !== url && 'navigate' in client) await client.navigate(url);
+          await client.focus();
           return;
         }
       }

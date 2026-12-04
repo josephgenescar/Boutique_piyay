@@ -423,8 +423,9 @@ title: Detay Pwodwi
 
         // Profil machann
         if (p.seller_id) {
-          const { data: prof } = await client.from('profiles')
-            .select('*').eq('id', p.seller_id).maybeSingle();
+          const { data: prof } = await window.loadPublicSellerProfiles(
+            client, 'id,shop_name,is_active_seller,address,whatsapp,whatsapp_number', p.seller_id
+          );
 
           if (prof) {
             const name = prof.shop_name || "Boutique Piyay";
@@ -622,7 +623,7 @@ title: Detay Pwodwi
 
     async function fetchSellerEmail(sellerId) {
       try {
-        const { data: seller } = await client.from('profiles').select('email').eq('id', sellerId).single();
+        const { data: seller } = await client.from('public_seller_profiles').select('email').eq('id', sellerId).single();
         return seller?.email;
       } catch (err) {
         console.error('Erè chaje email machann:', err);

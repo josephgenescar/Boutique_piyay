@@ -4,9 +4,48 @@ if (typeof currentLang === 'undefined') {
 
 function getWelcomeMessage() {
     if (currentLang === 'fr') {
-        return "Bonjour! Je suis **Piyay AI**. Je suis là pour vous aider à trouver les meilleurs produits chez nos vendeurs. Que cherchez-vous? 😊";
+        return "Bonjour! Je suis **Piyay AI**, votre guide sur Boutique Piyay. Je peux vous aider à créer un compte, vendre, devenir affilié ou acheter. Choisissez un sujet ci-dessous ou dites-moi ce que vous voulez faire. 😊";
     }
-    return "Bonjou! Mwen se **Piyay AI**. Mwen la pou m ede w jwenn pi bon pwodwi nan men machann nou yo. Kisa w ap chèche? 😊";
+    return "Bonjou! Mwen se **Piyay AI**, gid ou sou Boutique Piyay. Mwen ka ede w kreye kont, vann, vin afilye oswa achte. Chwazi yon sijè anba a oswa di m sa ou bezwen fè. 😊";
+}
+
+function addAIQuickReplies() {
+    const body = document.getElementById('ai-chat-body');
+    if (!body) return;
+
+    const topics = currentLang === 'fr'
+        ? [
+            ['Créer un compte', 'Je suis nouveau, aide-moi à choisir comment commencer.'],
+            ['Vendre', 'Je veux devenir vendeur, aide-moi à commencer.'],
+            ['Devenir affilié', 'Je veux devenir affilié, aide-moi à commencer.'],
+            ['Acheter', 'Je veux commencer à acheter, comment trouver un produit?']
+        ]
+        : [
+            ['Kreye kont', 'Mwen nouvo, ede m chwazi kijan pou m kòmanse.'],
+            ['Vin machann', 'Mwen vle vin machann, ede m kòmanse.'],
+            ['Vin afilye', 'Mwen vle vin afilye, ede m kòmanse.'],
+            ['Achte pwodwi', 'Mwen vle kòmanse achte sou sit la, kijan pou m jwenn pwodwi?']
+        ];
+    const replies = document.createElement('div');
+    replies.className = 'ai-quick-replies';
+    replies.setAttribute('role', 'group');
+    replies.setAttribute('aria-label', currentLang === 'fr' ? 'Choisir un sujet' : 'Chwazi yon sijè');
+
+    topics.forEach(([label, question]) => {
+        const reply = document.createElement('button');
+        reply.type = 'button';
+        reply.className = 'ai-quick-reply';
+        reply.textContent = label;
+        reply.addEventListener('click', () => {
+            replies.remove();
+            const input = document.getElementById('ai-input');
+            if (input) input.value = question;
+            sendAIMessage();
+        });
+        replies.appendChild(reply);
+    });
+
+    body.appendChild(replies);
 }
 
 function toggleAIChat() {
@@ -14,11 +53,13 @@ function toggleAIChat() {
     if (!box) return;
     const isVisible = box.style.display === 'flex';
     box.style.display = isVisible ? 'none' : 'flex';
+    document.getElementById('ai-chat-launcher')?.setAttribute('aria-expanded', String(!isVisible));
 
     if (!isVisible) {
         currentLang = localStorage.getItem('bp_lang') || 'fr';
         if (document.getElementById('ai-chat-body').children.length === 0) {
             addAIMessage("assistant", getWelcomeMessage());
+            addAIQuickReplies();
         }
     }
 }
@@ -32,7 +73,19 @@ function addAIMessage(role, text, products = []) {
 
     const bubble = document.createElement('div');
     bubble.style.cssText = `max-width:90%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;${role === 'user' ? 'background:#ff4747;color:white;border-bottom-right-radius:4px;' : 'background:#f1f5f9;color:#1e293b;border-bottom-left-radius:4px;'}`;
-    bubble.textContent = String(text || '');
+    const messageText = String(text || '');
+    const internalRoutePattern = /(\/signup\.html\?role=(?:seller|affiliate)&redirect=%2F(?:vendor-application-status|affiliate-dashboard)\.html|\/affiliate\.html|\/vendre\.html)/g;
+    let textPosition = 0;
+    for (const match of messageText.matchAll(internalRoutePattern)) {
+        bubble.appendChild(document.createTextNode(messageText.slice(textPosition, match.index)));
+        const link = document.createElement('a');
+        link.href = match[0];
+        link.textContent = match[0];
+        link.style.cssText = 'color:#176a59;font-weight:700;text-decoration:underline;';
+        bubble.appendChild(link);
+        textPosition = match.index + match[0].length;
+    }
+    bubble.appendChild(document.createTextNode(messageText.slice(textPosition)));
     message.appendChild(bubble);
 
     (Array.isArray(products) ? products : []).slice(0, 5).forEach((product) => {

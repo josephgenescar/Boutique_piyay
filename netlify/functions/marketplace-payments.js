@@ -1,6 +1,7 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const { getPaymentProvider } = require('./_payment-provider');
+const { calculateOrderFundAllocation } = require('./_fund-allocation');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -68,6 +69,25 @@ exports.handler = async (event) => {
       if (!await isAdmin(identity.user.id)) return respond(403, { error: 'Admin access required' }, headers);
     }
 
+    if (action === 'submit-delivery-proof') {
+      return await submitDeliveryProof(body, identity.user, headers);
+    }
+
+    if (action === 'review-delivery-proof') {
+      if (!await isAdmin(identity.user.id)) return respond(403, { error: 'Admin access required' }, headers);
+      if (!['approve', 'reject'].includes(body.decision)) return respond(400, { error: 'Invalid delivery proof decision' }, headers);
+      const reason = String(body.reason || '').trim().slice(0, 500);
+      if (body.decision === 'reject' && reason.length < 3) return respond(400, { error: 'A rejection reason is required' }, headers);
+      const { error } = await supabase.rpc('review_marketplace_delivery_proof', {
+        p_proof_id: body.proof_id,
+        p_admin_id: identity.user.id,
+        p_action: body.decision,
+        p_reason: reason || null
+      });
+      if (error) throw error;
+      return respond(200, { ok: true }, headers);
+    }
+
     if (action === 'review-payment') {
       if (!['confirm', 'reject'].includes(body.decision)) return respond(400, { error: 'Invalid payment decision' }, headers);
       const { error } = await supabase.rpc('review_marketplace_payment', {
@@ -91,7 +111,7 @@ exports.handler = async (event) => {
     }
 
     if (action === 'set-order-status') {
-      if (!['shipped', 'delivered'].includes(body.status)) return respond(400, { error: 'Invalid order status' }, headers);
+      if (body.status !== 'shipped') return respond(400, { error: 'Sellers can only mark orders as shipped' }, headers);
       const { error } = await supabase.rpc('set_marketplace_order_status', {
         p_order_id: body.order_id,
         p_supplier_id: identity.user.id,
@@ -199,16 +219,6 @@ exports.handler = async (event) => {
       if (update.refund_hold_days !== undefined && (update.refund_hold_days < 0 || update.refund_hold_days > 90)) return respond(400, { error: 'Refund hold must be between 0 and 90 days' }, headers);
       if (update.minimum_payout !== undefined && update.minimum_payout < 0) return respond(400, { error: 'Minimum payout cannot be negative' }, headers);
       if (['default_commission_rate', 'default_affiliate_rate'].some((key) => update[key] !== undefined && (update[key] < 0 || update[key] > 1))) return respond(400, { error: 'Commission rates must be between 0 and 100 percent' }, headers);
-      if (update.default_commission_rate !== undefined || update.default_affiliate_rate !== undefined) {
-        const { data: currentSettings, error: settingsError } = await supabase.from('payment_settings')
-          .select('default_commission_rate,default_affiliate_rate').eq('id', true).single();
-        if (settingsError) throw settingsError;
-        const platformRate = update.default_commission_rate ?? Number(currentSettings.default_commission_rate);
-        const affiliateRate = update.default_affiliate_rate ?? Number(currentSettings.default_affiliate_rate);
-        if (platformRate + affiliateRate > 1) {
-          return respond(400, { error: 'Platform and affiliate fees cannot exceed the product amount' }, headers);
-        }
-      }
       update.updated_at = new Date().toISOString();
       update.updated_by = identity.user.id;
       const { error } = await supabase.from('payment_settings').update(update).eq('id', true);
@@ -222,12 +232,6 @@ exports.handler = async (event) => {
       const rate = Number(body.commission_rate);
       if (!['category', 'product', 'supplier'].includes(scope) || !scopeId || !Number.isFinite(rate) || rate < 0 || rate > 1) {
         return respond(400, { error: 'Invalid commission rule' }, headers);
-      }
-      const { data: settings, error: settingsError } = await supabase.from('payment_settings')
-        .select('default_affiliate_rate').eq('id', true).single();
-      if (settingsError) throw settingsError;
-      if (rate + Number(settings.default_affiliate_rate) > 1) {
-        return respond(400, { error: 'Platform and affiliate fees cannot exceed the product amount' }, headers);
       }
       const { error } = await supabase.from('commission_settings').upsert({
         scope, scope_id: scopeId, commission_rate: rate, updated_by: identity.user.id, updated_at: new Date().toISOString()
@@ -329,6 +333,7 @@ async function getRequest(event, headers) {
   }
 
   if (!await isAdmin(identity.user.id)) return respond(403, { error: 'Admin access required' }, headers);
+  if (params.view === 'order-tracking') return await getAdminOrderTracking(params, headers);
   if (params.view === 'admin') {
     const [{ data: payments, error: paymentError }, { data: settings }, { data: payoutHistory, error: historyError }, supplierBalanceRows, affiliateBalanceRows] = await Promise.all([
       supabase.from('marketplace_payments').select('*').or('payment_status.eq.pending_verification,and(payment_status.eq.pending_payment,payment_method.eq.cash)').order('created_at', { ascending: true }).limit(100),
@@ -425,6 +430,235 @@ async function getRequest(event, headers) {
   return respond(400, { error: 'Unknown view' }, headers);
 }
 
+async function submitDeliveryProof(body, user, headers) {
+  const orderId = String(body.order_id || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+    return respond(400, { error: 'Invalid order ID' }, headers);
+  }
+  const proof = readProof(body.proof?.data);
+  if (proof.error) return respond(400, { error: proof.error }, headers);
+
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('role,is_active_seller').eq('id', user.id).maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.role !== 'seller' || profile.is_active_seller !== true) {
+    return respond(403, { error: 'Active supplier account required' }, headers);
+  }
+
+  const { data: order, error: orderError } = await supabase.from('orders')
+    .select('id,seller_id,order_status,payment_status,payment_method,delivery_proof_status')
+    .eq('id', orderId).maybeSingle();
+  if (orderError) throw orderError;
+  if (!order || order.seller_id !== user.id) return respond(404, { error: 'Order not found' }, headers);
+  if (order.order_status !== 'shipped'
+    || !(['paid'].includes(order.payment_status)
+      || (order.payment_method === 'cash' && order.payment_status === 'pending_payment'))
+    || ['pending', 'approved', 'customer_confirmed'].includes(order.delivery_proof_status)) {
+    return respond(409, { error: 'This order is not eligible for a delivery proof' }, headers);
+  }
+
+  const proofPath = `${orderId}/${require('crypto').randomUUID()}.${proof.extension}`;
+  const { error: uploadError } = await supabase.storage.from('delivery-proofs').upload(proofPath, proof.buffer, {
+    contentType: proof.mime,
+    upsert: false
+  });
+  if (uploadError) throw uploadError;
+
+  const { error: saveError } = await supabase.rpc('submit_marketplace_delivery_proof', {
+    p_order_id: orderId,
+    p_supplier_id: user.id,
+    p_storage_path: proofPath,
+    p_mime_type: proof.mime
+  });
+  if (saveError) {
+    const { error: cleanupError } = await supabase.storage.from('delivery-proofs').remove([proofPath]);
+    if (cleanupError) console.error('Unable to remove unlinked delivery proof:', cleanupError.message);
+    throw saveError;
+  }
+  return respond(201, { ok: true }, headers);
+}
+
+async function getAdminOrderTracking(params, headers) {
+  const pageSize = 25;
+  const requestedPage = Number.parseInt(params.page || '1', 10);
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const from = (page - 1) * pageSize;
+  const allowedStatuses = ['pending', 'pending_verification', 'paid', 'shipped', 'delivered', 'cancelled', 'expired', 'failed', 'refunded'];
+  let orderQuery = supabase.from('orders')
+    .select('id,order_group_id,seller_id,buyer_id,product_title,customer_name,customer_email,customer_phone,amount,total_amount,total_price,payment_method,payment_status,order_status,status,created_at,updated_at,shipped_at,delivered_at,delivery_proof_status,delivery_proof_submitted_at,delivery_proof_rejection_reason', { count: 'exact' })
+    .order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(from, from + pageSize - 1);
+  if (allowedStatuses.includes(params.status)) {
+    const statusColumn = ['pending_verification', 'failed', 'refunded'].includes(params.status)
+      ? 'payment_status'
+      : 'order_status';
+    orderQuery = orderQuery.eq(statusColumn, params.status);
+  }
+  const { data: orders, error: ordersError, count } = await orderQuery;
+  if (ordersError) throw ordersError;
+  if (!orders?.length) return respond(200, { orders: [], page, page_size: pageSize, total: count || 0 }, headers);
+
+  const orderIds = orders.map((order) => order.id);
+  const groupIds = [...new Set(orders.map((order) => order.order_group_id).filter(Boolean))];
+  const [{ data: payments, error: paymentsError }, { data: proofs, error: proofsError },
+    { data: items, error: itemsError }, { data: audits, error: auditsError },
+    { data: ledger, error: ledgerError }] = await Promise.all([
+    groupIds.length ? supabase.from('marketplace_payments')
+      .select('order_group_id,payment_method,expected_amount,currency,payment_status,provider_transaction_id,payment_proof_path,created_at,paid_at,rejection_reason')
+      .in('order_group_id', groupIds) : Promise.resolve({ data: [], error: null }),
+    supabase.from('order_delivery_proofs')
+      .select('id,order_id,supplier_id,storage_path,mime_type,status,submitted_at,resolved_by,resolved_at,rejection_reason')
+      .in('order_id', orderIds).order('submitted_at', { ascending: false }),
+    supabase.from('order_items')
+      .select('id,order_id,product_id,quantity,unit_price,line_total,commission_amount,commission_allocation_model,supplier_net,affiliate_amount')
+      .in('order_id', orderIds),
+    supabase.from('audit_log')
+      .select('actor_id,action,entity_type,entity_id,details,created_at')
+      .in('entity_id', [...orderIds, ...groupIds]).order('created_at', { ascending: true }).limit(1000),
+    supabase.from('ledger_entries')
+      .select('id,order_id,order_item_id,account_type,amount,status,created_at')
+      .in('order_id', orderIds)
+  ]);
+  if (paymentsError) throw paymentsError;
+  if (proofsError) throw proofsError;
+  if (itemsError) throw itemsError;
+  if (auditsError) throw auditsError;
+  if (ledgerError) throw ledgerError;
+
+  const productIds = [...new Set((items || []).map((item) => item.product_id).filter(Boolean))];
+  const ledgerIds = (ledger || []).map((entry) => entry.id);
+  const [productsResult, ledgerEventsResult] = await Promise.all([
+    productIds.length
+      ? supabase.from('user_products').select('id,title').in('id', productIds)
+      : Promise.resolve({ data: [], error: null }),
+    ledgerIds.length
+      ? supabase.from('ledger_entry_events').select('ledger_entry_id,status,note,created_at')
+        .in('ledger_entry_id', ledgerIds).order('created_at', { ascending: true })
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (productsResult.error) throw productsResult.error;
+  if (ledgerEventsResult.error) throw ledgerEventsResult.error;
+
+  const paymentByGroup = new Map((payments || []).map((payment) => [payment.order_group_id, payment]));
+  const productById = new Map((productsResult.data || []).map((product) => [product.id, product]));
+  const latestProofByOrder = new Map();
+  for (const proof of proofs || []) if (!latestProofByOrder.has(proof.order_id)) latestProofByOrder.set(proof.order_id, proof);
+  const auditsByEntity = new Map();
+  for (const entry of audits || []) {
+    if (!auditsByEntity.has(entry.entity_id)) auditsByEntity.set(entry.entity_id, []);
+    auditsByEntity.get(entry.entity_id).push(entry);
+  }
+  const ledgerItemsByOrder = new Map();
+  for (const entry of ledger || []) {
+    if (!ledgerItemsByOrder.has(entry.order_id)) ledgerItemsByOrder.set(entry.order_id, []);
+    ledgerItemsByOrder.get(entry.order_id).push(entry);
+  }
+  const latestLedgerEvent = new Map();
+  for (const entry of ledgerEventsResult.data || []) latestLedgerEvent.set(entry.ledger_entry_id, entry);
+
+  const actorIds = [...new Set([
+    ...orders.flatMap((order) => [order.seller_id, order.buyer_id]),
+    ...(audits || []).map((entry) => entry.actor_id),
+    ...(proofs || []).flatMap((proof) => [proof.supplier_id, proof.resolved_by])
+  ].filter(Boolean))];
+  const { data: profiles, error: profilesError } = actorIds.length
+    ? await supabase.from('profiles').select('id,full_name,email,shop_name').in('id', actorIds)
+    : { data: [], error: null };
+  if (profilesError) throw profilesError;
+  const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+
+  const signedProofs = await Promise.all((proofs || []).map(async (proof) => {
+    const { data, error } = await supabase.storage.from('delivery-proofs').createSignedUrl(proof.storage_path, 300);
+    if (error) throw error;
+    return [proof.id, data?.signedUrl || null];
+  }));
+  const signedProofById = new Map(signedProofs);
+  const signedPaymentProofs = await Promise.all((payments || []).filter((payment) => payment.payment_proof_path)
+    .map(async (payment) => {
+      const { data, error } = await supabase.storage.from('payment-proofs')
+        .createSignedUrl(payment.payment_proof_path, 300);
+      if (error) throw error;
+      return [payment.order_group_id, data?.signedUrl || null];
+    }));
+  const signedPaymentProofByGroup = new Map(signedPaymentProofs);
+
+  const actionLabels = {
+    payment_submitted: 'Kliyan soumèt tranzaksyon pou verifikasyon',
+    payment_confirmed: 'Admin verifye peman an',
+    payment_rejected: 'Admin rejte peman an',
+    seller_order_shipped: 'Machann make kòmand lan anbake',
+    seller_delivery_proof_submitted: 'Machann voye prèv livrezon',
+    delivery_proof_approve: 'Admin apwouve livrezon',
+    delivery_proof_reject: 'Admin rejte prèv la',
+    delivery_confirmed: 'Kliyan konfime livrezon',
+    order_refunded: 'Kòmand lan ranbouse'
+  };
+  const result = await Promise.all(orders.map(async (order) => {
+    const seller = profileById.get(order.seller_id);
+    const proof = latestProofByOrder.get(order.id);
+    const payment = paymentByGroup.get(order.order_group_id);
+    const orderItems = (items || []).filter((item) => item.order_id === order.id);
+    const entries = ledgerItemsByOrder.get(order.id) || [];
+    const allocation = calculateOrderFundAllocation(orderItems);
+    const paymentStatus = payment?.payment_status || order.payment_status;
+    const ledgerStatus = entries.length ? 'posted'
+      : paymentStatus === 'paid' ? 'missing' : 'awaiting_payment';
+    const fundsFor = (accountType) => {
+      const accountEntries = entries.filter((entry) => entry.account_type === accountType);
+      const amount = accountEntries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0);
+      const statuses = accountEntries.map((entry) => latestLedgerEvent.get(entry.id)?.status || entry.status);
+      const status = !accountEntries.length ? 'not_created'
+        : statuses.every((value) => value === 'available') ? 'available'
+          : statuses.every((value) => value === 'paid') ? 'paid'
+            : statuses.some((value) => value === 'reversed') ? 'reversed' : 'pending';
+      return { amount, status };
+    };
+    const timeline = [
+      { action: 'order_created', label: 'Kòmand lan kreye', created_at: order.created_at, actor_name: order.customer_name || 'Kliyan' },
+      ...(auditsByEntity.get(order.id) || []).map((entry) => ({
+        action: entry.action,
+        label: actionLabels[entry.action] || entry.action,
+        created_at: entry.created_at,
+        actor_name: profileById.get(entry.actor_id)?.full_name || profileById.get(entry.actor_id)?.shop_name || (entry.actor_id ? 'Itilizatè' : 'Sistèm'),
+        details: entry.details
+      })),
+      ...(auditsByEntity.get(order.order_group_id) || []).map((entry) => ({
+        action: entry.action,
+        label: actionLabels[entry.action] || entry.action,
+        created_at: entry.created_at,
+        actor_name: profileById.get(entry.actor_id)?.full_name || 'Admin',
+        details: entry.details
+      })),
+      ...(ledgerEventsResult.data || []).filter((event) => entries.some((entry) => entry.id === event.ledger_entry_id))
+        .map((event) => ({ action: `ledger_${event.status}`, label: `Lajan machann: ${event.status}`, created_at: event.created_at, actor_name: 'Sistèm', details: { note: event.note } }))
+    ].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    return {
+      ...order,
+      seller_name: seller?.shop_name || seller?.full_name || order.seller_name || 'Machann',
+      products: orderItems.map((item) => ({
+        title: productById.get(item.product_id)?.title || order.product_title || 'Pwodwi',
+        quantity: item.quantity,
+        amount: Number(item.line_total || Number(item.unit_price || 0) * Number(item.quantity || 0))
+      })),
+      fund_allocation: {
+        ...allocation,
+        available: orderItems.length > 0,
+        ledger_status: ledgerStatus,
+        items: allocation.items.map((item) => ({
+          ...item,
+          title: productById.get(item.product_id)?.title || order.product_title || 'Pwodwi'
+        }))
+      },
+      payment: payment ? { ...payment, proof_url: signedPaymentProofByGroup.get(payment.order_group_id) || null } : null,
+      delivery_proof: proof ? { ...proof, proof_url: signedProofById.get(proof.id) || null } : null,
+      merchant_funds: fundsFor('supplier'),
+      affiliate_funds: fundsFor('affiliate'),
+      timeline
+    };
+  }));
+  return respond(200, { orders: result, page, page_size: pageSize, total: count || 0 }, headers);
+}
+
 async function submitPayment(body, headers) {
   const groupId = String(body.order_group_id || '').trim();
   const phone = String(body.customer_phone || '').trim();
@@ -461,6 +695,7 @@ async function submitPayment(body, headers) {
 }
 
 function readProof(data) {
+  if (!data || typeof data !== 'string') return { error: 'Choose a delivery photo or receipt' };
   const encoded = String(data).replace(/^data:[^;]+;base64,/, '');
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length > Math.ceil(maxProofBytes * 4 / 3)) {
     return { error: 'Payment image is too large or malformed' };
@@ -550,3 +785,4 @@ async function fetchAllRows(buildQuery) {
 
 exports.normalizeWhatsAppNumber = normalizeWhatsAppNumber;
 exports.getHeaderValue = getHeaderValue;
+exports.readProof = readProof;

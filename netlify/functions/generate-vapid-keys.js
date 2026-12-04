@@ -26,8 +26,8 @@ exports.handler = async (event) => {
       instructions: {
         step1: "Ajouter VAPID_PUBLIC_KEY nan Netlify → Site → Environment Variables",
         step2: "Ajouter VAPID_PRIVATE_KEY nan Netlify → Site → Environment Variables",
-        step3: "Ajouter NEXT_PUBLIC_VAPID_PUBLIC_KEY = menm valè ak VAPID_PUBLIC_KEY",
-        step4: "EFASE fonksyon generate-vapid-keys.js sa a apre!",
+        step3: "Mete VAPID_CONTACT kòm yon imèl kontak pou administratè push la (opsyonèl)",
+        step4: "Retire oswa pwoteje fonksyon generate-vapid-keys la apre ou fin kreye kle yo.",
       },
     }, null, 2),
   };

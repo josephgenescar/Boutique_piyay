@@ -1,8 +1,9 @@
 async function sendProductBroadcast(type, data) {
   try {
-    if (!window.supabase?.auth) return;
+    const client = window.supabaseMain || window.supabaseAuth;
+    if (!client?.auth) return;
 
-    const { data: sessionData } = await window.supabase.auth.getSession();
+    const { data: sessionData } = await client.auth.getSession();
     const token = sessionData?.session?.access_token;
     if (!token) return;
 
@@ -15,10 +16,11 @@ async function sendProductBroadcast(type, data) {
       body: JSON.stringify({ type, data }),
     });
 
-    const result = await response.json();
-    console.log("Broadcast notification result:", result);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || `Broadcast failed (${response.status}).`);
+    if (result.skipped) console.warn(result.message);
   } catch (err) {
-    console.warn("Broadcast notification failed:", err);
+    console.error("Broadcast notification failed:", err);
   }
 }
 

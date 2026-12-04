@@ -261,7 +261,7 @@ async function approveOrder(orderId, sellerId, amount) {
 
   // 3. Envoi email au vendeur
   try {
-    const { data: seller } = await client.from('profiles').select('email, full_name').eq('id', sellerId).single();
+    const { data: seller } = await client.from('public_seller_profiles').select('email').eq('id', sellerId).single();
     const { data: order } = await client.from('orders').select('order_group_id, total_price').eq('id', orderId).single();
     
     if (seller?.email) {

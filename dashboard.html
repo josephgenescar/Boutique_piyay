@@ -153,21 +153,19 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
         /* STAT CARDS */
-        .stat-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-bottom: 24px;
-        }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 22px; }
 
         .stat-card {
             background: white;
             border-radius: var(--radius);
-            padding: 24px;
+            padding: 22px;
             position: relative;
             overflow: hidden;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border: 1px solid #e7edf4;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .045);
+            transition: transform .18s ease, box-shadow .18s ease;
         }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(15, 23, 42, .08); }
 
         .stat-card::before {
             content: '';
@@ -193,122 +191,129 @@
         .stat-icon.gold { background: rgba(245,158,11,0.1); }
         .stat-icon.green { background: rgba(16,185,129,0.1); }
 
-        .stat-val { font-size: 30px; font-weight: 900; letter-spacing: -1px; }
+        .stat-val { font-size: 32px; font-weight: 900; letter-spacing: -1px; line-height: 1.05; }
         .stat-lbl { font-size: 11px; color: var(--gray); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 4px; }
-        .stat-change { font-size: 11px; font-weight: 700; margin-top: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 50px; }
+        .stat-change { font-size: 10px; font-weight: 800; margin-top: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px; border-radius: 50px; }
         .stat-change.up { background: rgba(16,185,129,0.1); color: var(--green); }
-
-        /* REWARD CARD */
-        .reward-main {
-            background: linear-gradient(135deg, var(--dark) 0%, #1e293b 100%);
-            border-radius: var(--radius);
-            padding: 28px;
-            color: white;
-            margin-bottom: 24px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .reward-main::after {
-            content: '💎';
-            position: absolute;
-            right: 28px; top: 50%;
-            transform: translateY(-50%);
-            font-size: 70px;
-            opacity: 0.08;
-        }
-
-        .reward-title { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-        .reward-points { font-size: 42px; font-weight: 900; letter-spacing: -1.5px; }
-        .reward-points span { font-size: 16px; color: rgba(255,255,255,0.5); font-weight: 600; margin-left: 6px; }
-
-        .progress-bar-wrap {
-            background: rgba(255,255,255,0.1);
-            height: 6px;
-            border-radius: 50px;
-            margin: 20px 0 10px;
-            overflow: hidden;
-        }
-        .progress-bar-fill {
-            height: 100%;
-            border-radius: 50px;
-            background: linear-gradient(90deg, var(--primary), var(--gold));
-            transition: width 1s ease;
-        }
-
-        .level-badges { display: flex; gap: 10px; flex-wrap: wrap; }
-        .badge { font-size: 11px; font-weight: 800; padding: 5px 12px; border-radius: 50px; letter-spacing: 0.5px; }
-        .badge.bronze { background: rgba(205,127,50,0.2); color: #cd7f32; border: 1px solid rgba(205,127,50,0.3); }
-        .badge.silver { background: rgba(192,192,192,0.2); color: #c0c0c0; border: 1px solid rgba(192,192,192,0.3); }
-        .badge.gold-b { background: rgba(255,215,0,0.15); color: #ffd700; border: 1px solid rgba(255,215,0,0.3); }
+        .stat-change.pending { background: rgba(245,158,11,.12); color: #b45309; }
+        .stats-error { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 12px; color: #991b1b; background: #fef2f2; font-size: 13px; font-weight: 700; }
 
         /* CHART */
         .chart-card {
             background: white;
             border-radius: var(--radius);
             padding: 24px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-            margin-bottom: 24px;
+            border: 1px solid #e7edf4;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .045);
         }
-        .chart-title { font-size: 15px; font-weight: 800; margin-bottom: 20px; }
+        .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+        .chart-title { font-size: 15px; font-weight: 900; }
+        .chart-subtitle { margin-top: 5px; color: var(--gray); font-size: 11px; line-height: 1.5; }
+        .chart-period { flex: none; padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 999px; color: var(--dark-2); background: #f8fafc; font-size: 10px; font-weight: 800; }
 
         /* ORDERS */
-        .order-card {
-            background: white; border-radius: var(--radius-sm);
-            padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.04);
-            display: flex; align-items: center; gap: 15px; border-left: 4px solid #eee;
+        .orders-table-wrap {
+            max-height: min(70vh, 660px); overflow: auto; overscroll-behavior: contain;
+            border: 1px solid #e2e8f0; border-radius: 16px; background: white;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, .04);
         }
-        .order-card.pending { border-left-color: var(--gold); }
-        .order-card.delivered { border-left-color: var(--blue); }
-        .order-card.completed { border-left-color: var(--green); }
-        .order-info { flex: 1; }
-        .order-id { font-size: 11px; color: var(--gray); font-weight: 700; }
-        .order-title { font-weight: 800; font-size: 15px; margin: 2px 0; }
-        .order-status-badge { font-size: 10px; font-weight: 800; padding: 3px 10px; border-radius: 50px; text-transform: uppercase; }
+        .orders-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+        .orders-table th:nth-child(1) { width: 14%; }
+        .orders-table th:nth-child(2) { width: 26%; }
+        .orders-table th:nth-child(3) { width: 23%; }
+        .orders-table th:nth-child(4) { width: 17%; }
+        .orders-table th:nth-child(5) { width: 20%; }
+        .orders-table th {
+            position: sticky; top: 0; z-index: 1; padding: 11px 8px; border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc; color: #64748b; font-size: 10px; font-weight: 800;
+            letter-spacing: .06em; text-align: left; text-transform: uppercase; white-space: nowrap;
+        }
+        .orders-table td { padding: 10px 8px; border-bottom: 1px solid #edf1f5; color: var(--dark-2); font-size: 12px; vertical-align: middle; overflow-wrap: anywhere; }
+        .orders-table tbody tr:last-child td { border-bottom: 0; }
+        .orders-table tbody tr:hover { background: #fbfcfe; }
+        .orders-table td:nth-child(2) .orders-cell-main { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .orders-order-id { font-size: 10px; white-space: nowrap; }
+        .orders-cell-main { color: var(--dark); font-size: 12px; font-weight: 800; }
+        .orders-cell-sub { margin-top: 3px; color: var(--gray); font-size: 10px; }
+        .orders-total { color: var(--dark); font-size: 11px; font-weight: 900; white-space: nowrap; }
+        .orders-status-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .order-status-badge { padding: 3px 6px; border-radius: 50px; font-size: 9px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
         .status-pending { background: #fffbeb; color: #d97706; }
+        .status-paid { background: #ecfdf5; color: #059669; }
+        .status-shipped { background: #eff6ff; color: #1d4ed8; }
         .status-delivered { background: #eff6ff; color: #1d4ed8; }
         .status-completed { background: #ecfdf5; color: #059669; }
-        .order-items-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+        .order-items-details summary { color: var(--gray); font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .order-items-details[open] summary { margin-bottom: 6px; }
+        .order-items-list { display: flex; min-width: 180px; flex-direction: column; gap: 5px; margin-top: 7px; }
         .order-line-item { display:flex; justify-content:space-between; gap:12px; padding: 8px 10px; border-radius: 10px; background:#fff7f7; border:1px solid rgba(255,71,71,0.08); font-size: 12px; color: #4b5563; }
-        .btn-order-action { padding: 9px 16px; border-radius: 10px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; background: var(--dark); color: white; transition: 0.2s; }
-        .btn-order-action:hover { background: var(--primary); }
-
-        /* FEEDBACK CARD */
-        .feedback-item {
-            background: white; border-radius: var(--radius-sm);
-            padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.04);
-            margin-bottom: 16px; border-left: 5px solid var(--primary);
+        .orders-table td:nth-child(5) { min-width: 0; }
+        .delivery-proof-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-top: 6px; }
+        .delivery-proof-controls input { width: 100%; max-width: 180px; font-size: 10px; }
+        .delivery-proof-note { color: var(--gray); font-size: 10px; line-height: 1.4; }
+        .orders-pagination {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            margin-bottom: 14px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 14px;
+            background: white;
         }
-        .fb-user { font-weight: 800; font-size: 14px; display: flex; justify-content: space-between; }
-        .fb-date { font-size: 11px; color: var(--gray); font-weight: 600; }
-        .fb-rating { color: #f59e0b; margin: 5px 0; }
-        .fb-comment { font-size: 13px; line-height: 1.5; color: var(--dark-3); margin-top: 8px; }
-        .fb-prod { font-size: 11px; font-weight: 700; color: var(--primary); margin-top: 10px; text-transform: uppercase; }
+        .orders-pagination:empty { display: none; }
+        .orders-pagination-info { color: var(--gray); font-size: 12px; font-weight: 700; }
+        .orders-pagination-controls { display: flex; align-items: center; gap: 8px; }
+        .orders-pagination button {
+            min-height: 36px; padding: 7px 12px; border: 1px solid #e2e8f0; border-radius: 10px;
+            background: white; color: var(--dark); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+        .orders-pagination button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+        .orders-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+        .orders-page-number { min-width: 74px; color: var(--dark-2); font-size: 12px; font-weight: 800; text-align: center; }
+        .btn-order-action { padding: 7px 8px; border-radius: 9px; border: none; font-size: 10px; font-weight: 800; line-height: 1.25; text-align: center; cursor: pointer; background: var(--dark); color: white; transition: 0.2s; }
+        .btn-order-action:hover { background: var(--primary); }
+        @media (max-width: 1100px) {
+            .orders-order-date { display: none; }
+        }
+
+        /* FEEDBACK */
+        .feedback-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+        .feedback-summary-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border: 1px solid #e7edf4; border-radius: 16px; background: white; box-shadow: 0 6px 18px rgba(15, 23, 42, .04); }
+        .feedback-summary-label { color: var(--gray); font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .feedback-summary-value { color: var(--dark); font-size: 22px; font-weight: 900; }
+        .feedback-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+        .feedback-grid > .empty-state { grid-column: 1 / -1; }
+        .feedback-item { min-width: 0; padding: 18px; border: 1px solid #e7edf4; border-left: 3px solid #f59e0b; border-radius: 16px; background: white; box-shadow: 0 6px 18px rgba(15, 23, 42, .04); }
+        .fb-user { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--dark); font-size: 13px; font-weight: 800; }
+        .fb-date { flex: none; color: var(--gray); font-size: 10px; font-weight: 600; }
+        .fb-rating { margin: 10px 0 7px; color: #f59e0b; letter-spacing: 1px; }
+        .fb-comment { margin-top: 8px; color: var(--dark-3); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+        .fb-prod { display: inline-flex; max-width: 100%; margin-top: 14px; padding: 6px 9px; border-radius: 8px; background: #f8fafc; color: var(--dark-2); font-size: 10px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .section-status { margin: 0 0 14px; color: var(--gray); font-size: 12px; font-weight: 700; }
+        .section-status[data-state="error"] { color: #b91c1c; }
+        .section-status[data-state="success"] { color: #047857; }
 
         /* NOTIFICATIONS */
         .notification-item {
+            padding: 17px 18px;
+            border: 1px solid #e7edf4;
+            border-left: 3px solid var(--primary);
+            border-radius: 15px;
             background: white;
-            border-radius: var(--radius-sm);
-            padding: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
-            margin-bottom: 16px;
-            border-left: 5px solid var(--primary);
-            transition: all 0.2s;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
+            transition: background .18s ease, box-shadow .18s ease;
         }
+        #notifications-list { display: grid; gap: 12px; }
+        #notifications-list > .empty-state { margin: 0; }
         .notification-item.unread {
-            background: #fff7f7;
+            background: #fffafa;
             border-left-color: var(--primary);
         }
         .notification-item.read {
-            background: white;
-            border-left-color: var(--gray);
-            opacity: 0.7;
+            border-left-color: #cbd5e1;
         }
         .notif-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            gap: 10px;
+            margin-bottom: 10px;
         }
         .notif-type {
             font-size: 11px;
@@ -334,36 +339,43 @@
             font-size: 13px;
             line-height: 1.5;
             color: var(--dark-3);
+            overflow-wrap: anywhere;
         }
+        .notification-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+        .notification-count { padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 999px; background: white; color: var(--dark-2); font-size: 11px; font-weight: 800; white-space: nowrap; }
+        .notification-action { margin-top: 12px; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: var(--dark-2); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .notification-action:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-add:disabled { cursor: not-allowed; opacity: .55; transform: none; box-shadow: none; }
 
         /* PRODUCTS */
         .prods-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 18px;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 14px;
         }
 
         .prod-card {
             background: white;
-            border-radius: var(--radius);
+            border: 1px solid #e7edf4;
+            border-radius: 18px;
             overflow: hidden;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, .045);
+            transition: transform .18s ease, box-shadow .18s ease;
         }
-        .prod-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.1); }
+        .prod-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15, 23, 42, .08); }
 
-        .prod-img-wrap { position: relative; }
-        .prod-img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
-        .prod-status { position: absolute; top: 10px; right: 10px; background: rgba(16,185,129,0.9); color: white; font-size: 9px; font-weight: 800; padding: 3px 8px; border-radius: 50px; text-transform: uppercase; letter-spacing: 0.8px; }
+        .prod-img-wrap { position: relative; background: #f1f5f9; }
+        .prod-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+        .prod-status { position: absolute; top: 8px; right: 8px; background: rgba(16,185,129,0.94); color: white; font-size: 9px; font-weight: 800; padding: 4px 9px; border-radius: 50px; text-transform: uppercase; letter-spacing: 0.6px; }
 
-        .prod-body { padding: 14px; }
-        .prod-name { font-size: 13px; font-weight: 800; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .prod-price { font-size: 18px; font-weight: 900; color: var(--primary); letter-spacing: -0.5px; }
+        .prod-body { padding: 12px 12px 10px; }
+        .prod-name { font-size: 12px; font-weight: 800; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .prod-price { font-size: 16px; font-weight: 900; color: var(--primary); letter-spacing: -0.4px; }
         .prod-price span { font-size: 11px; font-weight: 600; color: var(--gray); }
 
-        .prod-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 14px 8px; }
-        .prod-actions-row2 { padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 0; }
-        .btn-sm { padding: 9px; border-radius: 10px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; text-decoration: none; font-family: inherit; transition: 0.2s; display: block; width: 100%; position: relative; }
+        .prod-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 8px; }
+        .prod-actions-row2 { padding: 0 12px 12px; display: grid; grid-template-columns: 1fr; gap: 8px; }
+        .btn-sm { min-height: 36px; padding: 8px 7px; border-radius: 10px; border: none; font-size: 10px; font-weight: 800; cursor: pointer; text-align: center; text-decoration: none; font-family: inherit; transition: 0.2s; display: block; width: 100%; position: relative; }
         .btn-sm[data-tooltip]::after {
             content: attr(data-tooltip);
             position: absolute;
@@ -432,7 +444,6 @@
         .wallet-bal span { font-size: 20px; color: rgba(255,255,255,0.5); font-weight: 600; margin-left: 4px; }
         .wallet-sub { font-size: 13px; color: rgba(255,255,255,0.4); font-weight: 500; }
 
-        .wallet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
         .wallet-btn {
             padding: 14px; border-radius: 14px; border: none;
             font-size: 13px; font-weight: 800; cursor: pointer;
@@ -445,15 +456,40 @@
         .wallet-btn.secondary:hover { background: rgba(255,255,255,0.12); }
 
         .wallet-stats {
-            display: grid; grid-template-columns: 1fr 1fr;
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 14px; margin-bottom: 24px;
         }
         .wallet-stat-item {
-            background: white; border-radius: var(--radius-sm);
-            padding: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            min-width: 0; background: white; border: 1px solid #e7edf4; border-radius: 16px;
+            padding: 18px; box-shadow: 0 6px 18px rgba(15, 23, 42, .04);
         }
-        .ws-val { font-size: 22px; font-weight: 900; }
-        .ws-lbl { font-size: 11px; color: var(--gray); font-weight: 700; margin-top: 4px; }
+        .ws-val { font-size: 20px; font-weight: 900; overflow-wrap: anywhere; }
+        .ws-lbl { font-size: 10px; color: var(--gray); font-weight: 800; margin-top: 6px; text-transform: uppercase; letter-spacing: .04em; }
+        .payout-panel, .finance-list-card { background: white; border: 1px solid #e7edf4; border-radius: 18px; padding: 22px; box-shadow: 0 6px 18px rgba(15, 23, 42, .04); }
+        .payout-panel { margin-bottom: 20px; }
+        .payout-panel-head { margin-bottom: 18px; }
+        .payout-panel-head h2, .payout-section-title { margin: 0; color: var(--dark); font-size: 15px; font-weight: 900; }
+        .payout-panel-head p { margin: 5px 0 0; color: var(--gray); font-size: 12px; line-height: 1.5; }
+        .payout-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(220px, .8fr); gap: 20px; }
+        .payout-grid > div { min-width: 0; }
+        .payout-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-content: start; }
+        .payout-fields .payout-section-title, .payout-fields .payout-save-button { grid-column: 1 / -1; }
+        .payout-fields .form-group { margin: 14px 0 0; }
+        .payout-save-button.wallet-btn.secondary { background: #f1f5f9; color: var(--dark); border: 1px solid #e2e8f0; box-shadow: none; }
+        .payout-save-button.wallet-btn.secondary:hover { background: #e2e8f0; transform: none; }
+        .payout-request { display: flex; flex-direction: column; padding: 16px; border-radius: 14px; background: #f8fafc; }
+        .payout-request .form-group { margin: 14px 0 10px; }
+        .payout-request .wallet-btn { margin-top: auto; }
+        .payout-request-hint { margin: 0 0 12px; color: var(--gray); font-size: 11px; line-height: 1.5; }
+        .finance-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .finance-list-card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 900; }
+        .finance-list { display: grid; gap: 8px; }
+        .finance-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 11px 12px; border: 1px solid #edf1f5; border-radius: 12px; background: #fbfcfe; }
+        .finance-row-main { min-width: 0; }
+        .finance-row-main strong { display: block; color: var(--dark); font-size: 12px; overflow-wrap: anywhere; }
+        .finance-row-main small { display: block; margin-top: 4px; color: var(--gray); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+        .finance-row-amount { flex: none; color: var(--dark); font-size: 11px; font-weight: 900; text-align: right; }
+        .finance-empty { color: var(--gray); font-size: 12px; }
 
         /* PROFILE */
         .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -516,36 +552,6 @@
         .bg-wa { background: #25D366; }
         .bg-fb { background: #1877F2; }
         .bg-tg { background: #0088cc; }
-
-        /* API TAB */
-        .api-header {
-            background: linear-gradient(135deg, #6366f1, #8b5cf6);
-            border-radius: var(--radius);
-            padding: 28px;
-            color: white;
-            margin-bottom: 24px;
-        }
-        .api-header h2 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
-        .api-header p { font-size: 13px; opacity: 0.7; }
-
-        .api-key-card {
-            background: white;
-            border-radius: var(--radius);
-            padding: 24px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-        }
-        .api-key-display {
-            background: var(--dark);
-            color: #10b981;
-            font-family: 'Space Mono', monospace;
-            font-size: 12px;
-            padding: 18px;
-            border-radius: var(--radius-sm);
-            margin: 14px 0;
-            word-break: break-all;
-            line-height: 1.6;
-            border: 1px solid rgba(255,255,255,0.05);
-        }
 
         /* MODAL BOOST */
         .modal-overlay {
@@ -610,6 +616,9 @@
             .layout { grid-template-columns: 1fr; }
             .sidebar { display: none; }
             .main { min-width: 0; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
+            .orders-table { min-width: 700px; }
+            .orders-pagination { align-items: stretch; flex-direction: column; }
+            .orders-pagination-controls { justify-content: space-between; }
             .stat-grid { grid-template-columns: 1fr; }
             .profile-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
             .profile-grid .share-card { min-width: 0; padding: 20px 16px; }
@@ -618,6 +627,9 @@
             .social-btns { flex-wrap: wrap; }
             .btn-social { min-width: 120px; }
             .wallet-stats { grid-template-columns: 1fr; }
+            .payout-grid, .finance-lists { grid-template-columns: 1fr; }
+            .payout-fields { grid-template-columns: 1fr; }
+            .payout-fields .payout-section-title, .payout-fields .payout-save-button { grid-column: auto; }
             .page-header { gap: 14px; flex-wrap: wrap; }
             .page-title { font-size: 22px; }
         }
@@ -699,7 +711,7 @@
 
         <div class="nav-section-label">Jeneral</div>
         <button class="nav-item active" onclick="switchTab('stat', this)">
-            <span class="icon">📊</span> Statistik & Pwen
+            <span class="icon">📊</span> Estatistik
         </button>
         <button class="nav-item" onclick="switchTab('orders', this)">
             <span class="icon">🛒</span> Commandes
@@ -720,9 +732,6 @@
         <div class="nav-section-label">Konfigurasyon</div>
         <button class="nav-item" onclick="switchTab('profile', this)">
             <span class="icon">🏪</span> Boutik & Profil
-        </button>
-        <button class="nav-item" onclick="switchTab('integration', this)" style="color: #a5b4fc;">
-            <span class="icon">🛠️</span> API
         </button>
 
         <div class="nav-section-label">Aksyon</div>
@@ -757,46 +766,36 @@
 
             <div class="stat-grid">
                 <div class="stat-card blue">
-                    <div class="stat-icon blue">📦</div>
+                    <div class="stat-icon blue">🛒</div>
                     <div class="stat-val" id="stat-orders">0</div>
-                    <div class="stat-lbl" data-i18n="dashboard.total_sales">Total Vant</div>
-                    <span class="stat-change up">↑ Aktif</span>
+                    <div class="stat-lbl">Total kòmand</div>
+                    <span class="stat-change up">Tout tan</span>
                 </div>
                 <div class="stat-card gold">
-                    <div class="stat-icon gold">💎</div>
-                    <div class="stat-val" id="stat-points">0</div>
-                    <div class="stat-lbl" data-i18n="dashboard.total_points">Pwen Total</div>
-                    <span class="stat-change up">↑ ap grandi</span>
+                    <div class="stat-icon green">💳</div>
+                    <div class="stat-val" id="stat-paid-orders">0</div>
+                    <div class="stat-lbl">Kòmand peye</div>
+                    <span class="stat-change up">Peman konfime</span>
                 </div>
-                <div class="stat-card green">
-                    <div class="stat-icon green">🏆</div>
-                    <div class="stat-val" id="stat-level">Bronze</div>
-                    <div class="stat-lbl" data-i18n="dashboard.current_level">Nivo Kouran</div>
-                    <span class="stat-change up">↑ Nivo</span>
+                <div class="stat-card gold">
+                    <div class="stat-icon gold">⏳</div>
+                    <div class="stat-val" id="stat-pending-orders">0</div>
+                    <div class="stat-lbl">Kòmand an atant</div>
+                    <span class="stat-change pending">Bezwen swivi</span>
                 </div>
             </div>
 
-            <!-- Reward Card -->
-            <div class="reward-main">
-                <div class="reward-title" data-i18n="dashboard.reward_title">💎 Rekonpans ou</div>
-                <div class="reward-points">
-                    <span id="p-count">0</span>
-                    <span data-i18n="dashboard.reward_points">pwen</span>
-                </div>
-                <div class="progress-bar-wrap">
-                    <div class="progress-bar-fill" id="progress-fill" style="width: 0%;"></div>
-                </div>
-                <p style="font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 14px;" id="progress-label">Bronze → Argent (0/500 pwen)</p>
-                <div class="level-badges">
-                    <span class="badge bronze" id="badge-bronze">🥉 Bronze 100pts</span>
-                    <span class="badge silver" id="badge-silver">🥈 Argent 500pts</span>
-                    <span class="badge gold-b" id="badge-gold">🥇 Or 1000pts</span>
-                </div>
-            </div>
+            <div id="stats-error" class="stats-error" role="alert" hidden></div>
 
             <!-- Chart -->
             <div class="chart-card">
-                <div class="chart-title" data-i18n="dashboard.sales_evolution">📈 Evòlisyon Vant yo</div>
+                <div class="chart-head">
+                    <div>
+                        <div class="chart-title">📈 Tandans lavant yo</div>
+                        <div class="chart-subtitle">Montan kòmand ki peye pandan 6 dènye mwa yo</div>
+                    </div>
+                    <span class="chart-period">6 mwa</span>
+                </div>
                 <canvas id="salesChart" height="100"></canvas>
             </div>
         </div>
@@ -809,6 +808,7 @@
                     <p class="page-subtitle" data-i18n="dashboard.orders_subtitle">Gérez les livraisons de vos produits pour débloquer votre argent</p>
                 </div>
             </div>
+            <div id="orders-pagination" class="orders-pagination" aria-label="Navigasyon paj kòmand yo" aria-live="polite"></div>
             <div id="orders-list">
                 <div class="empty-state">
                     <div class="empty-icon">🛒</div>
@@ -841,12 +841,16 @@
                     <h1 class="page-title">Notifikasyon 🔔</h1>
                     <p class="page-subtitle">Tout notifikasyon ou</p>
                 </div>
-                <button class="btn-add" onclick="markAllAsRead()">✅ Mark tout kòm li</button>
+                <div class="notification-tools">
+                    <span id="notifications-unread-count" class="notification-count">0 poko li</span>
+                    <button id="mark-all-notifications-button" class="btn-add" type="button" onclick="markAllAsRead()" disabled>✅ Make tout kòm li</button>
+                </div>
             </div>
+            <p id="notifications-status" class="section-status" role="status" aria-live="polite"></p>
             <div id="notifications-list">
                 <div class="empty-state">
                     <div class="empty-icon">🔔</div>
-                    <div class="empty-title">Pa gen notifikasyon pou kounya</div>
+                    <div class="empty-title">Chaje notifikasyon yo...</div>
                 </div>
             </div>
         </div>
@@ -859,10 +863,21 @@
                     <p class="page-subtitle" data-i18n="dashboard.feedback_subtitle">Sa kliyan yo panse de pwodwi ou yo</p>
                 </div>
             </div>
-            <div id="feedback-list">
+            <div class="feedback-summary" aria-label="Rezime avis kliyan yo">
+                <div class="feedback-summary-card">
+                    <span class="feedback-summary-label">Total avis</span>
+                    <strong id="feedback-count" class="feedback-summary-value">0</strong>
+                </div>
+                <div class="feedback-summary-card">
+                    <span class="feedback-summary-label">Nòt mwayèn</span>
+                    <strong id="feedback-average" class="feedback-summary-value">—</strong>
+                </div>
+            </div>
+            <p id="feedback-status" class="section-status" role="status" aria-live="polite"></p>
+            <div id="feedback-list" class="feedback-grid">
                 <div class="empty-state">
                     <div class="empty-icon">⭐</div>
-                    <div class="empty-title">Aucun avis pour le moment.</div>
+                    <div class="empty-title">Chaje avis kliyan yo...</div>
                 </div>
             </div>
         </div>
@@ -892,23 +907,60 @@
             </div>
 
             <div class="wallet-card">
-                <div class="wallet-label" data-i18n="dashboard.available_balance">Balans Disponib</div>
+                <div class="wallet-label">Balans ki disponib pou retrè</div>
                 <div class="wallet-bal" id="wall-balance">0 <span>HTG</span></div>
-                <div class="wallet-actions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;">
-                    <div><label for="payout-method">Metòd retrè</label><select class="form-input" id="payout-method"><option value="moncash">MonCash</option><option value="natcash">NatCash</option><option value="bank">Bank</option></select></div>
-                    <div><label for="payout-account-name">Non sou kont lan</label><input class="form-input" id="payout-account-name" maxlength="120"></div>
-                    <div><label for="payout-account-number">Nimewo/kont destinasyon</label><input class="form-input" id="payout-account-number" maxlength="120"></div>
-                    <button class="wallet-btn secondary" type="button" onclick="savePayoutSettings()">Sove metòd retrè</button>
-                    <div><label for="payout-request-amount">Montan pou mande (HTG)</label><input class="form-input" id="payout-request-amount" type="number" min="0.01" step="0.01"></div>
-                    <p id="supplier-minimum-payout" class="page-subtitle" style="grid-column:1/-1;"></p>
-                    <button class="wallet-btn primary" type="button" onclick="requestSupplierPayout()">Mande yon retrè</button>
-                </div>
+                <p class="wallet-sub">Montan ou kapab mande pou resevwa sou metòd peman ou anrejistre.</p>
             </div>
-            <h3 style="margin:24px 0 10px;">Vant mwen yo · montan nèt ak komisyon</h3>
-            <div id="supplier-sales-list" class="order-items-list"></div>
-            <h3 style="margin:24px 0 10px;">Istwa retrè</h3>
-            <div id="supplier-payout-history" class="order-items-list"></div>
-            <p id="supplier-finance-status" class="page-subtitle" role="status"></p>
+
+            <section class="payout-panel" aria-labelledby="payout-panel-title">
+                <div class="payout-panel-head">
+                    <h2 id="payout-panel-title">Retrè ak enfòmasyon peman</h2>
+                    <p>Anrejistre kote ou vle resevwa lajan ou, epi voye demann retrè lè balans ou disponib.</p>
+                </div>
+                <div class="payout-grid">
+                    <div class="payout-fields">
+                        <h3 class="payout-section-title">Kote pou resevwa peman</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="payout-method">Metòd retrè</label>
+                            <select class="form-input" id="payout-method">
+                                <option value="moncash">MonCash</option>
+                                <option value="natcash">NatCash</option>
+                                <option value="bank">Bank</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payout-account-name">Non sou kont lan</label>
+                            <input class="form-input" id="payout-account-name" maxlength="120" autocomplete="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="payout-account-number">Nimewo/kont destinasyon</label>
+                            <input class="form-input" id="payout-account-number" maxlength="120" autocomplete="off" required>
+                        </div>
+                        <button class="wallet-btn secondary payout-save-button" type="button" onclick="savePayoutSettings()">Sove enfòmasyon peman</button>
+                    </div>
+                    <div class="payout-request">
+                        <h3 class="payout-section-title">Mande yon retrè</h3>
+                        <div class="form-group">
+                            <label class="form-label" for="payout-request-amount">Montan (HTG)</label>
+                            <input class="form-input" id="payout-request-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+                        </div>
+                        <p id="supplier-minimum-payout" class="payout-request-hint"></p>
+                        <button class="wallet-btn primary" type="button" onclick="requestSupplierPayout()">Voye demann retrè</button>
+                    </div>
+                </div>
+                <p id="supplier-finance-status" class="section-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <div class="finance-lists">
+                <section class="finance-list-card">
+                    <h3>Vant ki peye · montan nèt</h3>
+                    <div id="supplier-sales-list" class="finance-list"></div>
+                </section>
+                <section class="finance-list-card">
+                    <h3>Istwa retrè</h3>
+                    <div id="supplier-payout-history" class="finance-list"></div>
+                </section>
+            </div>
         </div>
 
         <!-- ===== TAB: PROFIL ===== -->
@@ -954,39 +1006,6 @@
                     </div>
                     <button class="btn-save" onclick="saveProfile()" data-i18n="dashboard.save_changes">✅ Sove Chanjman envi</button>
                 </div>
-            </div>
-        </div>
-
-        <!-- ===== TAB: API ===== -->
-        <div id="tab-integration" class="tab-content">
-            <div class="page-header">
-                <div>
-                    <h1 class="page-title" data-i18n="dashboard.api_title">Entegrasyon API 🛠️</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.api_subtitle">Konekte boutik ou ak lòt sistèm</p>
-                </div>
-            </div>
-
-            <div class="api-header">
-                <h2 data-i18n="dashboard.api_key">🔑 Kle API ou</h2>
-                <p data-i18n="dashboard.api_description">Itilize ID sa a pou konekte boutik ou ak nenpòt sèvis entènasyonal</p>
-            </div>
-
-            <div class="api-key-card">
-                <div class="form-label">MERCHANT ID (API KEY)</div>
-                <div class="api-key-display" id="api-key-display">Chaje...</div>
-                <button onclick="copyApiKey()" class="btn-save" style="background: var(--dark); box-shadow: none;" data-i18n="dashboard.copy_api_key">
-                    📋 KOPYE KLE API
-                </button>
-            </div>
-            <!-- NOUVO: Bwat pou Lyen Done JSON - Menm style ak Claude AI -->
-            <div class="api-key-card" style="margin-top: 20px;">
-                <div class="form-label" data-i18n="dashboard.json_data">🛍️ Done Pwodwi yo (JSON)</div>
-                <div class="api-key-display" id="json-link-display" style="color: #10b981; font-size: 11px;">
-                    Loading...
-                </div>
-                <button onclick="copyJsonLink()" class="btn-save" style="background: var(--dark); box-shadow: none; margin-top: 10px;" data-i18n="dashboard.copy_json_link">
-                    📋 KOPYE LYEN JSON
-                </button>
             </div>
         </div>
 
@@ -1048,7 +1067,6 @@
         <button class="mobile-menu-item" data-tab="feedback" onclick="switchTab('feedback', this)"><span class="m-icon">⭐</span>Avis kliyan</button>
         <button class="mobile-menu-item" data-tab="notifications" onclick="switchTab('notifications', this)"><span class="m-icon">🔔</span>Notifikasyon</button>
         <button class="mobile-menu-item" data-tab="wallet" onclick="switchTab('wallet', this)"><span class="m-icon">💰</span>Lajan mwen</button>
-        <button class="mobile-menu-item" data-tab="integration" onclick="switchTab('integration', this)"><span class="m-icon">🛠️</span>Entegrasyon API</button>
         <button class="mobile-menu-item" onclick="goToVendre()"><span class="m-icon">➕</span>Ajoute pwodwi</button>
         <a class="mobile-menu-item" href="/" style="text-decoration:none;"><span class="m-icon">🏠</span>Retounen mache</a>
         <button class="mobile-menu-item" onclick="handleLogout()"><span class="m-icon">🚪</span>Dekonekte</button>
@@ -1102,10 +1120,6 @@
                 alert('❌ Boost la pa t aktive. Pwen yo te retounen si balans lan pa t chanje pandan sa.');
                 return;
             }
-            document.getElementById('stat-points').innerText = newPoints;
-            document.getElementById('p-count').innerText = newPoints;
-            if (currentProfile) currentProfile.points = newPoints;
-            updateRewardUI(newPoints);
             closeBoostModal();
             loadAll();
             alert('✅ Pwodwi a booste ak siksè! 50 points retire.');
@@ -1126,9 +1140,12 @@
     );
 
     let currentUser = null;
-    let currentProfile = null;
     let selectedProdId = null;
     let supplierMinimumPayout = 100;
+    let supplierAvailableBalance = 0;
+    const ORDERS_PER_PAGE = 10;
+    let ordersPage = 1;
+    let ordersTotalCount = 0;
 
     async function init() {
         try {
@@ -1160,9 +1177,7 @@
             document.getElementById('loading-overlay').style.display = 'none';
             loadAll();
             loadOrders();
-            loadFeedbacks();
-            loadNotifications();
-            syncPointsWithSales();
+            syncDashboardStats();
         } catch (error) {
             console.error('Erè nan init():', error);
             alert("❌ Erè nan chajman dashboard: " + error.message);
@@ -1216,36 +1231,46 @@
         salesChart.update();
     }
 
-    async function syncPointsWithSales() {
+    async function syncDashboardStats() {
         try {
-            const [{ data: orders, error: ordersError }, { data: prof, error: profileError }] = await Promise.all([
-                supD.from('orders').select('*').eq('seller_id', currentUser.id),
-                supD.from('profiles').select('*').eq('id', currentUser.id).single()
+            const chartStart = new Date();
+            chartStart.setDate(1);
+            chartStart.setHours(0, 0, 0, 0);
+            chartStart.setMonth(chartStart.getMonth() - 5);
+            const [
+                { data: orders, error: ordersError },
+                { count: orderCount, error: orderCountError },
+                { count: paidOrderCount, error: paidOrderCountError },
+                { count: pendingOrderCount, error: pendingOrderCountError }
+            ] = await Promise.all([
+                supD.from('orders')
+                    .select('created_at,payment_status,amount,total_amount,total_price')
+                    .eq('seller_id', currentUser.id)
+                    .gte('created_at', chartStart.toISOString()),
+                supD.from('orders').select('id', { count: 'exact', head: true }).eq('seller_id', currentUser.id),
+                supD.from('orders').select('id', { count: 'exact', head: true })
+                    .eq('seller_id', currentUser.id).eq('payment_status', 'paid'),
+                supD.from('orders').select('id', { count: 'exact', head: true })
+                    .eq('seller_id', currentUser.id).eq('order_status', 'pending')
             ]);
             if (ordersError) throw ordersError;
-            if (profileError) throw profileError;
-            currentProfile = prof;
-            const points = Math.max(0, Number(prof.points) || 0);
-            document.getElementById('stat-points').innerText = points;
-            document.getElementById('p-count').innerText = points;
-            document.getElementById('stat-orders').innerText = (orders || []).length;
-            updateRewardUI(points);
+            if (orderCountError) throw orderCountError;
+            if (paidOrderCountError) throw paidOrderCountError;
+            if (pendingOrderCountError) throw pendingOrderCountError;
+            document.getElementById('stat-orders').innerText = orderCount ?? 0;
+            document.getElementById('stat-paid-orders').innerText = paidOrderCount ?? 0;
+            document.getElementById('stat-pending-orders').innerText = pendingOrderCount ?? 0;
             initChart(orders || []);
-        } catch (e) { console.error(e); }
-    }
-
-    function updateRewardUI(points) {
-        let currentLevel = 'Debutants';
-        let progressPct = Math.min((points / 100) * 100, 100);
-        let progressLabel = `Debutants → Bronze (${points}/100 pwen)`;
-
-        if (points >= 100) { currentLevel = 'Bronze'; progressPct = Math.min(((points-100)/400)*100, 100); progressLabel = `Bronze → Argent (${points}/500 pwen)`; }
-        if (points >= 500) { currentLevel = 'Argent'; progressPct = Math.min(((points-500)/500)*100, 100); progressLabel = `Argent → Or (${points}/1000 pwen)`; }
-        if (points >= 1000) { currentLevel = 'Or'; progressPct = 100; progressLabel = `🏆 Ou rive nivo maksimòm!`; }
-
-        document.getElementById('stat-level').innerText = currentLevel;
-        document.getElementById('progress-fill').style.width = progressPct + '%';
-        document.getElementById('progress-label').innerText = progressLabel;
+            document.getElementById('stats-error').hidden = true;
+        } catch (error) {
+            console.error('Pa t ka chaje estatistik machann yo:', error);
+            for (const id of ['stat-orders', 'stat-paid-orders', 'stat-pending-orders']) {
+                document.getElementById(id).innerText = '—';
+            }
+            const statsError = document.getElementById('stats-error');
+            statsError.textContent = 'Pa t ka chaje estatistik yo. Tanpri rafrechi paj la.';
+            statsError.hidden = false;
+        }
     }
 
     function parseOrderItems(order) {
@@ -1265,127 +1290,159 @@
         return Number(order.amount ?? order.total_price ?? 0);
     }
 
+    function renderOrdersPagination() {
+        const pagination = document.getElementById('orders-pagination');
+        const totalPages = Math.ceil(ordersTotalCount / ORDERS_PER_PAGE);
+        if (!pagination || ordersTotalCount === 0) {
+            if (pagination) pagination.innerHTML = '';
+            return;
+        }
+
+        const firstOrder = (ordersPage - 1) * ORDERS_PER_PAGE + 1;
+        const lastOrder = Math.min(ordersPage * ORDERS_PER_PAGE, ordersTotalCount);
+        pagination.innerHTML = `
+            <span class="orders-pagination-info">${firstOrder.toLocaleString()}–${lastOrder.toLocaleString()} sou ${ordersTotalCount.toLocaleString()} kòmand</span>
+            ${totalPages > 1 ? `<div class="orders-pagination-controls" aria-label="Paj kòmand yo">
+                <button type="button" onclick="changeOrdersPage(${ordersPage - 1})" ${ordersPage === 1 ? 'disabled' : ''}>← Anvan</button>
+                <span class="orders-page-number">Paj ${ordersPage} / ${totalPages.toLocaleString()}</span>
+                <button type="button" onclick="changeOrdersPage(${ordersPage + 1})" ${ordersPage === totalPages ? 'disabled' : ''}>Pwochen →</button>
+            </div>` : ''}
+        `;
+    }
+
+    function changeOrdersPage(page) {
+        const totalPages = Math.ceil(ordersTotalCount / ORDERS_PER_PAGE);
+        if (!Number.isInteger(page) || page < 1 || page > totalPages || page === ordersPage) return;
+        ordersPage = page;
+        loadOrders();
+    }
+
     async function loadOrders() {
+        const list = document.getElementById('orders-list');
+        const pagination = document.getElementById('orders-pagination');
+        if (!list) return;
+
         try {
-            const { data: orders } = await supD.from('orders').select('*').eq('seller_id', currentUser.id).order('created_at', { ascending: false });
-            const list = document.getElementById('orders-list');
-            if (orders && orders.length > 0) {
-                list.innerHTML = orders.map(o => {
+            const from = (ordersPage - 1) * ORDERS_PER_PAGE;
+            const { data: orders, error, count } = await supD.from('orders')
+                .select('*', { count: 'exact' })
+                .eq('seller_id', currentUser.id)
+                .order('created_at', { ascending: false })
+                .order('id', { ascending: false })
+                .range(from, from + ORDERS_PER_PAGE - 1);
+            if (error) throw error;
+
+            ordersTotalCount = count ?? from + (orders || []).length;
+            const totalPages = Math.max(1, Math.ceil(ordersTotalCount / ORDERS_PER_PAGE));
+            if (ordersPage > totalPages) {
+                ordersPage = totalPages;
+                return loadOrders();
+            }
+
+            renderOrdersPagination();
+            if (ordersTotalCount > 0 && orders && orders.length > 0) {
+                const tableRows = orders.map(o => {
                     const orderItems = parseOrderItems(o);
                     const totalAmount = getOrderTotal(o);
                     const orderStatus = o.order_status || o.status || 'pending';
+                    const proofStatus = o.delivery_proof_status || 'none';
                     const groupedQuantity = orderItems.reduce((sum, item) => sum + Number(item.quantity || 1), 0) || Number(o.quantity || 0) || 1;
                     const itemBreakdown = orderItems.length > 0 ? orderItems.map(item => {
                         const qty = Number(item.quantity || 1);
                         const lineTotal = Number(item.line_total || 0);
-                        return `<div class="order-line-item"><span>${qty} x ${item.title || 'Produit'}</span><span>${lineTotal.toLocaleString()} HTG</span></div>`;
-                    }).join('') : `<div class="order-line-item"><span>${o.product_title || o.product_name || 'Produit'}</span><span>${Number(o.amount || 0).toLocaleString()} HTG</span></div>`;
+                        return `<div class="order-line-item"><span>${qty} x ${escapeDashboardHtml(item.title || 'Produit')}</span><span>${lineTotal.toLocaleString()} HTG</span></div>`;
+                    }).join('') : `<div class="order-line-item"><span>${escapeDashboardHtml(o.product_title || o.product_name || 'Produit')}</span><span>${Number(o.amount || 0).toLocaleString()} HTG</span></div>`;
 
+                    const orderDate = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-HT') : '—';
+                    const proofStatusText = proofStatus === 'pending'
+                        ? 'Prèv la voye; l ap tann revizyon admin.'
+                        : proofStatus === 'rejected'
+                            ? `Admin rejte prèv la: ${escapeDashboardHtml(o.delivery_proof_rejection_reason || 'Tanpri voye yon lòt foto oswa resi.')}`
+                            : proofStatus === 'approved'
+                                ? 'Admin apwouve livrezon an.'
+                                : proofStatus === 'customer_confirmed'
+                                    ? 'Kliyan an konfime livrezon an.'
+                                    : '';
+                    const proofControl = orderStatus === 'shipped' && ['none', 'rejected'].includes(proofStatus)
+                        ? `<div class="delivery-proof-controls">
+                            <label for="delivery-proof-${o.id}">Foto oswa resi livrezon</label>
+                            <input id="delivery-proof-${o.id}" type="file" accept="image/png,image/jpeg,image/webp">
+                            <button class="btn-order-action" type="button" onclick="submitDeliveryProof('${o.id}')">Voye prèv</button>
+                          </div>`
+                        : proofStatusText ? `<div class="delivery-proof-note">${proofStatusText}</div>` : '';
                     return `
-                    <div class="order-card ${orderStatus}">
-                        <div class="order-info">
-                            <div class="order-id">KÒMAND #${o.id.substring(0,8)}</div>
-                            <div class="order-title">${o.product_title || o.product_name || 'Pwodwi'}</div>
-                            <div class="order-meta">Client: ${o.customer_name || o.customer_phone || o.customer_email || '—'} · <b>${totalAmount.toLocaleString()} HTG</b></div>
-                            <div class="order-meta" style="margin-top:6px;">🛍️ ${groupedQuantity} article(s) commandé(s)</div>
-                            <div class="order-items-list" style="margin-top:10px;">${itemBreakdown}</div>
-                            <div style="margin-top:8px;"><span class="order-status-badge status-${orderStatus}">${orderStatus}</span></div>
-                        </div>
-                        <div>
-                            ${orderStatus === 'paid' || (o.payment_method === 'cash' && o.payment_status === 'pending_payment' && orderStatus === 'pending') ? `<button class="btn-order-action" onclick="updateSellerOrderStatus('${o.id}','shipped')">📦 Make kòm anbake</button>` : ''}
-                            ${orderStatus === 'shipped' ? `<button class="btn-order-action" onclick="updateSellerOrderStatus('${o.id}','delivered')">✅ Konfime livrezon</button>` : ''}
-                        </div>
-                    </div>
-                `;
+                        <tr>
+                            <td><div class="orders-cell-main orders-order-id">#${escapeDashboardHtml(o.id.substring(0,8))}</div><div class="orders-cell-sub orders-order-date">${orderDate}</div></td>
+                            <td>
+                                <div class="orders-cell-main">${escapeDashboardHtml(o.product_title || o.product_name || 'Pwodwi')}</div>
+                                <details class="order-items-details">
+                                    <summary>${groupedQuantity} atik · Gade detay</summary>
+                                    <div class="order-items-list">${itemBreakdown}</div>
+                                </details>
+                            </td>
+                            <td><div class="orders-cell-main">${escapeDashboardHtml(o.customer_name || '—')}</div><div class="orders-cell-sub">${escapeDashboardHtml(o.customer_phone || o.customer_email || '')}</div></td>
+                            <td class="orders-total">${totalAmount.toLocaleString()} HTG</td>
+                            <td><div class="orders-status-actions">
+                                <span class="order-status-badge status-${escapeDashboardHtml(orderStatus)}">${escapeDashboardHtml(orderStatus)}</span>
+                                ${orderStatus === 'paid' || (o.payment_method === 'cash' && o.payment_status === 'pending_payment' && orderStatus === 'pending') ? `<button class="btn-order-action" aria-label="Make kòm anbake" title="Make kòm anbake" onclick="updateSellerOrderStatus('${o.id}','shipped')">📦 Anbake</button>` : ''}
+                                ${proofControl}
+                            </div></td>
+                        </tr>
+                    `;
                 }).join('');
+                list.innerHTML = `
+                    <div class="orders-table-wrap" role="region" aria-label="Tablo kòmand yo" tabindex="0">
+                        <table class="orders-table">
+                            <thead><tr>
+                                <th scope="col">Kòmand</th><th scope="col">Pwodwi</th><th scope="col">Kliyan</th>
+                                <th scope="col">Total</th><th scope="col">Estati / Aksyon</th>
+                            </tr></thead>
+                            <tbody>${tableRows}</tbody>
+                        </table>
+                    </div>`;
             } else {
-                list.innerHTML = `<div class="empty-state"><div class="empty-title">Aucune commande n'a encore été passée.</div></div>`;
+                list.innerHTML = `<div class="empty-state"><div class="empty-title">Ou poko resevwa okenn kòmand.</div></div>`;
             }
         } catch (error) {
             console.error('Erè nan loadOrders():', error);
+            if (pagination) pagination.innerHTML = '';
+            list.innerHTML = `<div class="empty-state"><div class="empty-title">Nou pa t ka chaje kòmand yo. Tanpri eseye ankò.</div><button class="btn-order-action" onclick="loadOrders()">Reeseye</button></div>`;
         }
     }
 
-    async function markAsDelivered(id) {
-        if (!confirm("Èske ou livre pwodwi sa a?")) return;
-        const { data: { session } } = await supD.auth.getSession();
-        const response = await fetch('/.netlify/functions/marketplace-payments', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
-            body: JSON.stringify({ action: 'set-order-status', order_id: id, status: 'delivered' })
-        });
-        const result = await response.json();
-        if (!response.ok) { alert(result.error || 'Pa kapab mete kòmand lan kòm livre.'); return; }
-        
-        // Envoi email au client
-        try {
-            const { data: order } = await supD.from('orders').select('customer_email, customer_name, order_group_id, product_title').eq('id', id).single();
-            if (order?.customer_email) {
-                const html = `
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                        <meta charset="utf-8">
-                        <style>
-                            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                            .header { background: linear-gradient(135deg, #10b981 0%, #34d399 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-                            .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-                            .order-info { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-                            .order-id { font-size: 18px; font-weight: bold; color: #10b981; }
-                            .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="container">
-                            <div class="header">
-                                <h1>🚚 Kòmand Livrè!</h1>
-                                <p>Mèsi ${order.customer_name || 'Chè Kliyan'}!</p>
-                            </div>
-                            <div class="content">
-                                <p>Kòmand ou an te livrè. Si ou resevwa li, tanpri konfime nan kont ou an.</p>
-                                
-                                <div class="order-info">
-                                    <div class="order-id">ID Kòmand: ${order.order_group_id}</div>
-                                    <div style="margin-top: 10px;">Pwodwi: ${order.product_title || 'N/A'}</div>
-                                </div>
-                                
-                                <p style="margin-top: 20px;">
-                                    <a href="https://boutique-piyay.netlify.app/account.html" style="background: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Konfime Livrezon</a>
-                                </p>
-                            </div>
-                            <div class="footer">
-                                <p>Rivayo Boutique - © 2026</p>
-                            </div>
-                        </div>
-                    </body>
-                    </html>
-                `;
-
-                await fetch('https://letyferfjpxmstohvgcj.supabase.co/functions/v1/send-email', {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg',
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        type: 'order_delivered',
-                        to: order.customer_email,
-                        subject: '🚚 Kòmand Livrè - Konfime livrezon ou',
-                        html: html,
-                        data: { order_id: order.order_group_id },
-                    }),
-                });
-            }
-        } catch (err) {
-            console.error('Erè voye email:', err);
+    async function submitDeliveryProof(orderId) {
+        const input = document.getElementById(`delivery-proof-${orderId}`);
+        const file = input?.files?.[0];
+        if (!file) { alert('Chwazi yon foto oswa resi anvan ou kontinye.'); return; }
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 4 * 1024 * 1024) {
+            alert('Prèv la dwe yon foto PNG, JPG oswa WEBP ki pa depase 4 MB.');
+            return;
         }
-        
-        loadOrders();
+        try {
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('Nou pa t ka li fichye a.'));
+                reader.readAsDataURL(file);
+            });
+            const { data: { session } } = await supD.auth.getSession();
+            if (!session?.access_token) throw new Error('Tanpri konekte ankò.');
+            const response = await fetch('/.netlify/functions/marketplace-payments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+                body: JSON.stringify({ action: 'submit-delivery-proof', order_id: orderId, proof: { data: dataUrl } })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Nou pa t ka voye prèv livrezon an.');
+            await loadOrders();
+        } catch (error) {
+            alert(error.message || 'Nou pa t ka voye prèv livrezon an.');
+        }
     }
 
     async function updateSellerOrderStatus(orderId, status) {
-        const label = status === 'shipped' ? 'anbake' : 'livre';
+        if (status !== 'shipped') return;
+        const label = 'anbake';
         if (!confirm(`Èske ou vle make kòmand lan kòm ${label}?`)) return;
         try {
             const { data: { session } } = await supD.auth.getSession();
@@ -1400,56 +1457,182 @@
         } catch (error) { alert(error.message); }
     }
 
+    function escapeDashboardHtml(value) {
+        const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
+    }
+
     async function loadFeedbacks() {
+        const list = document.getElementById('feedback-list');
+        const status = document.getElementById('feedback-status');
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">Chaje avis kliyan yo...</div></div>';
+        status.textContent = '';
+        status.dataset.state = '';
         try {
-            const { data: fbs } = await supD.from('feedback').select('*, user_products(title), profiles(full_name)').eq('seller_id', currentUser.id).order('created_at', { ascending: false });
-            const list = document.getElementById('feedback-list');
-            if (fbs && fbs.length > 0) {
-                list.innerHTML = fbs.map(f => `
-                    <div class="feedback-item">
-                        <div class="fb-user"><span>👤 ${f.profiles ? f.profiles.full_name : 'Client'}</span><span class="fb-date">${new Date(f.created_at).toLocaleDateString()}</span></div>
-                        <div class="fb-rating">${'⭐'.repeat(f.rating)}</div>
-                        <div class="fb-comment">${f.comment || 'Pa gen kòmantè.'}</div>
-                        <div class="fb-prod">📦 Pwodwi: ${f.user_products ? f.user_products.title : 'N/A'}</div>
-                    </div>
-                `).join('');
+            const { data: feedbacks, error } = await supD.from('feedback')
+                .select('rating,comment,created_at,product_id')
+                .eq('seller_id', currentUser.id)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+
+            const reviews = feedbacks || [];
+            const productIds = [...new Set(reviews.map((review) => review.product_id).filter(Boolean))];
+            let productsById = new Map();
+            if (productIds.length) {
+                const { data: products, error: productsError } = await supD.from('user_products')
+                    .select('id,title')
+                    .eq('seller_id', currentUser.id)
+                    .in('id', productIds);
+                if (productsError) throw productsError;
+                productsById = new Map((products || []).map((product) => [product.id, product.title]));
             }
+            const ratings = reviews.map((review) => Number(review.rating)).filter((rating) => Number.isFinite(rating) && rating >= 1 && rating <= 5);
+            document.getElementById('feedback-count').textContent = reviews.length.toLocaleString();
+            document.getElementById('feedback-average').textContent = ratings.length
+                ? (ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length).toFixed(1)
+                : '—';
+
+            if (!reviews.length) {
+                list.innerHTML = '<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">Poko gen okenn avi kliyan.</div></div>';
+                return true;
+            }
+
+            list.innerHTML = reviews.map((review) => {
+                const rating = Math.min(5, Math.max(0, Math.round(Number(review.rating) || 0)));
+                const createdAt = new Date(review.created_at);
+                const dateLabel = Number.isNaN(createdAt.getTime())
+                    ? 'Dat pa disponib'
+                    : createdAt.toLocaleDateString('ht-HT', { day: 'numeric', month: 'short', year: 'numeric' });
+                return `
+                    <article class="feedback-item">
+                        <div class="fb-user">
+                            <span>👤 Kliyan</span>
+                            <time class="fb-date" datetime="${escapeDashboardHtml(review.created_at)}">${dateLabel}</time>
+                        </div>
+                        <div class="fb-rating" role="img" aria-label="${rating} sou 5 zetwal">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</div>
+                        <p class="fb-comment">${escapeDashboardHtml(review.comment || 'Kliyan an pa kite kòmantè.')}</p>
+                        <span class="fb-prod">📦 ${escapeDashboardHtml(productsById.get(review.product_id) || 'Pwodwi')}</span>
+                    </article>`;
+            }).join('');
+            return true;
         } catch (error) {
             console.error('Erè nan loadFeedbacks():', error);
+            list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Nou pa t ka chaje avi kliyan yo.</div></div>';
+            status.textContent = 'Pa t ka chaje avi yo. Tanpri eseye ankò.';
+            status.dataset.state = 'error';
+            return false;
         }
     }
 
     async function loadNotifications() {
+        const list = document.getElementById('notifications-list');
+        const status = document.getElementById('notifications-status');
+        const markAllButton = document.getElementById('mark-all-notifications-button');
+        list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Chaje notifikasyon yo...</div></div>';
+        status.textContent = '';
+        status.dataset.state = '';
         try {
-            const { data: notifs } = await supD.from('notifications').select('*').eq('seller_id', currentUser.id).order('created_at', { ascending: false });
-            const list = document.getElementById('notifications-list');
-            if (notifs && notifs.length > 0) {
-                list.innerHTML = notifs.map(n => `
-                    <div class="notification-item ${n.is_read ? 'read' : 'unread'}">
-                        <div class="notif-header">
-                            <span class="notif-type">${n.type}</span>
-                            <span class="notif-date">${new Date(n.created_at).toLocaleDateString('fr-HT', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}</span>
-                        </div>
-                        <div class="notif-title">${n.title}</div>
-                        <div class="notif-message">${n.message}</div>
-                    </div>
-                `).join('');
-            } else {
-                list.innerHTML = `
-                    <div class="empty-state">
-                        <div class="empty-icon">🔔</div>
-                        <div class="empty-title">Pa gen notifikasyon pou kounya</div>
-                    </div>
-                `;
+            const { data: notifications, error } = await supD.from('notifications')
+                .select('id,type,title,message,created_at,is_read')
+                .eq('seller_id', currentUser.id)
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+
+            const items = notifications || [];
+            const unreadCount = items.filter((notification) => !notification.is_read).length;
+            document.getElementById('notifications-unread-count').textContent = `${unreadCount.toLocaleString()} poko li`;
+            markAllButton.disabled = unreadCount === 0;
+
+            if (!items.length) {
+                list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Pa gen notifikasyon pou kounye a.</div></div>';
+                return true;
             }
+
+            list.innerHTML = items.map((notification) => {
+                const createdAt = new Date(notification.created_at);
+                const dateLabel = Number.isNaN(createdAt.getTime())
+                    ? 'Dat pa disponib'
+                    : createdAt.toLocaleDateString('ht-HT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                const markButton = !notification.is_read && notification.id
+                    ? `<button class="notification-action" type="button" data-notification-id="${escapeDashboardHtml(notification.id)}">Make kòm li</button>`
+                    : '';
+                return `
+                    <article class="notification-item ${notification.is_read ? 'read' : 'unread'}">
+                        <div class="notif-header">
+                            <span class="notif-type">${escapeDashboardHtml(notification.type || 'Notifikasyon')}</span>
+                            <time class="notif-date" datetime="${escapeDashboardHtml(notification.created_at)}">${dateLabel}</time>
+                        </div>
+                        <div class="notif-title">${escapeDashboardHtml(notification.title || 'Notifikasyon')}</div>
+                        <div class="notif-message">${escapeDashboardHtml(notification.message || '')}</div>
+                        ${markButton}
+                    </article>`;
+            }).join('');
+
+            list.querySelectorAll('[data-notification-id]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    button.disabled = true;
+                    markNotificationAsRead(button.dataset.notificationId).finally(() => {
+                        if (button.isConnected) button.disabled = false;
+                    });
+                });
+            });
+            return true;
         } catch (error) {
             console.error('Erè nan loadNotifications():', error);
+            list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Nou pa t ka chaje notifikasyon yo.</div></div>';
+            status.textContent = 'Pa t ka chaje notifikasyon yo. Tanpri eseye ankò.';
+            status.dataset.state = 'error';
+            markAllButton.disabled = true;
+            return false;
+        }
+    }
+
+    async function markNotificationAsRead(notificationId) {
+        const status = document.getElementById('notifications-status');
+        try {
+            const { data, error } = await supD.from('notifications')
+                .update({ is_read: true })
+                .eq('id', notificationId)
+                .eq('seller_id', currentUser.id)
+                .eq('is_read', false)
+                .select('id')
+                .maybeSingle();
+            if (error) throw error;
+            const refreshed = await loadNotifications();
+            if (refreshed) {
+                status.textContent = data ? 'Notifikasyon an make kòm li.' : 'Notifikasyon sa a te deja make kòm li.';
+                status.dataset.state = 'success';
+            }
+        } catch (error) {
+            console.error('Erè nan make notifikasyon an kòm li:', error);
+            status.textContent = 'Pa t ka make notifikasyon an kòm li. Tanpri eseye ankò.';
+            status.dataset.state = 'error';
         }
     }
 
     async function markAllAsRead() {
-        await supD.from('notifications').update({ is_read: true, read_at: new Date().toISOString() }).eq('seller_id', currentUser.id).eq('is_read', false);
-        loadNotifications();
+        const button = document.getElementById('mark-all-notifications-button');
+        const status = document.getElementById('notifications-status');
+        button.disabled = true;
+        status.textContent = 'M ap make notifikasyon yo kòm li...';
+        status.dataset.state = '';
+        try {
+            const { error } = await supD.from('notifications')
+                .update({ is_read: true })
+                .eq('seller_id', currentUser.id)
+                .eq('is_read', false);
+            if (error) throw error;
+            const refreshed = await loadNotifications();
+            if (refreshed) {
+                status.textContent = 'Tout notifikasyon yo make kòm li.';
+                status.dataset.state = 'success';
+            }
+        } catch (error) {
+            console.error('Erè nan make tout notifikasyon kòm li:', error);
+            status.textContent = 'Pa t ka make tout notifikasyon yo kòm li. Tanpri eseye ankò.';
+            status.dataset.state = 'error';
+            button.disabled = false;
+        }
     }
 
     async function clearExpiredFlashSales(prods) {
@@ -1517,7 +1700,6 @@
                     if (diffFlash >= 24) isFlashActive = false;
                 }
 
-                let isBoosted = p.is_boosted === true && p.boost_expires_at && new Date(p.boost_expires_at) > now;
                 return `
                 <div class="prod-card">
                     <div class="prod-img-wrap">
@@ -1535,7 +1717,6 @@
                     </div>
                     <div class="prod-actions-row2">
                         ${isFlashActive ? `<button onclick="toggleFlashSale('${p.id}', null)" class="btn-sm btn-unflash" data-tooltip="Retire pwodwi sa a nan Flash Sale epi retabli pri originèl la">🚫 Retire Flash</button>` : `<button onclick="toggleFlashSale('${p.id}', ${p.price})" class="btn-sm btn-flash" data-tooltip="Mete pwodwi sa a nan Flash Sale ak yon pri rabè pou 24h">⚡ Mete Flash</button>`}
-                        ${isBoosted ? `<button onclick="toggleBoost('${p.id}', false)" class="btn-sm btn-boost-active" data-tooltip="Retire pwodwi sa a nan lis boost la imedyatman">🚫 Retire Boost</button>` : `<button onclick="openBoostModal('${p.id}')" class="btn-sm btn-boost" data-tooltip="Boost pwodwi sa a pou 48h sou paj vedèt ak plis vizibilite">🚀 Boost</button>`}
                     </div>
                 </div>`;
             }).join('');
@@ -1544,35 +1725,10 @@
         }
 
         const { data: prof } = await supD.from('profiles').select('*').eq('id', currentUser.id).single();
-        console.log('Profile:', prof);
-        let { data: wallet, error: walletError } = await supD.from('wallets').select('*').eq('seller_id', currentUser.id).maybeSingle();
-        console.log('Wallet:', wallet);
-        console.log('Wallet Error:', walletError);
-        
-        // Si wallet pa egziste, kreye yon
-        if (!wallet && !walletError) {
-            console.log('Wallet pa egziste, kreye yon nouvo...');
-            const { data: newWallet, error: createError } = await supD.from('wallets').insert([{ seller_id: currentUser.id, balance: 0 }]).select().single();
-            if (createError) {
-                console.error('Erè nan kreye wallet:', createError);
-            } else {
-                wallet = newWallet;
-                console.log('Nouvo wallet kreye:', wallet);
-            }
-        }
-        
-        if (walletError) {
-            console.error('Erè nan chaje wallet:', walletError);
-        }
-        
         if (prof) {
             document.getElementById('prof-name').value = prof.shop_name || '';
             document.getElementById('prof-whatsapp').value = prof.whatsapp_number || '';
             document.getElementById('prof-address').value = prof.address || '';
-            const balance = wallet ? wallet.balance : 0;
-            console.log('Balance:', balance);
-            document.getElementById('wall-balance').innerHTML = `${balance} <span>HTG</span>`;
-            document.getElementById('api-key-display').innerText = currentUser.id;
             const shopUrl = `${window.location.origin}/boutik-machann.html?id=${currentUser.id}`;
             document.getElementById('shop-url-display').innerText = shopUrl;
             
@@ -1726,6 +1882,8 @@
         if (el?.classList.contains('nav-item')) el.classList.add('active');
         closeMobileMenu();
         if (tab === 'wallet') loadSellerFinance();
+        if (tab === 'feedback') loadFeedbacks();
+        if (tab === 'notifications') loadNotifications();
     }
 
     function toggleMobileMenu() {
@@ -1753,49 +1911,123 @@
             headers: { Authorization: `Bearer ${session.access_token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
             body: body ? JSON.stringify(body) : undefined
         });
-        const result = await response.json();
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error('Sèvis finans lan pa disponib. Verifye Netlify Functions yo epi eseye ankò.');
+        }
         if (!response.ok) throw new Error(result.error || 'Demann finans lan echwe.');
         return result;
     }
 
     async function loadSellerFinance() {
         const status = document.getElementById('supplier-finance-status');
+        status.textContent = 'Chaje enfòmasyon finans yo...';
+        status.dataset.state = '';
+        document.getElementById('supplier-sales-list').innerHTML = '<p class="finance-empty">Chaje lavant yo...</p>';
+        document.getElementById('supplier-payout-history').innerHTML = '<p class="finance-empty">Chaje istwa retrè a...</p>';
         try {
             const data = await sellerFinanceRequest('/.netlify/functions/marketplace-payments?view=supplier');
             const balance = data.balance || {};
             const format = (amount) => `${Number(amount || 0).toLocaleString()} HTG`;
+            const payouts = Array.isArray(data.payouts) ? data.payouts : [];
+            const sales = Array.isArray(data.sales) ? data.sales : [];
+            supplierAvailableBalance = Number(balance.available_balance) || 0;
             document.getElementById('supplier-pending-balance').textContent = format(balance.pending_balance);
             document.getElementById('supplier-paid-out').textContent = format(balance.total_paid_out);
-            document.getElementById('wall-balance').innerHTML = `${Number(balance.available_balance || 0).toLocaleString()} <span>HTG</span>`;
-            const pendingWithdrawal = data.payouts.filter((payout) => ['requested', 'approved'].includes(payout.status)).reduce((total, payout) => total + Number(payout.amount || 0), 0);
+            document.getElementById('wall-balance').innerHTML = `${supplierAvailableBalance.toLocaleString()} <span>HTG</span>`;
+            const pendingWithdrawal = payouts
+                .filter((payout) => ['requested', 'approved'].includes(payout.status))
+                .reduce((total, payout) => total + Number(payout.amount || 0), 0);
             document.getElementById('supplier-pending-withdrawal').textContent = format(pendingWithdrawal);
             supplierMinimumPayout = Number(data.minimum_payout || 100);
             document.getElementById('payout-request-amount').min = String(supplierMinimumPayout);
-            document.getElementById('supplier-minimum-payout').textContent = `Minimòm retrè: ${format(supplierMinimumPayout)} · Montan ki disponib: ${format(balance.available_balance)}`;
+            document.getElementById('payout-request-amount').max = String(supplierAvailableBalance);
+            document.getElementById('supplier-minimum-payout').textContent = `Minimòm retrè: ${format(supplierMinimumPayout)} · Disponib: ${format(supplierAvailableBalance)}`;
             if (data.payout_settings) {
-                document.getElementById('payout-method').value = data.payout_settings.method;
+                const payoutMethods = ['moncash', 'natcash', 'bank'];
+                document.getElementById('payout-method').value = payoutMethods.includes(data.payout_settings.method)
+                    ? data.payout_settings.method
+                    : 'moncash';
                 document.getElementById('payout-account-name').value = data.payout_settings.account_name || '';
                 document.getElementById('payout-account-number').value = data.payout_settings.account_number || '';
             }
-            document.getElementById('supplier-sales-list').innerHTML = data.sales.length ? data.sales.map((sale) =>
-                `<div class="order-line-item"><span>${sale.quantity} × ${sale.product_id}<br><small>Komisyon: ${format(sale.commission_amount)}</small></span><strong>Nèt: ${format(sale.supplier_net)}</strong></div>`
-            ).join('') : '<p class="page-subtitle">Pa gen vant ki konfime ankò.</p>';
-            document.getElementById('supplier-payout-history').innerHTML = data.payouts.length ? data.payouts.map((payout) =>
-                `<div class="order-line-item"><span>${new Date(payout.processed_at || payout.requested_at).toLocaleDateString()} · ${payout.method}<br><small>Destinasyon: ${payout.destination || 'Pa disponib'}${payout.payment_reference ? ` · Referans: ${payout.payment_reference}` : ''}${payout.note ? ` · Nòt: ${payout.note}` : ''}</small></span><strong>${format(payout.amount)} · ${payout.status}</strong></div>`
-            ).join('') : '<p class="page-subtitle">Pa gen demann retrè.</p>';
-        } catch (error) { status.textContent = error.message; }
+            const paidSales = sales.filter((sale) => ['paid', 'shipped', 'delivered', 'completed'].includes(String(sale.item_status || '').toLowerCase()));
+            const productIds = [...new Set(paidSales.map((sale) => sale.product_id).filter(Boolean))];
+            let productsById = new Map();
+            if (productIds.length) {
+                const { data: products, error: productsError } = await supD.from('user_products')
+                    .select('id,title')
+                    .eq('seller_id', currentUser.id)
+                    .in('id', productIds);
+                if (productsError) throw productsError;
+                productsById = new Map((products || []).map((product) => [product.id, product.title]));
+            }
+            document.getElementById('supplier-sales-list').innerHTML = paidSales.length ? paidSales.map((sale) => {
+                const productName = escapeDashboardHtml(productsById.get(sale.product_id) || 'Pwodwi');
+                const quantity = Number(sale.quantity) || 0;
+                const createdAt = new Date(sale.created_at);
+                const dateLabel = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('ht-HT');
+                return `<div class="finance-row">
+                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon: ${format(sale.commission_amount)}</small></div>
+                    <span class="finance-row-amount">Nèt<br>${format(sale.supplier_net)}</span>
+                </div>`;
+            }).join('') : '<p class="finance-empty">Pa gen vant peye pou kounye a.</p>';
+            document.getElementById('supplier-payout-history').innerHTML = payouts.length ? payouts.map((payout) => {
+                const payoutDate = new Date(payout.processed_at || payout.requested_at);
+                const dateLabel = Number.isNaN(payoutDate.getTime()) ? 'Dat pa disponib' : payoutDate.toLocaleDateString('ht-HT');
+                const details = [
+                    payout.method,
+                    payout.destination ? `Destinasyon: ${payout.destination}` : '',
+                    payout.payment_reference ? `Referans: ${payout.payment_reference}` : '',
+                    payout.note || ''
+                ].filter(Boolean).map(escapeDashboardHtml).join(' · ');
+                return `<div class="finance-row">
+                    <div class="finance-row-main"><strong>${dateLabel} · ${escapeDashboardHtml(payout.status || 'An atant')}</strong><small>${details || 'Pa gen detay anplis.'}</small></div>
+                    <span class="finance-row-amount">${format(payout.amount)}</span>
+                </div>`;
+            }).join('') : '<p class="finance-empty">Pa gen demann retrè pou kounye a.</p>';
+            status.textContent = '';
+            return true;
+        } catch (error) {
+            console.error('Pa t ka chaje enfòmasyon finans machann nan:', error);
+            status.textContent = error.message;
+            status.dataset.state = 'error';
+            document.getElementById('supplier-sales-list').innerHTML = '<p class="finance-empty">Lavant yo pa disponib kounye a.</p>';
+            document.getElementById('supplier-payout-history').innerHTML = '<p class="finance-empty">Istwa retrè a pa disponib kounye a.</p>';
+            return false;
+        }
     }
 
     async function savePayoutSettings() {
         const status = document.getElementById('supplier-finance-status');
+        const accountName = document.getElementById('payout-account-name').value.trim();
+        const accountNumber = document.getElementById('payout-account-number').value.trim();
+        const button = document.querySelector('.payout-save-button');
+        if (!accountName || !accountNumber) {
+            status.textContent = 'Ranpli non sou kont lan ak nimewo/kont destinasyon an.';
+            status.dataset.state = 'error';
+            return;
+        }
+        button.disabled = true;
+        status.textContent = 'M ap sove enfòmasyon peman yo...';
+        status.dataset.state = '';
         try {
             await sellerFinanceRequest('/.netlify/functions/marketplace-payments', {
                 action: 'save-payout-settings', method: document.getElementById('payout-method').value,
-                account_name: document.getElementById('payout-account-name').value,
-                account_number: document.getElementById('payout-account-number').value
+                account_name: accountName,
+                account_number: accountNumber
             });
             status.textContent = 'Destinasyon retrè a sove.';
-        } catch (error) { status.textContent = error.message; }
+            status.dataset.state = 'success';
+        } catch (error) {
+            console.error('Pa t ka sove destinasyon retrè a:', error);
+            status.textContent = error.message;
+            status.dataset.state = 'error';
+        } finally {
+            button.disabled = false;
+        }
     }
 
     async function requestSupplierPayout() {
@@ -1803,14 +2035,40 @@
         const status = document.getElementById('supplier-finance-status');
         if (!Number.isFinite(amount) || amount < supplierMinimumPayout) {
             status.textContent = `Montan retrè a dwe omwen ${supplierMinimumPayout.toLocaleString()} HTG.`;
+            status.dataset.state = 'error';
             return;
         }
+        if (amount > supplierAvailableBalance) {
+            status.textContent = `Balans ki disponib la se ${supplierAvailableBalance.toLocaleString()} HTG sèlman.`;
+            status.dataset.state = 'error';
+            return;
+        }
+        const accountName = document.getElementById('payout-account-name').value.trim();
+        const accountNumber = document.getElementById('payout-account-number').value.trim();
+        if (!accountName || !accountNumber) {
+            status.textContent = 'Sove enfòmasyon kote pou resevwa peman an anvan ou mande retrè.';
+            status.dataset.state = 'error';
+            return;
+        }
+        const button = document.querySelector('.payout-request .wallet-btn');
+        button.disabled = true;
+        status.textContent = 'M ap voye demann retrè a...';
+        status.dataset.state = '';
         try {
             await sellerFinanceRequest('/.netlify/functions/marketplace-payments', { action: 'request-payout', amount });
             document.getElementById('payout-request-amount').value = '';
-            status.textContent = 'Demann retrè a voye pou apwobasyon.';
-            await loadSellerFinance();
-        } catch (error) { status.textContent = error.message; }
+            const refreshed = await loadSellerFinance();
+            if (refreshed) {
+                status.textContent = 'Demann retrè a voye pou apwobasyon.';
+                status.dataset.state = 'success';
+            }
+        } catch (error) {
+            console.error('Pa t ka voye demann retrè a:', error);
+            status.textContent = error.message;
+            status.dataset.state = 'error';
+        } finally {
+            button.disabled = false;
+        }
     }
 
     function copyShopUrl() { navigator.clipboard.writeText(document.getElementById('shop-url-display').innerText).then(() => alert("Kopye!")); }

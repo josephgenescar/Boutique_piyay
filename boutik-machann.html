@@ -150,10 +150,9 @@ title: Boutik Vendeur - Boutique Piyay
       );
 
       try {
-        const { data: prof, error: profileError } = await supV.from('profiles')
-          .select('*')
-          .eq('id', sellerId.trim())
-          .single();
+        const { data: prof, error: profileError } = await window.loadPublicSellerProfiles(
+          supV, 'id,shop_name,is_active_seller,address,avatar_url,whatsapp_number,whatsapp', sellerId.trim()
+        );
         if (profileError) throw profileError;
         if (!prof || prof.is_active_seller !== true) {
           showState('Boutik sa a pa disponib pou kounye a.');

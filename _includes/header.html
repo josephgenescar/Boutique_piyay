@@ -16,12 +16,6 @@
         box-shadow: none;
         opacity: 0.98;
     }
-    .top-bar { background:#111; color:#fff; padding:6px 0; font-size:11px; font-weight:600; border-bottom: 1px solid rgba(255,255,255,0.1); }
-    .top-bar .container { display:flex; justify-content:space-between; align-items:center; padding: 0 15px; }
-    .top-bar-links { display:flex; gap:15px; }
-    .top-bar a { color:#ccc; text-decoration:none; display: flex; align-items: center; gap: 5px; }
-    .top-bar a:hover { color:#fff; }
-
     .header-main {
         padding:10px 0;
         background: linear-gradient(90deg, #ffffff, #fff1f1, #e0f2fe, #fff1f1, #ffffff);
@@ -31,7 +25,7 @@
     }
     @keyframes move-right { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
-    .header-main .container { display:flex; align-items:center; justify-content: space-between; padding: 0 15px; gap: 10px; }
+    .header-main .container { max-width: 1200px; display:flex; align-items:center; justify-content: space-between; padding: 0 15px; gap: 10px; }
 
     .logo { display:flex; align-items:center; gap:8px; text-decoration:none; flex-shrink:0; }
     .logo img { height:34px; width:auto; }
@@ -70,6 +64,8 @@
     .btn-auth { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; text-decoration: none; padding: 9px 16px; border-radius: 50px; transition: all 0.3s ease; text-transform: uppercase; }
     .btn-login { background: #0f172a; color: white; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
     .btn-signup { background: linear-gradient(135deg, #ff4747, #ff8c42); color: white; box-shadow: 0 4px 12px rgba(255, 71, 71, 0.3); }
+    .btn-logout { min-height: 36px; padding: 9px 12px; border: 0; color: #fff; background: #475569; cursor: pointer; font-family: inherit; font-size: 11px; text-transform: none; white-space: nowrap; }
+    .btn-logout:hover { background: #334155; }
 
     .site-nav { display: flex; background: linear-gradient(270deg, #ffffff, #f0f9ff, #e5e7eb, #f0f9ff, #ffffff); background-size: 200% 100%; animation: move-left 10s linear infinite; border-bottom: 1px solid #eee; position: relative; }
     .site-nav + .cat-preview-container {
@@ -212,6 +208,8 @@
     .nav-lnk:hover { color: #ff4747; transform: translateY(-2px); }
 
     .act-btn { display:flex; flex-direction:column; align-items:center; background:none; border:none; cursor:pointer; color:#333; position:relative; padding: 0; }
+    .act-btn[hidden] { display: none; }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     .cart-badge { position:absolute; top:-7px; right:-7px; background:#ff4747; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border: 2px solid white; }
 
     .cat-preview-container {
@@ -274,7 +272,6 @@
     .btn-preview-secondary:hover { transform: translateY(-1px); background: #e2e8f0; }
 
     @media (max-width: 768px) {
-      .top-bar { display: none; }
       .site-nav { display: none !important; }
       .header-main .container { flex-wrap: wrap; justify-content: space-between; }
       .header-actions { width: 100%; flex: 0 0 100%; justify-content: flex-end; }
@@ -284,16 +281,6 @@
 </style>
 
 <header class="main-header">
-    <div class="top-bar">
-        <div class="container">
-            <span data-i18n="nav.delivery">🚀 Livraison rapid nan tout peyi a 🇭🇹</span>
-            <div class="top-bar-links">
-                <a href="/kontak.html"><i class="fas fa-envelope"></i>  <span data-i18n="nav.contact">Kontak</span></a>
-                <a href="/regleman.html" style="color:#ff4747;"><i class="fas fa-file-alt"></i>  <span data-i18n="nav.rules">Regleman</span></a>
-            </div>
-        </div>
-    </div>
-
     <div class="header-main">
         <div class="container">
             <a href="/" class="logo">
@@ -327,12 +314,13 @@
                 </div>
                 <div id="userInfo" style="display: none; gap: 8px;">
                     <a id="btn-merchant-dash" href="/dashboard.html" class="btn-auth btn-login" style="background:#ff4747; display:none;">📊 Dashboard</a>
-                    <button onclick="handleHeaderLogout()" class="btn-auth btn-login" style="background:#475569; border:none; cursor:pointer;">🚪</button>
+                    <button type="button" onclick="handleHeaderLogout()" class="btn-auth btn-logout" data-i18n="nav.logout">Dekonekte</button>
                 </div>
-                <button class="act-btn" id="notif-bell-btn">
-                    <span id="bell-icon" style="font-size:20px;"></span>
+                <button class="act-btn" id="notif-bell-btn" type="button" aria-label="Aktive notifikasyon sou aparèy sa a" title="Aktive notifikasyon sou aparèy sa a" aria-pressed="false">
+                    <span id="bell-icon" style="font-size:20px;" aria-hidden="true">🔔</span>
                     <div class="cart-badge" id="notif-count" style="display:none;">0</div>
                 </button>
+                <span id="push-status" class="visually-hidden" role="status" aria-live="polite"></span>
                 <button class="act-btn" onclick="openCart()">
                     <span>🛒</span>
                     <div class="cart-badge" id="cart-count" style="display:none;">0</div>

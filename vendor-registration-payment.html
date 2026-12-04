@@ -12,16 +12,18 @@
     h1 { margin: 0 0 12px; color: #0f172a; font-size: 1.5rem; }
     p { color: #475569; line-height: 1.7; }
     .amount { padding: 16px; border-radius: 14px; background: #fff7ed; color: #9a3412; font-size: 1.4rem; font-weight: 800; text-align: center; }
+    #payment-note { padding: 12px 14px; border-left: 3px solid #ff4747; border-radius: 8px; background: #fff7ed; font-size: 0.9rem; }
     .status { min-height: 48px; margin: 18px 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     button, a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 16px; border: 0; border-radius: 10px; background: #ff4747; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .actions [hidden] { display: none !important; }
     button:disabled { opacity: .6; cursor: wait; }
     a.secondary { background: #e2e8f0; color: #0f172a; }
     .language { position: fixed; top: 16px; right: 16px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; }
   </style>
 </head>
 <body>
-  <select id="lang-selector" class="language" aria-label="Langue">
+  <select id="lang-selector" class="language" aria-label="Langue" onchange="window.changeLanguage(this.value)">
     <option value="fr">Français</option>
     <option value="ht">Kreyòl</option>
   </select>
@@ -48,6 +50,13 @@
     const verifyButton = document.getElementById('verify-button');
     let working = false;
 
+    function readyStatusMessage() {
+      return phrase(
+        'Li eksplikasyon frè a anlè a. Lè w pare, klike sou bouton an pou kontinye sou MonCash.',
+        'Lisez l’explication des frais ci-dessus. Quand vous êtes prêt, cliquez pour continuer sur MonCash.'
+      );
+    }
+
     function renderLabels() {
       document.documentElement.lang = window.currentLang === 'ht' ? 'ht-HT' : 'fr-HT';
       document.title = phrase('Peman enskripsyon machann | Boutique Piyay', 'Paiement d’inscription vendeur | Boutique Piyay');
@@ -57,12 +66,13 @@
         'Votre demande est enregistrée. Payez une seule fois les frais de 1 000 HTG par MonCash. L’admin vérifiera la transaction puis examinera votre dossier.'
       );
       document.getElementById('payment-note').textContent = phrase(
-        'Si aplikasyon an refize apre peman, Boutique Piyay ap fè ranbousman an epi pa gen komisyon referans k ap peye.',
-        'Si la demande est refusée après paiement, Boutique Piyay effectuera le remboursement et aucune commission de parrainage ne sera versée.'
+        'Sou frè 1,000 HTG la, si yon afilye refere w, li touche 375 HTG (37.5%) apre peman an verifye epi aplikasyon w apwouve; lòt 625 HTG yo ede peye piblisite ak fonksyònman platfòm nan. San referans afilye, pa gen komisyon epi frè a sèvi pou depans platfòm nan. Peman an pa garanti apwobasyon; si yo refize dosye a, y ap ranbouse frè a.',
+        'Sur les frais de 1 000 HTG, si un affilié vous a recommandé, il reçoit 375 HTG (37,5 %) après vérification du paiement et approbation de votre dossier; les 625 HTG restants contribuent à la publicité et au fonctionnement de la plateforme. Sans recommandation, aucune commission n’est versée et les frais contribuent aux dépenses de la plateforme. Le paiement ne garantit pas l’approbation; si le dossier est refusé, les frais seront remboursés.'
       );
-      retryButton.textContent = phrase('Eseye lanse peman an ankò', 'Réessayer de lancer le paiement');
+      retryButton.textContent = phrase('Kontinye sou MonCash', 'Continuer sur MonCash');
       verifyButton.textContent = phrase('Verifye peman mwen an', 'Vérifier mon paiement');
       document.getElementById('home-link').textContent = phrase('Retounen sou sit la', 'Retour au site');
+      if (statusEl.dataset.state === 'ready') statusEl.textContent = readyStatusMessage();
     }
 
     function setStatus(message, state) {
@@ -168,7 +178,10 @@
           'Après le paiement sur MonCash, revenez ici et vérifiez la transaction.'
         ), 'pending');
         verifyButton.hidden = false;
-      } else await startPayment();
+      }       else {
+        setStatus(readyStatusMessage(), 'ready');
+        retryButton.hidden = false;
+      }
     });
   </script>
 </body>

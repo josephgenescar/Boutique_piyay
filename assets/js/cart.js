@@ -134,9 +134,9 @@ async function resolveSellerPhoneFallbacks(sellers) {
 
   if (sellerIds.length === 0) return;
 
-  const { data: profiles, error } = await sup.from('profiles')
-    .select('id, whatsapp_number, whatsapp, shop_name, full_name')
-    .in('id', sellerIds);
+  const { data: profiles, error } = await window.loadPublicSellerProfiles(
+    sup, 'id,whatsapp_number,whatsapp,shop_name,is_active_seller', sellerIds
+  );
 
   if (error || !profiles) return;
 
@@ -816,9 +816,9 @@ window.submitOrder = async function() {
       try {
         const sellerGroups = groupCartBySeller(cart);
         const sellerIds = Object.keys(sellerGroups).filter(id => id && id !== 'boutique-piyay');
-        const { data: sellerProfiles = [] } = await sup.from('profiles')
-          .select('id, email, whatsapp, shop_name, full_name')
-          .in('id', sellerIds);
+        const { data: sellerProfiles = [] } = await window.loadPublicSellerProfiles(
+          sup, 'id,shop_name,is_active_seller,whatsapp', sellerIds
+        );
         const profilesById = sellerProfiles.reduce((map, profile) => {
           if (profile?.id) map[profile.id] = profile;
           return map;

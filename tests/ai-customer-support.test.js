@@ -40,6 +40,22 @@ test('AI prompt file contains the current payment policy and safe-response rules
   const prompt = loadSystemPrompt();
   assert.match(prompt, /Pa janm di kliyan an peye vandè a dirèkteman/i);
   assert.match(prompt, /Pa voye HTML/i);
+  assert.match(prompt, /mande l si li vle achte, vin machann, oswa vin afilye/i);
+  assert.match(prompt, /1,000 HTG yon sèl fwa pa MonCash/i);
+  assert.match(prompt, /enskripsyon an gratis/i);
+});
+
+test('AI gives verified next steps for seller, affiliate, and new-member onboarding', () => {
+  const sellerReply = getSupportReply('Mwen vle vin machann, kijan pou m kòmanse?', 'ht');
+  const affiliateReply = getSupportReply('Mwen vle vin afilye, kijan pou m kòmanse?', 'ht');
+  const newMemberReply = getSupportReply('Mwen nouvo, ki sa mwen ka fè sou sit la?', 'ht');
+
+  assert.match(sellerReply, /signup\.html\?role=seller/);
+  assert.match(sellerReply, /1,000 HTG/);
+  assert.match(sellerReply, /Apwobasyon pa otomatik/);
+  assert.match(affiliateReply, /affiliate\.html/);
+  assert.match(affiliateReply, /enskripsyon an gratis/);
+  assert.match(newMemberReply, /achte, vann oswa vin afilye/);
 });
 
 test('message normalization removes control characters and trims input', () => {

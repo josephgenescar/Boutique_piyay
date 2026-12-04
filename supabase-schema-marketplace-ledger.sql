@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS public.payment_settings (
   payment_expiry_hours integer NOT NULL DEFAULT 24 CHECK (payment_expiry_hours BETWEEN 1 AND 168),
   refund_hold_days integer NOT NULL DEFAULT 5 CHECK (refund_hold_days BETWEEN 0 AND 90),
   minimum_payout numeric(12,2) NOT NULL DEFAULT 100 CHECK (minimum_payout >= 0),
-  default_commission_rate numeric(7,4) NOT NULL DEFAULT 0.0750 CHECK (default_commission_rate BETWEEN 0 AND 1),
-  default_affiliate_rate numeric(7,4) NOT NULL DEFAULT 0.1000 CHECK (default_affiliate_rate BETWEEN 0 AND 1),
+  default_commission_rate numeric(7,4) NOT NULL DEFAULT 0.2000 CHECK (default_commission_rate BETWEEN 0 AND 1),
+  default_affiliate_rate numeric(7,4) NOT NULL DEFAULT 0.5000 CHECK (default_affiliate_rate BETWEEN 0 AND 1),
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid REFERENCES public.profiles(id)
 );
@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   affiliate_id uuid REFERENCES public.affiliates(id),
   affiliate_rate numeric(7,4) NOT NULL DEFAULT 0,
   affiliate_amount numeric(12,2) NOT NULL DEFAULT 0,
+  commission_allocation_model text NOT NULL DEFAULT 'split',
   supplier_net numeric(12,2) NOT NULL,
   item_status text NOT NULL DEFAULT 'pending',
   created_at timestamptz NOT NULL DEFAULT now()
@@ -117,7 +118,14 @@ END;
 $$;
 ALTER TABLE public.order_items
   ADD CONSTRAINT order_items_fee_allocation_check
-    CHECK (line_total = commission_amount + affiliate_amount + supplier_net),
+    CHECK (
+      (commission_allocation_model = 'split'
+        AND line_total = commission_amount + supplier_net
+        AND affiliate_amount <= commission_amount)
+      OR
+      (commission_allocation_model = 'legacy_additive'
+        AND line_total = commission_amount + affiliate_amount + supplier_net)
+    ),
   ADD CONSTRAINT order_items_commission_amount_nonnegative CHECK (commission_amount >= 0),
   ADD CONSTRAINT order_items_affiliate_amount_nonnegative CHECK (affiliate_amount >= 0),
   ADD CONSTRAINT order_items_supplier_net_nonnegative CHECK (supplier_net >= 0);
@@ -130,15 +138,16 @@ DECLARE v_affiliate_rate numeric(7,4);
 BEGIN
   SELECT default_affiliate_rate INTO v_affiliate_rate
   FROM public.payment_settings WHERE id = true;
-  v_affiliate_rate := COALESCE(v_affiliate_rate, 0.10);
+  v_affiliate_rate := COALESCE(v_affiliate_rate, 0.50);
+  NEW.commission_allocation_model := 'split';
   NEW.affiliate_rate := CASE WHEN NEW.affiliate_id IS NULL THEN 0 ELSE v_affiliate_rate END;
   NEW.affiliate_amount := CASE
     WHEN NEW.affiliate_id IS NULL THEN 0
-    ELSE round(NEW.line_total * v_affiliate_rate, 2)
+    ELSE round(NEW.commission_amount * v_affiliate_rate, 2)
   END;
-  NEW.supplier_net := NEW.line_total - NEW.commission_amount - NEW.affiliate_amount;
+  NEW.supplier_net := NEW.line_total - NEW.commission_amount;
   IF NEW.supplier_net < 0 THEN
-    RAISE EXCEPTION 'Platform and affiliate fees exceed the product amount';
+    RAISE EXCEPTION 'Platform commission exceeds the product amount';
   END IF;
   RETURN NEW;
 END;
@@ -192,7 +201,10 @@ CREATE OR REPLACE FUNCTION public.normalize_marketplace_commission_entry()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF NEW.entry_type = 'commission' AND NEW.order_item_id IS NOT NULL THEN
-    SELECT commission_amount INTO NEW.amount
+    SELECT CASE
+      WHEN commission_allocation_model = 'split' THEN commission_amount - affiliate_amount
+      ELSE commission_amount
+    END INTO NEW.amount
     FROM public.order_items WHERE id = NEW.order_item_id;
   END IF;
   RETURN NEW;
@@ -462,8 +474,8 @@ BEGIN
   SELECT payment_expiry_hours, default_commission_rate, default_affiliate_rate
   INTO v_expiry, v_default_rate, v_default_affiliate_rate FROM payment_settings WHERE id = true;
   v_expiry := COALESCE(v_expiry, 24);
-  v_default_rate := COALESCE(v_default_rate, 0.15);
-  v_default_affiliate_rate := COALESCE(v_default_affiliate_rate, 0.10);
+  v_default_rate := COALESCE(v_default_rate, 0.20);
+  v_default_affiliate_rate := COALESCE(v_default_affiliate_rate, 0.50);
 
   IF p_referral_code IS NOT NULL THEN
     SELECT id INTO v_affiliate FROM affiliates WHERE referral_code = p_referral_code LIMIT 1;

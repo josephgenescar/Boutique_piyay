@@ -394,7 +394,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
         <div class="ad-grid">
           <article class="ad-card">
             <h3>${phrase('Lyen envitasyon machann', 'Lien d’invitation vendeur')}</h3>
-            <p class="ad-sub">${phrase('Pataje lyen sa a ak yon nouvo machann. Si li peye 1,000 HTG epi admin apwouve l, ou touche 250 HTG.', 'Partagez ce lien avec un nouveau vendeur. S’il paie 1 000 HTG et que l’admin approuve son dossier, vous recevez 250 HTG.')}</p>
+            <p class="ad-sub">${phrase('Pataje lyen sa a ak yon nouvo machann. Frè enskripsyon 1,000 HTG la peye yon sèl fwa pou ouvri boutik li; sou montan an, 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Ou touche komisyon an apre peman verifye ak aplikasyon apwouve.', 'Partagez ce lien avec un nouveau vendeur. Les frais d’inscription de 1 000 HTG sont payés une seule fois pour ouvrir sa boutique; sur ce montant, 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. La commission est versée après vérification du paiement et approbation du dossier.')}</p>
             <div class="ad-link-box">
               <p id="affiliateReferralLink"></p>
               <button class="ad-btn" type="button" id="copyReferralButton">${ICONS.copy}${phrase('Kopye', 'Copier')}</button>
@@ -408,7 +408,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
             <h3>${phrase('Kijan komisyon yo mache', 'Comment fonctionnent les commissions')}</h3>
             <ul class="ad-tips">
               <li>${ICONS.check}<span>${phrase('Lyen pwodwi: touche 10% sou montan pwodwi a pou chak lòd peye epi livre.', 'Lien produit : recevez 10 % du prix du produit pour chaque commande payée et livrée.')}</span></li>
-              <li>${ICONS.check}<span>${phrase('Lyen machann: touche 250 HTG apre frè 1,000 HTG la verifye epi aplikasyon an apwouve.', 'Lien vendeur : recevez 250 HTG après vérification des 1 000 HTG et approbation du dossier.')}</span></li>
+              <li>${ICONS.check}<span>${phrase('Lyen machann: esplike frè yon sèl fwa 1,000 HTG la pèmèt li ouvri boutik li; 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Komisyon an vini apre verifikasyon ak apwobasyon.', 'Lien vendeur : expliquez que les frais uniques de 1 000 HTG lui permettent d’ouvrir sa boutique; 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. La commission est versée après vérification et approbation.')}</span></li>
               <li>${ICONS.check}<span>${phrase('Komisyon pwodwi yo rete an atant jiskaske livrezon ak peryòd ranbousman an pase.', 'Les commissions produit restent en attente jusqu’à la livraison et la fin du délai de remboursement.')}</span></li>
             </ul>
           </article>
@@ -418,7 +418,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
       <section class="ad-panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>
         <h2>${phrase('Chwazi pwodwi pou pataje', 'Choisir des produits à partager')}</h2>
         <p class="ad-intro">${phrase('Kopye lyen yon pwodwi. Lè kliyan an achte atravè lyen sa a, kòd afilye a swiv nan kòmand lan.', 'Copiez le lien d’un produit. Si le client achète via ce lien, votre code affilié est transmis à la commande.')}</p>
-        <p class="ad-help">${phrase('Komisyon afilye a se 10% sou pri pwodwi a. Komisyon platfòm 7.5% la separe; vandè a resevwa rès la.', 'La commission affilié est de 10 % du prix du produit. Les 7,5 % de la plateforme sont distincts; le vendeur reçoit le solde.')}</p>
+        <p class="ad-help">${phrase('Sou lavant ak lyen afilye, 20% total la divize an 10% pou afilye a ak 10% pou platfòm nan; vandè a resevwa 80%.', 'Sur une vente issue d’un lien affilié, les 20 % de commission totale sont répartis entre 10 % pour l’affilié et 10 % pour la plateforme; le vendeur reçoit 80 %.')}</p>
         <label class="ad-field" for="productLinkSearch">${phrase('Chèche pwodwi', 'Rechercher un produit')}
           <input type="search" id="productLinkSearch" placeholder="${phrase('Ekri non pwodwi a', 'Saisissez le nom du produit')}">
         </label>
@@ -482,8 +482,8 @@ description: Votre espace affilié privé — liens, commissions et paiements
     document.getElementById('affiliateReferralLink').textContent = referralLink;
     document.getElementById('shareWhatsapp').href =
       `https://wa.me/?text=${encodeURIComponent(phrase(
-        `Envite yon machann sou Boutique Piyay. Si li peye 1,000 HTG epi admin apwouve l, ou touche 250 HTG: ${referralLink}`,
-        `Invitez un vendeur sur Boutique Piyay. S’il paie 1 000 HTG et que l’admin approuve son dossier, vous recevez 250 HTG : ${referralLink}`
+        `Envite yon machann sou Boutique Piyay. Frè enskripsyon an se 1,000 HTG yon sèl fwa pou ouvri boutik li; 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Ou touche apre verifikasyon peman ak apwobasyon aplikasyon an: ${referralLink}`,
+        `Invitez un vendeur sur Boutique Piyay. Les frais d’inscription sont de 1 000 HTG une seule fois pour ouvrir sa boutique; 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. Vous recevez la commission après vérification du paiement et approbation du dossier : ${referralLink}`
       ))}`;
     document.getElementById('withdrawalMethod').value = finance.payout_settings?.method || 'moncash';
     document.getElementById('withdrawalAccountName').value =

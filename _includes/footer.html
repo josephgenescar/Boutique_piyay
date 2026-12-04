@@ -32,7 +32,7 @@
 
 .footer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: 50px;
 }
 
@@ -59,19 +59,45 @@
 
 .footer-links-list a:hover { color: #fff; transform: translateX(8px); }
 
+.newsletter-form { display: grid; gap: 12px; }
+.newsletter-form label { color: #e2e8f0; font-size: 13px; font-weight: 700; }
+.newsletter-email {
+    width: 100%; min-height: 44px; padding: 10px 12px;
+    border: 1px solid #475569; border-radius: 10px;
+    color: #0f172a; background: #fff; font: inherit;
+}
+.newsletter-consent { display: flex; align-items: flex-start; gap: 9px; color: #cbd5e1 !important; font-size: 12px !important; font-weight: 500 !important; line-height: 1.5; }
+.newsletter-consent input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #ff4747; }
+.newsletter-submit {
+    min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px;
+    color: #fff; background: #ff4747; font: inherit; font-weight: 800; cursor: pointer;
+}
+.newsletter-submit:hover { background: #e23e43; }
+.newsletter-submit:disabled { opacity: .65; cursor: wait; }
+.newsletter-status { min-height: 1.3em; margin: 0; color: #bbf7d0; font-size: 12px; line-height: 1.5; }
+.newsletter-status[data-state="error"] { color: #fecaca; }
+.newsletter-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.newsletter-privacy { color: #cbd5e1; font-size: 12px; }
+.newsletter-privacy a { color: #fff; }
+
 /* AI ASSISTANT STYLES */
 #ai-chat-launcher {
     position: fixed;
     bottom: 100px;
     right: 20px;
-    width: 55px; height: 55px;
-    background: #ff4747; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 55px; padding: 0 16px 0 10px;
+    border: 2px solid white; border-radius: 999px;
+    color: #fff; background: #ff4747;
+    font: inherit; font-weight: 800; white-space: nowrap;
     cursor: pointer; box-shadow: 0 4px 15px rgba(255, 71, 71, 0.4);
-    z-index: 9998; transition: 0.3s;
-    border: 2px solid white;
+    z-index: 9998; transition: transform 0.3s, box-shadow 0.3s;
 }
-#ai-chat-launcher:hover { transform: scale(1.1); }
+#ai-chat-launcher:hover { transform: translateY(-2px); box-shadow: 0 7px 20px rgba(255, 71, 71, 0.48); }
+#ai-chat-launcher:focus-visible { outline: 3px solid #172a2a; outline-offset: 3px; }
+#ai-chat-launcher.newsletter-overlap { visibility: hidden; }
+.ai-launcher-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: rgba(255,255,255,0.2); font-size: 21px; }
+.ai-launcher-label { font-size: 13px; }
 
 #ai-chat-box {
     display: none;
@@ -87,6 +113,9 @@
 }
 
 #ai-typing { display: flex; gap: 4px; padding: 10px; }
+.ai-quick-replies { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 15px; }
+.ai-quick-reply { padding: 8px 11px; border: 1px solid #ffd1cc; border-radius: 999px; color: #a52e28; background: #fff8f7; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ai-quick-reply:hover, .ai-quick-reply:focus-visible { border-color: #ff4747; background: #fff0ee; }
 .typing-dot { width: 6px; height: 6px; background: #cbd5e1; border-radius: 50%; animation: typing 1s infinite; }
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
@@ -95,6 +124,7 @@
 @media (max-width: 480px) {
     #ai-chat-box { width: 90%; right: 5%; left: 5%; height: 70vh; bottom: 100px; }
     #ai-chat-launcher { bottom: 20px; right: 90px; }
+    .ai-launcher-label { font-size: 12px; }
 }
 </style>
 
@@ -127,10 +157,30 @@
             <div class="footer-col">
                 <h2 data-i18n="footer.legal">Legal</h2>
                 <ul class="footer-links-list">
+                    <li><a href="/regleman.html"><i class="fas fa-file-alt"></i> <span data-i18n="nav.rules">Regleman</span></a></li>
                     <li><a href="/conditions.html"><i class="fas fa-file-contract"></i> <span data-i18n="footer.conditions">Kondisyon</span></a></li>
                     <li><a href="/politique.html"><i class="fas fa-shield-alt"></i> <span data-i18n="footer.privacy_policy">Privasite</span></a></li>
                     <li><a href="/retours.html"><i class="fas fa-undo"></i> <span data-i18n="footer.return_policy">Règleman Retou</span></a></li>
                 </ul>
+            </div>
+            <div class="footer-col">
+                <h2 data-i18n="footer.newsletter_title">Rete konekte ak Boutique Piyay</h2>
+                <p data-i18n="footer.newsletter_description">Resevwa nouvèl sou nouvo pwodwi ak òf nan imel ou.</p>
+                <form id="newsletter-subscribe-form" class="newsletter-form" method="post" action="/.netlify/functions/newsletter-subscribe">
+                    <label for="newsletter-email" data-i18n="footer.newsletter_email_label">Adrès imel ou</label>
+                    <input id="newsletter-email" class="newsletter-email" type="email" name="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="egzanp@email.com" data-i18n-placeholder="footer.newsletter_email_placeholder" required>
+                    <label class="newsletter-consent" for="newsletter-consent">
+                        <input id="newsletter-consent" type="checkbox" name="consent" required>
+                        <span data-i18n="footer.newsletter_consent">Mwen dakò resevwa imel sou nouvo pwodwi ak òf Boutique Piyay. Mwen ka dezabòne nenpòt lè.</span>
+                    </label>
+                    <div class="newsletter-honeypot" aria-hidden="true">
+                        <label for="newsletter-website">Leave this field empty</label>
+                        <input id="newsletter-website" type="text" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+                    <button id="newsletter-submit" class="newsletter-submit" type="submit" data-i18n="footer.newsletter_submit">Abòne ak imel</button>
+                    <p id="newsletter-status" class="newsletter-status" role="status" aria-live="polite"></p>
+                    <p class="newsletter-privacy"><a href="/politique.html" data-i18n="footer.newsletter_privacy">Li politik konfidansyalite nou an.</a></p>
+                </form>
             </div>
         </div>
         <div style="text-align:center; margin-top:50px; border-top:1px solid rgba(255,255,255,0.1); padding-top:20px;">
@@ -140,23 +190,26 @@
     </div>
 </footer>
 
-<!-- AI CHAT UI -->
-<div id="ai-chat-launcher" onclick="toggleAIChat()" role="button" aria-label="Open AI Assistant">
-    <span style="font-size:25px;">🤖</span>
-</div>
+<script src="/assets/js/newsletter-subscribe.js"></script>
 
-<div id="ai-chat-box">
+<!-- AI CHAT UI -->
+<button id="ai-chat-launcher" type="button" onclick="toggleAIChat()" aria-label="Louvri Piyay AI pou èd sou kont, vann oswa afilyasyon" aria-controls="ai-chat-box" aria-expanded="false" data-i18n-attr="aria-label:footer.ai_launcher_aria">
+    <span class="ai-launcher-icon" aria-hidden="true">🤖</span>
+    <span class="ai-launcher-label" data-i18n="footer.ai_launcher">Bezwen èd? Piyay AI</span>
+</button>
+
+<div id="ai-chat-box" role="dialog" aria-label="Asistan Piyay AI" aria-modal="false" data-i18n-attr="aria-label:footer.ai_title">
     <div style="background:#ff4747; color:white; padding:15px; display:flex; justify-content:space-between; align-items:center;">
         <div style="display:flex; align-items:center; gap:10px;">
             <div style="width:10px; height:10px; background:#4ade80; border-radius:50%; box-shadow:0 0 5px #4ade80;"></div>
-            <span style="font-weight:800; font-size:14px;">Piyay AI Assistant</span>
+            <span style="font-weight:800; font-size:14px;" data-i18n="footer.ai_title">Asistan Piyay AI</span>
         </div>
-        <button onclick="toggleAIChat()" aria-label="Close" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">✕</button>
+        <button type="button" onclick="toggleAIChat()" aria-label="Close" data-i18n-attr="aria-label:footer.ai_close" style="background:none; border:none; color:white; font-size:18px; cursor:pointer;">✕</button>
     </div>
     <div id="ai-chat-body" style="flex:1; padding:15px; overflow-y:auto; background:#fff; scroll-behavior: smooth;"></div>
     <div style="padding:15px; border-top:1px solid #eee; display:flex; gap:10px; background: #f9fafb;">
-        <input type="text" id="ai-input" placeholder="Poze m yon keksyon..." style="flex:1; border:1.5px solid #e2e8f0; padding:10px 15px; border-radius:12px; outline:none; font-size:14px; transition:0.2s;" onfocus="this.style.borderColor='#ff4747'">
-        <button onclick="sendAIMessage()" style="background:#ff4747; border:none; color:white; width:40px; height:40px; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+        <input type="text" id="ai-input" placeholder="Ekri kesyon w..." data-i18n-placeholder="footer.ai_placeholder" style="flex:1; border:1.5px solid #e2e8f0; padding:10px 15px; border-radius:12px; outline:none; font-size:14px; transition:0.2s;" onfocus="this.style.borderColor='#ff4747'">
+        <button id="ai-send-button" type="button" onclick="sendAIMessage()" aria-label="Voye mesaj la" data-i18n-attr="aria-label:footer.ai_send" style="background:#ff4747; border:none; color:white; width:40px; height:40px; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center;">
             <i class="fas fa-paper-plane"></i>
         </button>
     </div>

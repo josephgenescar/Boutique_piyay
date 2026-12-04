@@ -8,78 +8,117 @@ function urlBase64ToUint8Array(base64String) {
   return new Uint8Array([...rawData].map((char) => char.charCodeAt(0)));
 }
 
-function getPlatform() {
-  const ua = navigator.userAgent;
-  if (/android/i.test(ua)) return "android";
-  if (/iPad|iPhone|iPod/.test(ua)) return "ios";
-  return "web";
+function getPushClient() {
+  return window.supabaseMain || window.supabaseAuth || null;
 }
 
-async function savePushSubscription(subscription) {
-  try {
-    const userResult = window.supabase?.auth ? await window.supabase.auth.getUser() : { data: { user: null } };
-    const userId = userResult?.data?.user?.id || null;
-    const body = {
-      subscription: subscription.toJSON(),
-      user_id: userId,
-    };
+function setPushStatus(message) {
+  const status = document.getElementById("push-status");
+  if (status) status.textContent = message;
+}
 
-    const response = await fetch(PUSH_REGISTRATION_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`Push registration failed: ${response.status} ${response.statusText} - ${text}`);
-    }
-    console.log("Push subscription saved.");
-  } catch (err) {
-    console.warn("Push subscription save failed:", err);
+async function savePushSubscription(subscription, method = "POST") {
+  const client = getPushClient();
+  const { data, error } = client?.auth ? await client.auth.getSession() : { data: null, error: null };
+  if (error) throw error;
+
+  const token = data?.session?.access_token;
+  const response = await fetch(PUSH_REGISTRATION_URL, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ subscription: subscription.toJSON() }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error || `Anrejistreman notifikasyon echwe (${response.status}).`);
   }
 }
 
-async function initPushNotifications() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+async function getPushRegistration() {
+  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
+  return registration;
+}
+
+async function refreshPushButton() {
+  const button = document.getElementById("notif-bell-btn");
+  const icon = document.getElementById("bell-icon");
+  if (!button || !icon) return;
+  icon.textContent = "🔔";
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    button.hidden = true;
     return;
   }
 
+  button.hidden = false;
   try {
-    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-    await navigator.serviceWorker.ready;
-
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        console.log("Push notification permission declined or not granted.");
-        return;
-      }
-
-      const response = await fetch(VAPID_KEY_URL);
-      if (!response.ok) {
-        console.warn("Could not load VAPID public key.");
-        return;
-      }
-
-      const data = await response.json();
-      if (!data.publicKey) {
-        console.warn("No VAPID public key returned.");
-        return;
-      }
-
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(data.publicKey),
-      });
+    const registration = await getPushRegistration();
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) await savePushSubscription(subscription);
+    const active = Boolean(subscription);
+    button.setAttribute("aria-pressed", String(active));
+    button.title = active ? "Notifikasyon aktive — klike pou dezaktive" : "Aktive notifikasyon sou aparèy sa a";
+    button.setAttribute("aria-label", button.title);
+    if (Notification.permission === "denied") {
+      button.title = "Notifikasyon bloke nan paramèt navigatè a";
+      button.setAttribute("aria-label", button.title);
     }
-
-    if (subscription) {
-      await savePushSubscription(subscription);
-    }
-  } catch (err) {
-    console.warn("Push initialization failed:", err);
+  } catch (error) {
+    console.warn("Push setup failed:", error);
+    button.title = "Pa t ka prepare notifikasyon yo";
+    button.setAttribute("aria-label", button.title);
   }
 }
 
-window.addEventListener("load", initPushNotifications);
+async function togglePushNotifications() {
+  const button = document.getElementById("notif-bell-btn");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  setPushStatus("");
+  try {
+    const permissionRequest = Notification.permission === "default"
+      ? Notification.requestPermission()
+      : Promise.resolve(Notification.permission);
+    const registration = await getPushRegistration();
+    const existing = await registration.pushManager.getSubscription();
+    if (existing) {
+      if (!window.confirm("Èske ou vle sispann resevwa notifikasyon sou aparèy sa a?")) return;
+      await savePushSubscription(existing, "DELETE");
+      await existing.unsubscribe();
+      setPushStatus("Notifikasyon dezaktive sou aparèy sa a.");
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      throw new Error("Notifikasyon bloke. Chanje pèmisyon sit la nan paramèt navigatè a.");
+    }
+    const permission = await permissionRequest;
+    if (permission !== "granted") throw new Error("Ou pa bay pèmisyon pou notifikasyon yo.");
+
+    const keyResponse = await fetch(VAPID_KEY_URL);
+    if (!keyResponse.ok) throw new Error("Kle notifikasyon yo poko konfigire sou sèvè a.");
+    const { publicKey } = await keyResponse.json();
+    if (!publicKey) throw new Error("Sèvè a pa bay kle piblik notifikasyon an.");
+
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(publicKey),
+    });
+    await savePushSubscription(subscription);
+    setPushStatus("Notifikasyon aktive sou aparèy sa a.");
+  } catch (error) {
+    console.error("Push subscription update failed:", error);
+    setPushStatus(error.message || "Pa t ka aktive notifikasyon yo.");
+    window.alert(error.message || "Pa t ka aktive notifikasyon yo.");
+  } finally {
+    button.disabled = false;
+    await refreshPushButton();
+  }
+}
+
+window.addEventListener("load", refreshPushButton);
+document.getElementById("notif-bell-btn")?.addEventListener("click", togglePushNotifications);

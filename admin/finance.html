@@ -36,6 +36,21 @@
     .table-wrap { overflow:auto; }
     .notice { padding:10px 12px; background:#fff6dc; border-left:3px solid var(--gold); margin:10px 0; }
     .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .tracking-list { max-height:72vh; overflow:auto; padding-right:4px; }
+    .tracking-item { border:1px solid var(--line); border-left:4px solid #397c69; background:white; padding:14px; margin:10px 0; }
+    .tracking-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:12px; }
+    .tracking-field { min-width:0; }
+    .tracking-field span { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700; }
+    .tracking-field strong { display:block; overflow-wrap:anywhere; }
+    .tracking-timeline { margin-top:12px; border-top:1px solid var(--line); padding-top:10px; }
+    .tracking-timeline li { margin:5px 0; }
+    .tracking-proof { width:92px; max-height:92px; object-fit:cover; border:1px solid var(--line); }
+    .fund-allocation { margin-top:12px; padding:12px; border:1px solid var(--line); background:#fff; }
+    .fund-allocation summary { cursor:pointer; font-weight:800; }
+    .fund-allocation .subtle { margin:10px 0 0; }
+    .fund-allocation table { min-width:680px; }
+    .fund-allocation-status[data-state="missing"] { color:var(--red); font-weight:800; }
+    .tracking-pagination { display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:12px; }
     #authMessage { padding:40px 0; }
     @media(max-width:600px) { header { align-items:flex-start; flex-direction:column; } main { padding:0 14px; } section { padding:16px 0; } }
   </style>
@@ -50,8 +65,23 @@
     <div id="financeApp" hidden>
       <section>
         <h2>Peman pou verifye</h2>
-        <p class="subtle">Verifye tranzaksyon an nan kont ofisyèl Boutique Piyay la anvan ou konfime. Foto a se yon referans sèlman.</p>
+        <p class="subtle">Verifye tranzaksyon an nan kont ofisyèl Boutique Piyay la anvan ou konfime. Lè ou konfime li, sistèm nan anrejistre otomatikman pati platfòm nan, revni machann nan ak komisyon afilye a nan ledger la. Sa se separasyon kontablite; li pa voye transfè lajan otomatikman. Foto a se yon referans sèlman.</p>
         <div id="paymentQueue"></div>
+      </section>
+      <section>
+        <h2>Swivi kòmand ak livrezon</h2>
+        <p class="subtle">Verifye peman an apa. Lè machann nan voye foto oswa resi livrezon, revize prèv la anvan ou make kòmand lan livre. Lajan machann ak afilye rete an atant pandan delè ranbousman an; demann retrè ak peman aktyèl rete nan seksyon retrè a.</p>
+        <div class="controls">
+          <label for="trackingStatus">Estati kòmand<select id="trackingStatus">
+            <option value="">Tout estati</option><option value="pending">Nouvo</option><option value="pending_verification">Peman ap verifye</option>
+            <option value="paid">Peye</option><option value="shipped">Anbake</option><option value="delivered">Livre</option>
+            <option value="cancelled">Anile</option><option value="expired">Ekspire</option><option value="failed">Echwe</option><option value="refunded">Ranbouse</option>
+          </select></label>
+          <button type="button" id="reloadOrderTracking">Rafrechi swivi</button>
+        </div>
+        <p id="orderTrackingStatus" class="subtle" role="status" aria-live="polite"></p>
+        <div id="orderTrackingList" class="tracking-list"></div>
+        <div id="orderTrackingPagination" class="tracking-pagination"></div>
       </section>
       <section>
         <h2>Demann retrè</h2>
@@ -80,17 +110,18 @@
           <div><label for="payment_expiry_hours">Ekspirasyon peman (è)</label><input id="payment_expiry_hours" type="number" min="1" max="168"></div>
           <div><label for="refund_hold_days">Delè ranbousman (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"></div>
           <div><label for="minimum_payout">Minimòm retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"></div>
-          <div><label for="default_commission_rate">Komisyon platfòm sou pri pwodwi (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"></div>
-          <div><label for="default_affiliate_rate">Komisyon afilye sou pri pwodwi (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.01"></div>
+          <div><label for="default_commission_rate">Komisyon platfòm total sou pri pwodwi (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"></div>
+          <div><label for="default_affiliate_rate">Pati afilye nan komisyon platfòm (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.01"></div>
           <div style="align-self:end"><button type="submit">Anrejistre paramèt</button></div>
         </form>
+        <p>To nòmal la se 20% sou lavant lan. Lè gen afilye, 50% nan komisyon sa a (10% lavant lan) ale pou afilye a; lòt 10% la rete pou platfòm nan, epi machann nan resevwa 80%.</p>
       </section>
       <section>
         <h2>Règ komisyon espesyal</h2>
         <form id="commissionForm" class="controls">
           <label>Dimansyon<select id="commissionScope"><option value="category">Kategori</option><option value="product">Pwodwi ID</option><option value="supplier">Founisè ID</option></select></label>
           <label>ID oswa non kategori<input id="commissionScopeId" required></label>
-          <label>Komisyon platfòm sou pri pwodwi (%)<input id="commissionRate" type="number" min="0" max="100" step="0.01" required></label>
+          <label>Komisyon platfòm total sou pri pwodwi (%)<input id="commissionRate" type="number" min="0" max="100" step="0.01" required></label>
           <button type="submit">Sove règ</button>
         </form>
       </section>
@@ -115,6 +146,9 @@
   const sup = window.supabase.createClient(SUP_URL, [keyParts[0], ...keyParts.slice(-2)].join('.'));
   let accessToken = '';
   let payoutById = new Map();
+  let orderTrackingPage = 1;
+  let orderTrackingTotal = 0;
+  const orderTrackingPageSize = 25;
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
   const money = (value) => `${Number(value || 0).toLocaleString()} HTG`;
 
@@ -142,7 +176,10 @@
     document.getElementById('loadReport').addEventListener('click', loadReport);
     document.getElementById('downloadCsv').addEventListener('click', downloadCsv);
     document.getElementById('refundOrderButton').addEventListener('click', refundOrder);
+    document.getElementById('trackingStatus').addEventListener('change', () => loadOrderTracking(1));
+    document.getElementById('reloadOrderTracking').addEventListener('click', () => loadOrderTracking(orderTrackingPage));
     await loadAdmin();
+    await loadOrderTracking(1);
     await loadReport();
   }
 
@@ -209,8 +246,132 @@
     let reason = '';
     if (decision === 'reject') { reason = prompt('Bay rezon rejè a:') || ''; if (!reason.trim()) return; }
     if (decision === 'confirm' && !confirm('Èske ou verifye peman sa a dirèkteman nan kont ofisyèl Boutique Piyay la?')) return;
-    try { await post({ action:'review-payment', order_group_id:orderGroupId, decision, reason }); await loadAdmin(); setStatus('Revizyon peman an anrejistre.'); }
+    try { await post({ action:'review-payment', order_group_id:orderGroupId, decision, reason }); await Promise.all([loadAdmin(), loadOrderTracking(orderTrackingPage)]); setStatus('Revizyon peman an anrejistre.'); }
     catch (error) { setStatus(error.message); }
+  }
+  async function loadOrderTracking(page = orderTrackingPage) {
+    const list = document.getElementById('orderTrackingList');
+    const status = document.getElementById('orderTrackingStatus');
+    const pagination = document.getElementById('orderTrackingPagination');
+    orderTrackingPage = page;
+    status.textContent = 'Chajman swivi kòmand yo...';
+    pagination.innerHTML = '';
+    try {
+      const params = new URLSearchParams({ view:'order-tracking', page:String(page) });
+      const orderStatus = document.getElementById('trackingStatus').value;
+      if (orderStatus) params.set('status', orderStatus);
+      const data = await api(`/.netlify/functions/marketplace-payments?${params}`);
+      orderTrackingTotal = Number(data.total || 0);
+      const orderStatusLabels = {
+        pending:'Nouvo', pending_verification:'Peman ap verifye', paid:'Peye',
+        shipped:'Anbake', delivered:'Livre', cancelled:'Anile', expired:'Ekspire',
+        failed:'Echwe', refunded:'Ranbouse'
+      };
+      const paymentLabels = {
+        pending_payment:'Peman poko konfime', pending_verification:'Ap tann verifikasyon',
+        paid:'Peye / konfime', failed:'Echwe', expired:'Ekspire', refunded:'Ranbouse'
+      };
+      const proofLabels = {
+        none:'Poko voye', pending:'Ap tann revizyon admin', approved:'Admin apwouve',
+        rejected:'Admin rejte', customer_confirmed:'Kliyan konfime'
+      };
+      const fundLabels = {
+        not_created:'Poko kreye', pending:'An atant / peryòd ranbousman',
+        available:'Disponib pou demann retrè', paid:'Peye', reversed:'Ranvèse'
+      };
+      const dateLabel = (value) => {
+        if (!value) return '—';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('ht-HT');
+      };
+      list.innerHTML = data.orders.length ? data.orders.map((order) => {
+        const payment = order.payment;
+        const proof = order.delivery_proof;
+        const funds = order.merchant_funds || {};
+        const allocation = order.fund_allocation || {};
+        const allocationStatus = allocation.ledger_status === 'posted'
+          ? 'Separasyon an anrejistre nan ledger la.'
+          : allocation.ledger_status === 'missing'
+            ? 'Peman make peye men pa gen antre ledger. Tanpri verifye.'
+            : 'Kalkil la parèt; antre ledger la ap kreye apre admin konfime peman an.';
+        const allocationSummary = allocation.available
+          ? `Separasyon lajan · Platfòm ${money(allocation.platform)} · Machann ${money(allocation.supplier)} · Afilye ${money(allocation.affiliate)}`
+          : 'Separasyon lajan pa disponib pou kòmand sa a.';
+        const productList = order.products?.map((product) => `${product.quantity}× ${product.title}`).join(', ') || order.product_title || 'Pwodwi';
+        const proofContent = proof?.proof_url
+          ? `<a href="${esc(proof.proof_url)}" target="_blank" rel="noopener"><img class="tracking-proof" src="${esc(proof.proof_url)}" alt="Prèv livrezon prive"></a>`
+          : '<span class="subtle">Pa gen fichye</span>';
+        const reviewActions = proof?.status === 'pending'
+          ? `<div class="actions"><button onclick="reviewDeliveryProof('${esc(proof.id)}','approve')">Apwouve livrezon</button><button class="danger" onclick="reviewDeliveryProof('${esc(proof.id)}','reject')">Rejte ak rezon</button></div>`
+          : '';
+        const timeline = order.timeline?.length
+          ? `<details class="tracking-timeline"><summary>Istwa konplè (${order.timeline.length})</summary><ol>${order.timeline.map((event) => `
+              <li><b>${esc(event.label)}</b> · ${esc(event.actor_name)} · ${dateLabel(event.created_at)}
+                ${event.details?.reason ? `<br><span class="subtle">Rezon: ${esc(event.details.reason)}</span>` : ''}
+                ${event.details?.note ? `<br><span class="subtle">${esc(event.details.note)}</span>` : ''}
+              </li>`).join('')}</ol></details>`
+          : '';
+        const proofReason = proof?.rejection_reason || order.delivery_proof_rejection_reason;
+        return `<article class="tracking-item">
+          <div class="item-head">
+            <strong>${esc(order.order_group_id || order.id)} · ${money(payment?.expected_amount ?? order.total_amount ?? order.amount)}</strong>
+            <span>${esc(orderStatusLabels[order.order_status] || order.order_status || order.status || '—')}</span>
+          </div>
+          <div class="tracking-grid">
+            <div class="tracking-field"><span>Kliyan</span><strong>${esc(order.customer_name || '—')}</strong><small>${esc(order.customer_phone || order.customer_email || '')}</small></div>
+            <div class="tracking-field"><span>Machann</span><strong>${esc(order.seller_name)}</strong></div>
+            <div class="tracking-field"><span>Pwodwi</span><strong>${esc(productList)}</strong></div>
+            <div class="tracking-field"><span>Peman</span><strong>${esc(paymentLabels[payment?.payment_status || order.payment_status] || payment?.payment_status || order.payment_status || '—')}</strong><small>${esc(payment?.payment_method || order.payment_method || '')} · ${esc(payment?.provider_transaction_id || '')}</small></div>
+            <div class="tracking-field"><span>Livrezon</span><strong>${esc(proofLabels[proof?.status || order.delivery_proof_status] || order.delivery_proof_status || 'Poko voye')}</strong><small>Anbake: ${dateLabel(order.shipped_at)} · Livre: ${dateLabel(order.delivered_at)}</small></div>
+            <div class="tracking-field"><span>Revni machann</span><strong>${money(funds.amount)}</strong><small>${esc(fundLabels[funds.status] || funds.status || 'Poko kreye')}</small></div>
+            <div class="tracking-field"><span>Komisyon afilye</span><strong>${money(order.affiliate_funds?.amount)}</strong><small>${esc(fundLabels[order.affiliate_funds?.status] || order.affiliate_funds?.status || 'Poko kreye')}</small></div>
+            <div class="tracking-field"><span>Prèv livrezon (foto/resi)</span>${proofContent}${proofReason ? `<small>Rezon rejè: ${esc(proofReason)}</small>` : ''}</div>
+          </div>
+          <details class="fund-allocation">
+            <summary>${esc(allocationSummary)}</summary>
+            <p class="subtle fund-allocation-status" data-state="${esc(allocation.ledger_status)}">${allocation.available ? `Vant brit: <b>${money(allocation.gross)}</b> · ${esc(allocationStatus)}` : 'Kòmand sa a pa gen snapshot alokasyon pa pwodwi.'}</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Pwodwi</th><th>Vant brit</th><th>Platfòm kenbe</th><th>Machann</th><th>Afilye</th></tr></thead>
+                <tbody>${(allocation.items || []).map((item) => `
+                  <tr>
+                    <td>${Number(item.quantity || 0)}× ${esc(item.title)}</td>
+                    <td>${money(item.gross)}</td>
+                    <td>${money(item.platform)}</td>
+                    <td>${money(item.supplier)}</td>
+                    <td>${money(item.affiliate)}</td>
+                    </tr>`).join('') || '<tr><td colspan="5">Pa gen detay alokasyon pou kòmand sa a.</td></tr>'}</tbody>
+                ${allocation.available ? `<tfoot><tr><th>Total</th><th>${money(allocation.gross)}</th><th>${money(allocation.platform)}</th><th>${money(allocation.supplier)}</th><th>${money(allocation.affiliate)}</th></tr></tfoot>` : ''}
+              </table>
+            </div>
+          </details>
+          ${reviewActions}
+          ${timeline}
+        </article>`;
+      }).join('') : '<p class="subtle">Pa gen kòmand pou filtre sa a.</p>';
+      const pages = Math.max(1, Math.ceil(orderTrackingTotal / orderTrackingPageSize));
+      status.textContent = `${orderTrackingTotal.toLocaleString()} kòmand · Paj ${page} sou ${pages}`;
+      if (pages > 1) pagination.innerHTML = `
+        <button class="secondary" type="button" onclick="loadOrderTracking(${page - 1})" ${page <= 1 ? 'disabled' : ''}>← Anvan</button>
+        <span>Paj ${page} / ${pages}</span>
+        <button class="secondary" type="button" onclick="loadOrderTracking(${page + 1})" ${page >= pages ? 'disabled' : ''}>Pwochen →</button>`;
+    } catch (error) {
+      list.innerHTML = '';
+      status.textContent = `Nou pa t ka chaje swivi a: ${error.message}`;
+    }
+  }
+  async function reviewDeliveryProof(proofId, decision) {
+    let reason = '';
+    if (decision === 'approve' && !confirm('Èske ou verifye foto oswa resi a epi konfime livrezon an?')) return;
+    if (decision === 'reject') {
+      reason = prompt('Bay rezon klè pou machann nan ka korije prèv la:') || '';
+      if (reason.trim().length < 3) return;
+    }
+    try {
+      await post({ action:'review-delivery-proof', proof_id:proofId, decision, reason });
+      await loadOrderTracking(orderTrackingPage);
+      setStatus(decision === 'approve' ? 'Livrezon an apwouve; revni antre nan peryòd ranbousman.' : 'Prèv la rejte; machann nan ka voye yon lòt foto oswa resi.');
+    } catch (error) { setStatus(error.message); }
   }
   async function reviewPayout(requestId, decision) {
     const payout = payoutById.get(requestId);
@@ -279,6 +440,8 @@
   function setStatus(message) { document.getElementById('pageStatus').textContent = message; }
   window.reviewPayment = reviewPayment;
   window.reviewPayout = reviewPayout;
+  window.loadOrderTracking = loadOrderTracking;
+  window.reviewDeliveryProof = reviewDeliveryProof;
   init().catch((error) => { document.getElementById('authMessage').textContent = error.message; });
 </script>
 </body>

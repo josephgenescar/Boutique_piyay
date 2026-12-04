@@ -15,17 +15,17 @@
 3. Apre aplikasyon an kreye, paj la mennen machann nan nan checkout **MonCash pou 1,000 HTG yon sèl fwa**.
 4. Sistèm nan verifye sou sèvè a id kòmand lan, montan 1,000 HTG ak tranzaksyon MonCash la. Yon ekran retou oswa resi sèlman pa sifi pou make li peye.
 5. Aplikasyon an rete an atant pou admin revize li. Se apre apwobasyon an kont machann nan aktive.
-6. Si admin refize yon aplikasyon ki te deja peye, Boutique Piyay dwe ranbouse 1,000 HTG la manyèlman epi anrejistre referans ranbousman an. Afilye ki te refere li a pa touche 250 HTG nan ka sa a.
+6. Si admin refize yon aplikasyon ki te deja peye, Boutique Piyay dwe ranbouse 1,000 HTG la manyèlman epi anrejistre referans ranbousman an. Afilye ki te refere li a pa touche komisyon 375 HTG la nan ka sa a.
 
 ### Enskripsyon afilye
 
 1. Sou paj enskripsyon an, chwazi **Afilye**; pa gen frè enskripsyon pou afilye.
 2. Apre kont lan kreye epi itilizatè a konekte, li ouvri dashboard afilye a.
 3. Dashboard lan bay de kalite lyen:
-   - **Lyen envitasyon machann**: lè nouvo machann nan peye 1,000 HTG epi admin apwouve aplikasyon an, afilye a resevwa **250 HTG**.
+   - **Lyen envitasyon machann**: lè nouvo machann nan peye 1,000 HTG epi admin apwouve aplikasyon an, afilye a resevwa **375 HTG (37.5% frè a)**.
    - **Lyen pwodwi**: ouvri “Lyen pwodwi”, chwazi pwodwi a epi kopye lyen ki gen kòd afilye a.
-4. Pou pwodwi, afilye a touche **10% sou pri pwodwi a** pou kòmand ki peye epi livre. To estanda platfòm nan se **7.5% apa**. San règ espesyal, machann nan resevwa rès **82.5%** nan pri pwodwi a. Frè livrezon pa antre nan baz komisyon sa a.
-5. Komisyon pwodwi a rete an atant pandan livrezon ak peryòd ranbousman an; anilasyon oswa ranbousman anile komisyon ki gen rapò ak kòmand lan. Komisyon machann 250 HTG la vin disponib sèlman apre verifikasyon peman ak apwobasyon.
+4. Pou yon pwodwi ki vann atravè lyen afilye, komisyon estanda total la se **20%** sou pri pwodwi a: afilye a touche **10%**, platfòm nan kenbe **10%**, epi machann nan resevwa rès **80%**. To total la ka chanje si admin mete yon règ espesyal. Frè livrezon pa antre nan baz komisyon sa a.
+5. Komisyon pwodwi a rete an atant pandan livrezon ak peryòd ranbousman an; anilasyon oswa ranbousman anile komisyon ki gen rapò ak kòmand lan. Komisyon machann 375 HTG la vin disponib sèlman apre verifikasyon peman ak apwobasyon.
 6. Lè balans ki disponib la rive nan minimòm retrè a, afilye a mete destinasyon MonCash/NatCash/labank li epi mande retrè. Admin trete transfè yo manyèlman.
 
 ### Attribution ak règ pou sonje
@@ -50,17 +50,17 @@
 3. Après la création de la demande, le site ouvre le paiement **MonCash de 1 000 HTG, une seule fois**.
 4. Le serveur vérifie l’identifiant de commande, le montant de 1 000 HTG et la transaction MonCash. Une page de retour ou un reçu affiché ne suffit pas à confirmer le paiement.
 5. La demande reste en attente de validation par l’admin. Le compte vendeur n’est activé qu’après approbation.
-6. Si l’admin refuse une demande déjà payée, Boutique Piyay doit rembourser manuellement les 1 000 HTG et enregistrer la référence du remboursement. L’affilié parrain ne reçoit alors pas les 250 HTG.
+6. Si l’admin refuse une demande déjà payée, Boutique Piyay doit rembourser manuellement les 1 000 HTG et enregistrer la référence du remboursement. L’affilié parrain ne reçoit alors pas la commission de 375 HTG.
 
 ### Inscription affilié
 
 1. Sur la page d’inscription, choisissez **Affilié**; l’inscription affilié est gratuite.
 2. Après la création du compte et la connexion, ouvrez le tableau de bord affilié.
 3. Le tableau propose deux types de liens :
-   - **Lien d’invitation vendeur** : lorsque le nouveau vendeur paie 1 000 HTG et que l’admin approuve sa demande, l’affilié reçoit **250 HTG**.
+   - **Lien d’invitation vendeur** : lorsque le nouveau vendeur paie 1 000 HTG et que l’admin approuve sa demande, l’affilié reçoit **375 HTG (37,5 % des frais)**.
    - **Lien produit** : ouvrez « Liens produits », choisissez un produit et copiez le lien contenant votre code affilié.
-4. Pour les produits, l’affilié reçoit **10 % du prix du produit** pour une commande payée et livrée. Le taux standard de la plateforme est de **7,5 % séparément**. Sans règle spéciale, le vendeur reçoit le solde de **82,5 %** du prix produit. Les frais de livraison ne sont pas inclus dans cette base.
-5. La commission produit reste en attente pendant la livraison et le délai de remboursement; une annulation ou un remboursement annule la commission associée. La commission vendeur de 250 HTG n’est disponible qu’après vérification du paiement et approbation.
+4. Pour une vente via un lien affilié, la commission standard totale est de **20 %** du prix du produit : l’affilié reçoit **10 %**, la plateforme conserve **10 % nets** et le vendeur reçoit les **80 %** restants. Le taux total peut varier si l’admin définit une règle spéciale. Les frais de livraison ne sont pas inclus dans cette base.
+5. La commission produit reste en attente pendant la livraison et le délai de remboursement; une annulation ou un remboursement annule la commission associée. La commission vendeur de 375 HTG n’est disponible qu’après vérification du paiement et approbation.
 6. Lorsque le solde disponible atteint le minimum de retrait, l’affilié enregistre son moyen de paiement MonCash/NatCash/bancaire et demande un retrait. Les transferts sont traités manuellement par l’admin.
 
 ### Attribution et points importants
@@ -72,8 +72,11 @@
 
 ## Mise en service technique / Mise en service technique
 
-1. Dans Supabase, exécutez `supabase-schema-affiliate-program.sql` **après** `supabase-schema.sql`, `supabase-schema-vendor-applications.sql` et `supabase-schema-marketplace-ledger.sql`.
+1. Nan Supabase, kouri `supabase-schema-affiliate-program.sql` **apre** `supabase-schema.sql`, `supabase-schema-vendor-applications.sql` ak `supabase-schema-marketplace-ledger.sql`.
+   Pou yon baz Supabase ki deja enstale, kouri `supabase-migration-commission-policy-20-10-375.sql` nan SQL Editor. Sa mete to estanda pwodwi a nan 20%, pati afilye a nan mwatye komisyon an (10% lavant lan), epi komisyon referans machann nan nan 375 HTG. Nouvo kòmand yo sèvi ak nouvo to yo; ansyen kòmand ki poko peye yo kenbe montan ki te anrejistre lè kliyan an te kòmande, epi ansyen komisyon nan ledger la pa chanje.
+   Pour une base déjà installée, exécutez `supabase-migration-commission-policy-20-10-375.sql` dans le SQL Editor. Cette migration fixe le taux produit standard à 20 %, la part affilié à la moitié de cette commission (10 % de la vente) et le parrainage vendeur à 375 HTG. Les nouvelles commandes utilisent ces taux; les commandes déjà créées, même non payées, conservent leurs montants calculés à la commande et les anciennes commissions du ledger ne changent pas.
 2. Dans Netlify, configurez `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, `MONCASH_CLIENT_ID` et `MONCASH_CLIENT_SECRET`. Utilisez `MONCASH_ENV=sandbox` pour les essais.
 3. Pour la production, configurez aussi `MONCASH_ENV=production`, `MONCASH_API_BASE_URL` et `MONCASH_CHECKOUT_BASE_URL` avec les URL de production fournies par MonCash. N’insérez jamais ces secrets dans le code ou le chat.
-4. Faites d’abord un paiement sandbox, vérifiez qu’il apparaît « payé », puis testez l’approbation et le crédit unique de 250 HTG. Un remboursement refusé doit passer par un transfert manuel confirmé et une référence enregistrée.
+4. Fè yon peman sandbox an premye, verifye li parèt “peye”, epi teste apwobasyon an ak sèl kredi 375 HTG la. Si yo refize aplikasyon an, ranbousman an fèt manyèlman ak referans tranzaksyon an anrejistre. Fè menm verifikasyon an ak distribisyon lavant 20% la: 10% afilye, 10% platfòm.
+   Faites d’abord un paiement sandbox, vérifiez qu’il apparaît « payé », puis testez l’approbation et le crédit unique de 375 HTG. Si la demande est refusée, effectuez le remboursement manuellement et enregistrez sa référence. Vérifiez aussi la répartition des ventes à 20 % : 10 % affilié et 10 % plateforme.
 5. Les clés de production n’étant pas configurées dans le dépôt, aucun paiement réel ni remboursement réel ne peut être confirmé par les tests du code.

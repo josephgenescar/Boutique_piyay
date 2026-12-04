@@ -1,0 +1,85 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { normalizeBroadcast } = require('../netlify/functions/_push-validation');
+const { sendTransactionalEmail } = require('../netlify/functions/_transactional-email');
+
+const siteOrigin = 'https://boutique-piyay.netlify.app';
+
+test('admin push broadcasts accept short messages and same-site links', () => {
+  assert.deepEqual(normalizeBroadcast({
+    title: 'Nouvo pwodwi',
+    message: 'Gade dènye pwodwi yo nan boutik la.',
+    audience: 'clients',
+    url: '/shop/?category=mode',
+  }, siteOrigin), {
+    title: 'Nouvo pwodwi',
+    message: 'Gade dènye pwodwi yo nan boutik la.',
+    audience: 'clients',
+    url: '/shop/?category=mode',
+  });
+});
+
+test('admin push broadcasts reject external destinations and unknown audiences', () => {
+  const request = {
+    title: 'Enfòmasyon',
+    message: 'Li mesaj la.',
+    audience: 'all',
+    url: 'https://example.com/',
+  };
+  assert.throws(() => normalizeBroadcast(request, siteOrigin), /Boutique Piyay/);
+  assert.throws(() => normalizeBroadcast({ ...request, url: '/', audience: 'everyone' }, siteOrigin), /Gwoup/);
+});
+
+test('admin push broadcasts enforce concise title and message lengths', () => {
+  assert.throws(() => normalizeBroadcast({
+    title: 't'.repeat(81),
+    message: 'Mesaj',
+    audience: 'all',
+  }, siteOrigin), /80 karaktè/);
+  assert.throws(() => normalizeBroadcast({
+    title: 'Tit',
+    message: 'm'.repeat(241),
+    audience: 'all',
+  }, siteOrigin), /240 karaktè/);
+});
+
+test('transactional order email uses Brevo when configured', async () => {
+  const previous = {
+    apiKey: process.env.BREVO_API_KEY,
+    senderEmail: process.env.BREVO_SENDER_EMAIL,
+    senderName: process.env.BREVO_SENDER_NAME,
+    resendKey: process.env.RESEND_API_KEY,
+    fetch: global.fetch,
+  };
+  let request;
+  try {
+    process.env.BREVO_API_KEY = 'test-brevo-key';
+    process.env.BREVO_SENDER_EMAIL = 'orders@example.test';
+    process.env.BREVO_SENDER_NAME = 'Boutique Piyay';
+    process.env.RESEND_API_KEY = 'test-resend-key';
+    global.fetch = async (url, options) => {
+      request = { url, options };
+      return { ok: true, json: async () => ({ messageId: 'test-message-id' }) };
+    };
+
+    const result = await sendTransactionalEmail({
+      to: 'seller@example.test',
+      subject: 'Nouvo kòmand',
+      html: '<p>Nouvo kòmand</p>',
+    });
+    assert.equal(result.provider, 'brevo');
+    assert.equal(request.url, 'https://api.brevo.com/v3/smtp/email');
+    assert.equal(request.options.headers['api-key'], 'test-brevo-key');
+    assert.deepEqual(JSON.parse(request.options.body).to, [{ email: 'seller@example.test' }]);
+  } finally {
+    if (previous.apiKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = previous.apiKey;
+    if (previous.senderEmail === undefined) delete process.env.BREVO_SENDER_EMAIL;
+    else process.env.BREVO_SENDER_EMAIL = previous.senderEmail;
+    if (previous.senderName === undefined) delete process.env.BREVO_SENDER_NAME;
+    else process.env.BREVO_SENDER_NAME = previous.senderName;
+    if (previous.resendKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = previous.resendKey;
+    global.fetch = previous.fetch;
+  }
+});

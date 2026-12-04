@@ -36,8 +36,8 @@ title: Boutik Vendeur - Boutique Piyay
 
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script>
-    const SUP_URL_V = "https://lsyjnhqjssirtgrdfgcu.supabase.co";
-    const SUP_KEY_V = "sb_publishable_yoALXcRyaiBnSieRF7MSpA_bB5DGT13";
+    const SUP_URL_V = "https://letyferfjpxmstohvgcj.supabase.co";
+    const SUP_KEY_V = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
     const supabaseV = libsupabase.createClient(SUP_URL_V, SUP_KEY_V);
 
     async function loadSellerProfile() {
@@ -49,7 +49,9 @@ title: Boutik Vendeur - Boutique Piyay
             const { data: products, error } = await supabaseV.from('user_products').select('*').eq('seller_id', sellerId).order('created_at', { ascending: false });
             if (error) throw error;
 
-            const { data: prof } = await supabaseV.from('profiles').select('*').eq('id', sellerId).single();
+            const { data: prof } = await window.loadPublicSellerProfiles(
+                supabaseV, 'id,shop_name,is_active_seller,whatsapp_number,whatsapp', sellerId
+            );
             const sellerPhone = (prof?.whatsapp_number || prof?.whatsapp || '50948868964').toString().replace(/[^0-9]/g, '');
             const sellerName = (prof?.shop_name || 'Boutique Piyay').replace(/'/g, "\\'");
 
