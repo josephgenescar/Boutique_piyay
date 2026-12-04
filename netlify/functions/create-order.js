@@ -6,7 +6,7 @@ const { sendTransactionalEmail } = require('./_transactional-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = serviceKey ? createClient(supabaseUrl, serviceKey, { transport: ws }) : null;
+const supabase = serviceKey ? createClient(supabaseUrl, serviceKey, { realtime: { transport: ws } }) : null;
 const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app').split(',').map((origin) => origin.trim());
 
 exports.handler = async (event) => {
