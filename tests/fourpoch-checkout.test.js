@@ -12,6 +12,7 @@ const {
   isFourPochPaymentRetryable,
   verifyFourPochWebhookSignature
 } = require('../netlify/functions/_fourpoch-client');
+const { confirmFourPochMarketplacePayment } = require('../netlify/functions/_fourpoch-marketplace');
 
 test('4Poch credentials are required and return URLs retain order references', () => {
   assert.throws(() => getFourPochCredentials({}), /POCH_API_KEY/);
@@ -138,6 +139,66 @@ test('4Poch status lookup also sends both gateway headers to the required API pa
     assert.equal(requestUrl, 'https://4poch.com/api/gateway/v1/payments/4poch_test_123');
     assert.equal(requestConfig.headers['X-API-Key'], 'test_gw_example');
     assert.equal(requestConfig.headers['X-Secret-Key'], 'test_sk_example');
+  } finally {
+    axios.get = originalGet;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('completed sandbox payments are confirmed from the gateway status, not the checkout link', async () => {
+  const originalGet = axios.get;
+  const originalEnv = {
+    POCH_API_KEY: process.env.POCH_API_KEY,
+    POCH_SECRET_KEY: process.env.POCH_SECRET_KEY
+  };
+  process.env.POCH_API_KEY = 'test_gw_example';
+  process.env.POCH_SECRET_KEY = 'test_sk_example';
+  try {
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          payment_id: '4poch_sandbox_completed',
+          amount: 125,
+          currency: 'HTG',
+          payment_method: '4poch_htg',
+          status: 'completed'
+        }
+      }
+    });
+    const calls = [];
+    const storedPayment = {
+      order_group_id: 'BP-ABC1234567',
+      payment_method: 'moncash',
+      expected_amount: 125,
+      currency: 'HTG',
+      payment_status: 'pending_payment',
+      provider_transaction_id: '4poch_sandbox_completed'
+    };
+    const query = {
+      select() { return this; },
+      eq() { return this; },
+      async maybeSingle() { return { data: storedPayment, error: null }; }
+    };
+    const supabase = {
+      from() { return query; },
+      async rpc(name, params) {
+        calls.push({ name, params });
+        return { error: null };
+      }
+    };
+
+    const result = await confirmFourPochMarketplacePayment(
+      supabase,
+      'BP-ABC1234567',
+      '4poch_sandbox_completed'
+    );
+    assert.equal(result.payment_status, 'paid');
+    assert.equal(calls[0].name, 'confirm_fourpoch_marketplace_payment');
+    assert.equal(calls[0].params.p_payment_method, 'moncash');
   } finally {
     axios.get = originalGet;
     for (const [key, value] of Object.entries(originalEnv)) {

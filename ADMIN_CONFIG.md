@@ -17,6 +17,8 @@ Pou sèvi ak dashboard la, konekte avèk yon kont Supabase ki gen wòl `admin` n
 
 Aplikasyon ki an atant parèt nan onglet **Aplikasyon Machann**. Aksyon apwobasyon an itilize fonksyon `review_vendor_application` nan `supabase-schema-vendor-applications.sql`. Si tab aplikasyon an pa disponib oswa fonksyon an pa te enstale, aplike fichye SQL sa a nan Supabase SQL Editor.
 
+Si onglet lan montre `permission denied for table vendor_registration_payments`, aplike `supabase-migration-vendor-registration-payment-read.sql` nan Supabase SQL Editor. Migrasyon an bay wòl `authenticated` dwa `SELECT` sèlman, epi RLS limite rezilta yo pou kont administratè.
+
 ## Zouti finans
 
 `/admin/finance.html` rete yon zouti operasyonèl apa pou peman ak ledger. Li valide kont admin nan sou sèvè; bouton **Retounen nan Dashboard Admin** mennen nan `/admin-stats.html`.

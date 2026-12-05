@@ -4,9 +4,11 @@ const {
   getFourPochCredentials,
   createFourPochPayment,
   getFourPochPayment,
+  isFourPochPaymentCompleted,
   isFourPochPaymentRetryable,
   getFourPochErrorMessage
 } = require('./_fourpoch-client');
+const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
 const { sendPushToUserIds } = require('./_push-delivery');
 const { sendTransactionalEmail } = require('./_transactional-email');
 
@@ -96,7 +98,7 @@ exports.handler = async (event) => {
 
 async function notifyOrderSellers(orderGroupId) {
   const { data: orders, error: ordersError } = await supabase.from('orders')
-    .select('seller_id,amount,customer_name,customer_phone,delivery_zone,shipping_address,payment_method,order_items')
+    .select('id,seller_id,amount,customer_name,customer_phone,delivery_zone,shipping_address,payment_method,order_items')
     .eq('order_group_id', orderGroupId);
   if (ordersError) throw ordersError;
   const sellerIds = [...new Set((orders || []).map((order) => order.seller_id).filter(Boolean))];
@@ -111,6 +113,12 @@ async function notifyOrderSellers(orderGroupId) {
   const sellersById = new Map((sellers || []).map((seller) => [seller.id, seller]));
   const orderTotal = (orders || []).reduce((total, order) => total + Number(order.amount || 0), 0);
   const adminUserIds = (admins || []).map((admin) => admin.id).filter(Boolean);
+
+  try {
+    await saveSellerOrderNotifications(supabase, orders, orderGroupId);
+  } catch (notificationError) {
+    console.error('Seller dashboard notification failed:', notificationError.message || notificationError);
+  }
 
   const pushJobs = (orders || []).map((order) => sendPushToUserIds(supabase, [order.seller_id], {
     title: 'Nouvo kòmand sou boutik ou',
@@ -139,7 +147,10 @@ async function notifyOrderSellers(orderGroupId) {
 
   const emailJobs = (orders || []).map(async (order) => {
     const seller = sellersById.get(order.seller_id);
-    if (!seller?.email) return;
+    if (!seller?.email) {
+      console.warn(`Order email skipped: seller ${order.seller_id} has no profile email.`);
+      return;
+    }
     const items = Array.isArray(order.order_items) ? order.order_items : [];
     const itemList = items.map((item) =>
       `<li>${escapeHtml(item.title || 'Pwodwi')} · ${Number(item.quantity || 1)} × ${Number(item.price || 0).toLocaleString()} HTG</li>`
@@ -181,7 +192,32 @@ async function notifyOrderSellers(orderGroupId) {
   emailResults.forEach((result) => {
     if (result.status === 'rejected') console.error('Order email notification failed:', result.reason?.message || result.reason);
     else if (result.value?.skipped) console.warn('Order email skipped:', result.value.reason);
+    else if (result.value?.provider) console.info(`Order email accepted by ${result.value.provider}.`);
   });
+}
+
+async function saveSellerOrderNotifications(database, orders, orderGroupId) {
+  const notifications = (orders || [])
+    .filter((order) => order.seller_id)
+    .map((order) => ({
+      seller_id: order.seller_id,
+      user_id: order.seller_id,
+      type: 'new_order',
+      title: 'Nouvo kòmand sou boutik ou',
+      message: `Ou resevwa kòmand ${orderGroupId} — total ${Number(order.amount || 0).toLocaleString()} HTG.`,
+      data: {
+        order_id: order.id,
+        order_group_id: orderGroupId,
+        amount: Number(order.amount || 0),
+        payment_method: order.payment_method || null
+      },
+      is_read: false
+    }));
+  if (!notifications.length) return 0;
+
+  const { error } = await database.from('notifications').insert(notifications);
+  if (error) throw error;
+  return notifications.length;
 }
 
 async function getOrCreateFourPochPayment({ order, checkoutReference, customerName, customerPhone, customerEmail }) {
@@ -201,6 +237,20 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
   let previousPaymentId = existing.provider_transaction_id;
   if (previousPaymentId) {
     const previousPayment = await getFourPochPayment(previousPaymentId);
+    if (isFourPochPaymentCompleted(previousPayment)) {
+      const verified = await confirmFourPochMarketplacePayment(
+        supabase,
+        order.order_group_id,
+        previousPaymentId
+      );
+      if (verified.payment_status === 'paid') {
+        return {
+          provider: '4poch',
+          payment_status: 'paid',
+          payment_id: previousPaymentId
+        };
+      }
+    }
     if (!isFourPochPaymentRetryable(previousPayment)) {
       const checkoutUrl = existing.provider_checkout_url || previousPayment.checkout_url;
       if (!checkoutUrl) throw new Error('4Poch pa retounen lyen checkout pou peman sa a.');
@@ -237,6 +287,18 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
   if (updateError) throw updateError;
 
   if (updated?.provider_transaction_id === newPayment.payment_id) {
+    const verified = await confirmFourPochMarketplacePayment(
+      supabase,
+      order.order_group_id,
+      newPayment.payment_id
+    );
+    if (verified.payment_status === 'paid') {
+      return {
+        provider: '4poch',
+        payment_status: 'paid',
+        payment_id: newPayment.payment_id
+      };
+    }
     return { ...newPayment, provider: '4poch' };
   }
 
@@ -290,7 +352,7 @@ function normalizeItems(items) {
 async function getOrderQuote(items) {
   const productIds = items.map((item) => item.product_id);
   const { data: products, error } = await quoteSupabase.from('user_products')
-    .select('id,title,price,image_url,is_approved,seller_id')
+    .select('id,title,price,image_url,is_approved,seller_id,stock')
     .in('id', productIds);
   if (error) throw error;
 
@@ -299,10 +361,7 @@ async function getOrderQuote(items) {
 
   const lines = items.map((item) => {
     const product = productsById.get(item.product_id);
-    const price = Number(product.price);
-    if (product.is_approved !== true || !product.seller_id || !Number.isFinite(price) || price < 0) {
-      throw new Error(`Product unavailable or insufficient stock: ${item.product_id}`);
-    }
+    const price = getQuotedProductPrice(product, item);
     const unitPriceCents = Math.round(price * 100);
     return {
       product_id: product.id,
@@ -335,6 +394,16 @@ async function getOrderQuote(items) {
   };
 }
 
+function getQuotedProductPrice(product, item) {
+  const price = Number(product.price);
+  const stock = Number(product.stock);
+  if (product.is_approved !== true || !product.seller_id || !Number.isFinite(price) || price < 0
+    || !Number.isFinite(stock) || stock < item.quantity) {
+    throw new Error(`Product unavailable or insufficient stock: ${item.product_id}`);
+  }
+  return price;
+}
+
 function safeQuoteImage(value) {
   if (typeof value !== 'string' || !value.trim()) return '';
   const imageUrl = value.trim();
@@ -349,3 +418,5 @@ function safeQuoteImage(value) {
 
 exports.normalizeItems = normalizeItems;
 exports.getOrderQuote = getOrderQuote;
+exports.getQuotedProductPrice = getQuotedProductPrice;
+exports.saveSellerOrderNotifications = saveSellerOrderNotifications;

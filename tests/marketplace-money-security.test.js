@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeItems } = require('../netlify/functions/create-order');
+const {
+  normalizeItems,
+  getQuotedProductPrice,
+  saveSellerOrderNotifications
+} = require('../netlify/functions/create-order');
 const { readProof } = require('../netlify/functions/marketplace-payments');
 
 test('checkout accepts product IDs and quantities, discarding client money fields', () => {
@@ -27,6 +31,65 @@ test('checkout rejects invalid quantities and non-UUID product identifiers', () 
   assert.throws(() => normalizeItems([{ product_id: 'product-1', quantity: 1 }]), /product IDs/);
   assert.throws(() => normalizeItems([{ product_id: '123e4567-e89b-12d3-a456-426614174000', quantity: 0 }]), /product IDs/);
   assert.throws(() => normalizeItems([]), /order item/);
+});
+
+test('checkout quote rejects unavailable stock before enabling payment', () => {
+  const product = {
+    id: '123e4567-e89b-12d3-a456-426614174000',
+    price: '500.00',
+    stock: 1,
+    is_approved: true,
+    seller_id: '123e4567-e89b-12d3-a456-426614174001'
+  };
+  assert.equal(getQuotedProductPrice(product, {
+    product_id: product.id,
+    quantity: 1
+  }), 500);
+  assert.throws(() => getQuotedProductPrice({ ...product, stock: 0 }, {
+    product_id: product.id,
+    quantity: 1
+  }), /insufficient stock/);
+  assert.throws(() => getQuotedProductPrice(product, {
+    product_id: product.id,
+    quantity: 2
+  }), /insufficient stock/);
+});
+
+test('new seller orders are saved in the notification inbox used by the dashboard', async () => {
+  let inserted;
+  const database = {
+    from(table) {
+      assert.equal(table, 'notifications');
+      return {
+        async insert(rows) {
+          inserted = rows;
+          return { error: null };
+        }
+      };
+    }
+  };
+  const order = {
+    id: '123e4567-e89b-12d3-a456-426614174002',
+    seller_id: '123e4567-e89b-12d3-a456-426614174001',
+    amount: '125.00',
+    payment_method: 'moncash'
+  };
+
+  assert.equal(await saveSellerOrderNotifications(database, [order], 'BP-123'), 1);
+  assert.deepEqual(inserted, [{
+    seller_id: order.seller_id,
+    user_id: order.seller_id,
+    type: 'new_order',
+    title: 'Nouvo kòmand sou boutik ou',
+    message: 'Ou resevwa kòmand BP-123 — total 125 HTG.',
+    data: {
+      order_id: order.id,
+      order_group_id: 'BP-123',
+      amount: 125,
+      payment_method: 'moncash'
+    },
+    is_read: false
+  }]);
 });
 
 test('delivery proof accepts image signatures and rejects unsupported or oversized files', () => {

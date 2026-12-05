@@ -425,7 +425,7 @@ CREATE OR REPLACE FUNCTION public.create_marketplace_order(
   p_items jsonb, p_customer_name text, p_customer_phone text, p_customer_email text,
   p_delivery_zone text, p_delivery_address text, p_payment_method text,
   p_referral_code text DEFAULT NULL, p_customer_id uuid DEFAULT NULL, p_idempotency_key text DEFAULT NULL
-) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions, pg_temp AS $$
 DECLARE
   v_group text := 'BP-' || upper(substr(encode(gen_random_bytes(5), 'hex'), 1, 10));
   v_expiry integer;

@@ -1106,18 +1106,25 @@ window.submitOrder = async function() {
       : { data: {} };
     const headers = { 'Content-Type': 'application/json' };
     if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
-    const response = await fetch('/.netlify/functions/create-order', {
+    const checkoutData = {
+      items: cart.map((item) => ({ product_id: item.id, quantity: Number(item.qty || item.quantity || 1) })),
+      customer: { name, phone, zone, address },
+      payment_method: method.toLowerCase(),
+      referral_code: localStorage.getItem('ref_code') || null
+    };
+    const submitCheckout = (requestId) => fetch('/.netlify/functions/create-order', {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        idempotency_key: idempotencyKey,
-        items: cart.map((item) => ({ product_id: item.id, quantity: Number(item.qty || item.quantity || 1) })),
-        customer: { name, phone, zone, address },
-        payment_method: method.toLowerCase(),
-        referral_code: localStorage.getItem('ref_code') || null
-      })
+      body: JSON.stringify({ ...checkoutData, idempotency_key: requestId })
     });
-    const result = await response.json();
+    let response = await submitCheckout(idempotencyKey);
+    let result = await response.json();
+    if (!response.ok && /Idempotency key was reused for different checkout data/i.test(result.error || '')) {
+      idempotencyKey = crypto.randomUUID();
+      localStorage.setItem('bp_checkout_idempotency', idempotencyKey);
+      response = await submitCheckout(idempotencyKey);
+      result = await response.json();
+    }
     if (!response.ok) throw new Error(result.error || 'Pa t kapab kreye kòmand lan.');
 
     const order = result.data;

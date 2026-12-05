@@ -2,6 +2,9 @@
 ALTER TABLE public.marketplace_payments
   ADD COLUMN IF NOT EXISTS provider_checkout_url text;
 
+ALTER FUNCTION public.create_marketplace_order(jsonb,text,text,text,text,text,text,text,uuid,text)
+  SET search_path = public, extensions, pg_temp;
+
 CREATE OR REPLACE FUNCTION public.confirm_fourpoch_marketplace_payment(
   p_order_group_id text,
   p_payment_id text,
