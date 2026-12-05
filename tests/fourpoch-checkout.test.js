@@ -1,20 +1,28 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const axios = require('axios');
+const crypto = require('crypto');
 const {
   getFourPochCredentials,
   getFourPochReturnUrls,
   createFourPochPayment,
+  getFourPochPayment,
+  getFourPochErrorMessage,
   isFourPochPaymentCompleted,
-  isFourPochPaymentRetryable
+  isFourPochPaymentRetryable,
+  verifyFourPochWebhookSignature
 } = require('../netlify/functions/_fourpoch-client');
 
 test('4Poch credentials are required and return URLs retain order references', () => {
-  assert.throws(() => getFourPochCredentials({}), /FOURPOCH_API_KEY/);
+  assert.throws(() => getFourPochCredentials({}), /POCH_API_KEY/);
   assert.deepEqual(getFourPochCredentials({
-    FOURPOCH_API_KEY: ' test_api ',
-    FOURPOCH_SECRET_KEY: ' test_secret '
-  }), { apiKey: 'test_api', secretKey: 'test_secret' });
+    POCH_API_KEY: ' test_gw_example ',
+    POCH_SECRET_KEY: ' test_sk_example '
+  }), { apiKey: 'test_gw_example', secretKey: 'test_sk_example' });
+  assert.throws(() => getFourPochCredentials({
+    POCH_API_KEY: 'test_gw_example',
+    POCH_SECRET_KEY: 'sk_live_example'
+  }), /pa matche/);
 
   const { redirectUrl, cancelUrl } = getFourPochReturnUrls(
     'BP-ABC1234567',
@@ -26,21 +34,26 @@ test('4Poch credentials are required and return URLs retain order references', (
   assert.equal(new URL(cancelUrl).searchParams.get('cancelled'), '1');
 });
 
-test('4Poch checkout creates a MonCash payment and rejects untrusted redirect URLs', async () => {
+test('4Poch checkout creates an HTG payment with both headers and rejects untrusted redirect URLs', async () => {
   const originalPost = axios.post;
   const originalEnv = {
-    FOURPOCH_API_KEY: process.env.FOURPOCH_API_KEY,
-    FOURPOCH_SECRET_KEY: process.env.FOURPOCH_SECRET_KEY,
+    POCH_API_KEY: process.env.POCH_API_KEY,
+    POCH_SECRET_KEY: process.env.POCH_SECRET_KEY,
     SITE_ORIGIN: process.env.SITE_ORIGIN
   };
-  process.env.FOURPOCH_API_KEY = 'test_api';
-  process.env.FOURPOCH_SECRET_KEY = 'test_secret';
+  process.env.POCH_API_KEY = 'test_gw_example';
+  process.env.POCH_SECRET_KEY = 'test_sk_example';
   process.env.SITE_ORIGIN = 'https://shop.example';
   try {
     let requestBody;
-    axios.post = async (_url, body) => {
+    let requestUrl;
+    let requestConfig;
+    axios.post = async (url, body, config) => {
+      requestUrl = url;
       requestBody = body;
+      requestConfig = config;
       return {
+        status: 201,
         data: {
           success: true,
           data: {
@@ -56,8 +69,13 @@ test('4Poch checkout creates a MonCash payment and rejects untrusted redirect UR
       checkoutReference: '123e4567-e89b-12d3-a456-426614174000'
     });
     assert.equal(result.payment_id, '4poch_test_123');
-    assert.equal(requestBody.payment_method, 'moncash');
+    assert.equal(requestBody.payment_method, '4poch_htg');
     assert.equal(requestBody.amount, 125);
+    assert.equal(requestBody.currency, 'HTG');
+    assert.equal(requestConfig.headers['X-API-Key'], 'test_gw_example');
+    assert.equal(requestConfig.headers['X-Secret-Key'], 'test_sk_example');
+    assert.equal(requestConfig.headers.Authorization, undefined);
+    assert.equal(requestUrl, 'https://4poch.com/api/gateway/v1/payments');
 
     for (const checkout_url of ['https://attacker.example/pay', 'https://4poch.com:8443/pay']) {
       axios.post = async () => ({
@@ -84,6 +102,64 @@ test('4Poch checkout creates a MonCash payment and rejects untrusted redirect UR
 test('gateway statuses distinguish completed and retryable payments', () => {
   assert.equal(isFourPochPaymentCompleted({ status: 'completed' }), true);
   assert.equal(isFourPochPaymentCompleted({ status: 'pending' }), false);
+  assert.equal(isFourPochPaymentCompleted({ status: 'paid' }), false);
   assert.equal(isFourPochPaymentRetryable({ status: 'failed' }), true);
   assert.equal(isFourPochPaymentRetryable({ status: 'pending' }), false);
+});
+
+test('4Poch errors include readable HTTP status guidance and gateway details', () => {
+  for (const status of [400, 401, 404, 429, 500]) {
+    const message = getFourPochErrorMessage({
+      response: { status, data: { success: false, message: 'gateway detail' } }
+    });
+    assert.match(message, new RegExp(`\\(${status}\\)`));
+    assert.match(message, /gateway detail/);
+  }
+});
+
+test('4Poch status lookup also sends both gateway headers to the required API path', async () => {
+  const originalGet = axios.get;
+  const originalEnv = {
+    POCH_API_KEY: process.env.POCH_API_KEY,
+    POCH_SECRET_KEY: process.env.POCH_SECRET_KEY
+  };
+  process.env.POCH_API_KEY = 'test_gw_example';
+  process.env.POCH_SECRET_KEY = 'test_sk_example';
+  try {
+    let requestUrl;
+    let requestConfig;
+    axios.get = async (url, config) => {
+      requestUrl = url;
+      requestConfig = config;
+      return { data: { success: true, data: { payment_id: '4poch_test_123', status: 'completed' } } };
+    };
+    const payment = await getFourPochPayment('4poch_test_123');
+    assert.equal(payment.status, 'completed');
+    assert.equal(requestUrl, 'https://4poch.com/api/gateway/v1/payments/4poch_test_123');
+    assert.equal(requestConfig.headers['X-API-Key'], 'test_gw_example');
+    assert.equal(requestConfig.headers['X-Secret-Key'], 'test_sk_example');
+  } finally {
+    axios.get = originalGet;
+    for (const [key, value] of Object.entries(originalEnv)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test('4Poch webhook signature is checked against the payload without its signature field', () => {
+  const secretKey = 'test_sk_webhook';
+  const payload = {
+    event: 'payment.completed',
+    payment_id: '4poch_test_123',
+    amount: 125,
+    currency: 'HTG',
+    status: 'completed'
+  };
+  const signature = crypto.createHmac('sha256', secretKey)
+    .update(JSON.stringify(payload))
+    .digest('hex');
+  assert.equal(verifyFourPochWebhookSignature({ ...payload, signature }, secretKey), true);
+  assert.equal(verifyFourPochWebhookSignature({ ...payload, amount: 126, signature }, secretKey), false);
+  assert.equal(verifyFourPochWebhookSignature({ ...payload, signature: 'invalid' }, secretKey), false);
 });

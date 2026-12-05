@@ -1,32 +1,48 @@
-# MonCash checkout through 4Poch
+# 4Poch HTG sandbox checkout
 
-The marketplace checkout offers MonCash only. `create-order` creates the order and its 4Poch payment; the browser redirects to the HTTPS checkout URL returned by 4Poch. The return page does not mark an order paid by itself: `payment-status` and the webhook retrieve the payment from 4Poch and verify the stored ID, amount, currency, and method before the server-only Supabase RPC records payment and ledger entries.
+The marketplace checkout creates a server-priced order through `netlify/functions/create-order.js`, then the server creates a 4Poch HTG payment. The browser only receives `checkout_url` and redirects to it. The external gateway request uses `payment_method: "4poch_htg"`; the app keeps its existing internal `moncash` payment record for compatibility with its order and ledger schema.
 
-## Required server configuration
+An order is marked paid only after either:
 
-Set these variables in Netlify's private environment settings for deployment:
+- the signed webhook at `/.netlify/functions/moncash-webhook` is accepted, after which the server fetches the payment from 4Poch and checks its status, amount, currency, method, and saved payment ID; or
+- the return page calls `payment-status`, which performs the same authoritative GET check.
 
-- `FOURPOCH_API_KEY`
-- `FOURPOCH_SECRET_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `SUPABASE_URL` (optional if using the configured project URL)
-- `SITE_ORIGIN` (the public site origin; may contain comma-separated allowed origins)
+The webhook signature is HMAC-SHA256 of the JSON payload with the `signature` property excluded; that property contains the resulting hex digest. Signature comparison is constant-time. A redirect to the return page does not itself confirm payment.
 
-Never put either 4Poch key or the Supabase service-role key in browser code or send them in chat.
+## Environment variables
 
-For local Netlify Dev, the project must be linked to the Netlify site and the CLI must be logged in before site environment variables are available. If the keys are scoped to the production context, start the local server with:
+Set these only in the server environment:
+
+- `POCH_API_KEY` — use a key beginning with `test_gw_` for sandbox.
+- `POCH_SECRET_KEY` — pair it with the `test_sk_` secret from the same sandbox.
+- `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service role key.
+- `SUPABASE_URL` — optional if using the configured project URL.
+- `SITE_ORIGIN` — public site origin; may contain comma-separated allowed origins.
+
+For local development, copy `.env.example` to `.env` in the repository root and replace the placeholders with your test gateway keys and Supabase service role key. `.env` is Git-ignored. Restart Netlify Dev after changing it. Never place either 4Poch key or the Supabase service-role key in browser code or send them in chat.
+
+For Netlify deployment, add the same variables under the site's private environment-variable settings, selecting sandbox keys and sandbox mode in the 4Poch Gateway settings. Do not mix test and live keys. The function also rejects mismatched key prefixes.
+
+## Test API credentials
+
+Before testing a payment, verify the keys with this PowerShell command:
 
 ```powershell
-netlify dev --context production --dir _site --functions netlify/functions --no-open --port 8888
+curl.exe -sS "https://4poch.com/api/gateway/v1/methods" `
+  -H "X-API-Key: $env:POCH_API_KEY" `
+  -H "X-Secret-Key: $env:POCH_SECRET_KEY" `
+  -H "Accept: application/json"
 ```
 
-Alternatively, copy `.env.example` to `.env` in the repository root, replace the placeholders with the test keys and service-role key, then stop and restart Netlify Dev. The `.env` file is Git-ignored. Do not copy the placeholder values from `.env.example` as real credentials.
+Both headers are required. The endpoint must include `/api/`. A 401 response means to check, in order: both headers are present; their exact names are `X-API-Key` and `X-Secret-Key`; no spaces remain in the values; both keys are from the same test or live pair; the URL includes `/api/`; sandbox mode is enabled in the Gateway settings.
 
-Apply `supabase-migration-fourpoch-marketplace-payments.sql` after `supabase-schema-marketplace-ledger.sql` before creating marketplace orders. Configure the 4Poch webhook to call:
+## Webhook and database setup
+
+Configure the 4Poch webhook URL as:
 
 `https://<your-site>/.netlify/functions/moncash-webhook`
 
-The webhook is only a notification; the server fetches authoritative payment details from 4Poch before confirming an order.
+Apply `supabase-migration-fourpoch-marketplace-payments.sql` after `supabase-schema-marketplace-ledger.sql` before creating marketplace orders.
 
 ## Local test
 
@@ -37,4 +53,4 @@ bundle exec jekyll build
 netlify dev --dir _site --functions netlify/functions --no-open --port 8888
 ```
 
-Open the Netlify Dev address, add an available product to the cart, and complete checkout. Do not use `jekyll serve` to test `/.netlify/functions/*`; it serves only static files. No live deployment is required for local testing.
+Open the Netlify Dev address, add an available product to the cart, and complete checkout. The checkout uses `4poch_htg`; sandbox payments auto-complete without moving real money. Do not use `jekyll serve` to test `/.netlify/functions/*`; it serves only static files.

@@ -1,12 +1,20 @@
 const axios = require('axios');
+const crypto = require('crypto');
 
 const API_BASE_URL = 'https://4poch.com/api/gateway/v1';
 
 function getFourPochCredentials(env = process.env) {
-  const apiKey = String(env.FOURPOCH_API_KEY || '').trim();
-  const secretKey = String(env.FOURPOCH_SECRET_KEY || '').trim();
+  const apiKey = String(env.POCH_API_KEY || '').trim();
+  const secretKey = String(env.POCH_SECRET_KEY || '').trim();
   if (!apiKey || !secretKey) {
-    throw new Error('Fonksyon an pa jwenn kle 4Poch yo. Pou Netlify Dev lokal, mete FOURPOCH_API_KEY ak FOURPOCH_SECRET_KEY nan fichye .env ki nan rasin pwojè a, epi rekòmanse Netlify Dev.');
+    throw new Error('Fonksyon an pa jwenn kle 4Poch yo. Mete POCH_API_KEY ak POCH_SECRET_KEY nan anviwònman sèvè a.');
+  }
+  const isTestApiKey = apiKey.startsWith('test_gw_');
+  const isTestSecretKey = secretKey.startsWith('test_sk_');
+  const isLiveApiKey = apiKey.startsWith('gw_') && !isTestApiKey;
+  const isLiveSecretKey = secretKey.startsWith('sk_') && !isTestSecretKey;
+  if (!((isTestApiKey && isTestSecretKey) || (isLiveApiKey && isLiveSecretKey))) {
+    throw new Error('Kle 4Poch yo pa matche: sèvi ak yon pè test_gw_/test_sk_ oswa yon pè gw_/sk_.');
   }
   return { apiKey, secretKey };
 }
@@ -33,29 +41,21 @@ async function createFourPochPayment({
 }) {
   const credentials = getFourPochCredentials();
   const { redirectUrl, cancelUrl } = getFourPochReturnUrls(orderId, checkoutReference);
-  const response = await axios.post(`${API_BASE_URL}/payments`, {
+  const response = await requestFourPoch('post', '/payments', {
     amount: Number(amount),
     currency: 'HTG',
-    payment_method: 'moncash',
+    payment_method: '4poch_htg',
     redirect_url: redirectUrl,
     cancel_url: cancelUrl,
     customer_name: customerName || undefined,
     customer_phone: customerPhone || undefined,
     customer_email: customerEmail || undefined,
     description: `Boutique Piyay - ${orderId}`
-  }, {
-    headers: {
-      'X-API-Key': credentials.apiKey,
-      'X-Secret-Key': credentials.secretKey,
-      'Content-Type': 'application/json',
-      Accept: 'application/json'
-    },
-    timeout: 15000
-  });
+  }, credentials);
 
   const payment = response.data?.data;
   if (response.data?.success !== true || !payment?.payment_id || !payment?.checkout_url) {
-    throw new Error(response.data?.message || '4Poch pa retounen lyen checkout la.');
+    throwGatewayResponseError(response);
   }
   assertFourPochCheckoutUrl(payment.checkout_url);
   return {
@@ -66,23 +66,16 @@ async function createFourPochPayment({
 
 async function getFourPochPayment(paymentId) {
   const credentials = getFourPochCredentials();
-  const response = await axios.get(`${API_BASE_URL}/payments/${encodeURIComponent(String(paymentId))}`, {
-    headers: {
-      'X-API-Key': credentials.apiKey,
-      'X-Secret-Key': credentials.secretKey,
-      Accept: 'application/json'
-    },
-    timeout: 15000
-  });
+  const response = await requestFourPoch('get', `/payments/${encodeURIComponent(String(paymentId))}`, undefined, credentials);
   const payment = response.data?.data;
   if (response.data?.success !== true || !payment?.payment_id) {
-    throw new Error(response.data?.message || '4Poch pa t kapab jwenn detay peman an.');
+    throwGatewayResponseError(response);
   }
   return payment;
 }
 
 function isFourPochPaymentCompleted(payment) {
-  return ['completed', 'successful', 'success', 'paid'].includes(String(payment?.status || '').toLowerCase());
+  return String(payment?.status || '').toLowerCase() === 'completed';
 }
 
 function isFourPochPaymentRetryable(payment) {
@@ -97,11 +90,74 @@ function assertFourPochCheckoutUrl(value) {
   }
 }
 
+async function requestFourPoch(method, path, body, credentials = getFourPochCredentials()) {
+  const config = {
+    headers: {
+      'X-API-Key': credentials.apiKey,
+      'X-Secret-Key': credentials.secretKey,
+      Accept: 'application/json',
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
+    },
+    timeout: 15000
+  };
+  try {
+    return method === 'post'
+      ? await axios.post(`${API_BASE_URL}${path}`, body, config)
+      : await axios.get(`${API_BASE_URL}${path}`, config);
+  } catch (error) {
+    if (error.response) {
+      console.error('4Poch API request failed:', {
+        status: error.response.status,
+        response: error.response.data
+      });
+    }
+    throw error;
+  }
+}
+
+function throwGatewayResponseError(response) {
+  console.error('4Poch API request failed:', {
+    status: response.status,
+    response: response.data
+  });
+  const error = new Error(response.data?.message || '4Poch pa retounen repons li te espere a.');
+  error.response = { status: response.status, data: response.data };
+  throw error;
+}
+
+function getFourPochErrorMessage(error) {
+  const status = Number(error?.response?.status);
+  const responseBody = error?.response?.data;
+  const messages = {
+    400: '4Poch rejte paramèt peman yo (400).',
+    401: '4Poch pa aksepte kle API yo (401). Verifye POCH_API_KEY, POCH_SECRET_KEY ak mòd sandbox lan.',
+    404: '4Poch pa jwenn resous peman an (404).',
+    429: '4Poch limite demann yo (429). Tann yon ti moman epi eseye ankò.',
+    500: '4Poch gen yon pwoblèm sou sèvè li (500). Eseye ankò pita.'
+  };
+  const baseMessage = messages[status] || `4Poch pa t kapab prepare peman an (HTTP ${status || 'enkoni'}).`;
+  const detail = typeof responseBody?.message === 'string' ? responseBody.message.trim() : '';
+  return detail ? `${baseMessage} Detay: ${detail}` : baseMessage;
+}
+
+function verifyFourPochWebhookSignature(payload, secretKey) {
+  const signature = String(payload?.signature || '');
+  if (!/^[a-f0-9]{64}$/i.test(signature) || !payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return false;
+  }
+  const { signature: _signature, ...unsignedPayload } = payload;
+  const expected = crypto.createHmac('sha256', secretKey).update(JSON.stringify(unsignedPayload)).digest();
+  const provided = Buffer.from(signature, 'hex');
+  return provided.length === expected.length && crypto.timingSafeEqual(provided, expected);
+}
+
 module.exports = {
   getFourPochCredentials,
   getFourPochReturnUrls,
   createFourPochPayment,
   getFourPochPayment,
   isFourPochPaymentCompleted,
-  isFourPochPaymentRetryable
+  isFourPochPaymentRetryable,
+  getFourPochErrorMessage,
+  verifyFourPochWebhookSignature
 };

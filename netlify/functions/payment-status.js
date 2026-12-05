@@ -1,6 +1,7 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
+const { getFourPochErrorMessage } = require('./_fourpoch-client');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -61,7 +62,11 @@ exports.handler = async (event) => {
     }, headers);
   } catch (error) {
     console.error('Unable to verify 4Poch payment return:', error.message || error);
-    return respond(502, { error: 'Nou pa t kapab verifye peman an kounye a. Eseye rechaje paj la.' }, headers);
+    return respond(502, {
+      error: error.response
+        ? getFourPochErrorMessage(error)
+        : 'Nou pa t kapab verifye peman an kounye a. Eseye rechaje paj la.'
+    }, headers);
   }
 };
 

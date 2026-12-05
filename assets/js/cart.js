@@ -1092,7 +1092,7 @@ window.submitOrder = async function() {
 
   if (button) {
     button.disabled = true;
-    button.textContent = 'Ap prepare peman MonCash la...';
+    button.textContent = 'Ap prepare peman 4Poch HTG la...';
   }
   try {
     let idempotencyKey = localStorage.getItem('bp_checkout_idempotency');
@@ -1144,7 +1144,7 @@ window.submitOrder = async function() {
     alert(`Erè: ${error.message}`);
     if (button) {
       button.disabled = false;
-      button.textContent = originalButtonText || 'KONFIME & PEYE AK MONCASH →';
+      button.textContent = originalButtonText || 'KONFIME & PEYE AK 4POCH HTG →';
     }
   }
 };

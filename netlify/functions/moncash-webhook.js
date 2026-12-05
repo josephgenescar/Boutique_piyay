@@ -1,6 +1,11 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const { confirmFourPochMarketplacePaymentById } = require('./_fourpoch-marketplace');
+const {
+  getFourPochCredentials,
+  getFourPochErrorMessage,
+  verifyFourPochWebhookSignature
+} = require('./_fourpoch-client');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -16,7 +21,20 @@ exports.handler = async (event) => {
   } catch {
     return respond(400, { error: 'Invalid webhook payload' });
   }
-  const paymentId = String(payload.payment_id || payload.data?.payment_id || payload.id || '').trim();
+  let credentials;
+  try {
+    credentials = getFourPochCredentials();
+  } catch (error) {
+    console.error('4Poch webhook credentials are not configured:', error.message);
+    return respond(503, { error: '4Poch webhook is not configured' });
+  }
+  if (!verifyFourPochWebhookSignature(payload, credentials.secretKey)) {
+    return respond(401, { error: 'Invalid 4Poch webhook signature' });
+  }
+  if (payload.event !== 'payment.completed' || String(payload.status || '').toLowerCase() !== 'completed') {
+    return respond(400, { error: 'Unsupported 4Poch webhook event' });
+  }
+  const paymentId = String(payload.payment_id || '').trim();
   if (!paymentId) return respond(400, { error: 'Payment ID is required' });
 
   try {
@@ -27,7 +45,9 @@ exports.handler = async (event) => {
     return respond(200, { received: true, payment_status: result.payment_status });
   } catch (error) {
     console.error('4Poch webhook verification failed:', error.message || error);
-    return respond(502, { error: 'Unable to verify payment with 4Poch' });
+    return respond(502, {
+      error: error.response ? getFourPochErrorMessage(error) : 'Unable to verify payment with 4Poch'
+    });
   }
 };
 

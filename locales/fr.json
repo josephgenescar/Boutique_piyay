@@ -332,7 +332,7 @@
       "section_1_title": "1. Introduction",
       "section_1_text": "Bienvenue sur Boutique Piyay. En utilisant notre plateforme, vous acceptez de respecter les présentes conditions. Notre service facilite la vente de produits entre des vendeurs tiers et des acheteurs en Haïti.",
       "section_2_title": "2. Commandes et Paiements",
-      "section_2_text": "Les clients paient avec MonCash via 4Poch au checkout de Boutique Piyay. Après le paiement, le système vérifie la transaction auprès de 4Poch avant de confirmer la commande. Ne payez pas directement le vendeur.",
+      "section_2_text": "Les clients paient avec 4Poch HTG au checkout de Boutique Piyay. Après le paiement, le système vérifie la transaction auprès de 4Poch avant de confirmer la commande. Ne payez pas directement le vendeur.",
       "section_3_title": "3. Livraison",
       "section_3_text": "Les délais de livraison dépendent de la localisation du produit (Saint-Domingue ou local). Les frais de livraison sont calculés automatiquement ou confirmés par le livreur avant le déplacement.",
       "section_4_title": "4. Responsabilité des Vendeurs",
@@ -378,7 +378,7 @@
       "question_1": "Comment la livraison fonctionne-t-elle ?",
       "answer_1": "Les délais sont estimatifs : environ 3 à 5 jours pour un produit venant de Saint-Domingue et 24 à 48 heures pour un produit déjà en Haïti. Le délai exact peut varier selon le produit et sa localisation.",
       "question_2": "Comment puis-je payer ?",
-      "answer_2": "Choisissez MonCash via 4Poch au checkout. Vous serez redirigé vers la page de paiement 4Poch pour régler votre commande. Le système vérifie le paiement avant de confirmer la commande; ne payez pas directement le vendeur.",
+      "answer_2": "Choisissez 4Poch HTG au checkout. Vous serez redirigé vers la page de paiement 4Poch pour régler votre commande. Le système vérifie le paiement avant de confirmer la commande; ne payez pas directement le vendeur.",
       "question_3": "Puis-je vendre mes propres produits ?",
       "answer_3": "Oui ! Cliquez sur 'Vann pa w', créez un compte vendeur, puis commencez à ajouter vos produits sur le marché.",
       "question_4": "Que dois-je faire si un produit a un problème ?",
@@ -412,12 +412,12 @@
       "placeholder_address": "Ex : 45, rue des Fleurs, Port-au-Prince",
       "select_zone": "-- Choisissez --",
       "payment_title": "💳 Mode de paiement",
-      "payment_moncash": "MonCash via 4Poch",
-      "payment_moncash_desc": "Après confirmation de la commande, vous serez redirigé vers la page de paiement 4Poch pour régler avec MonCash.",
-      "confirm_button": "CONFIRMER & PAYER AVEC MONCASH →",
+      "payment_moncash": "4Poch HTG",
+      "payment_moncash_desc": "Après confirmation de la commande, vous serez redirigé vers la page de paiement 4Poch pour payer en gourdes.",
+      "confirm_button": "CONFIRMER & PAYER AVEC 4POCH HTG →",
       "guide_title": "Comment fonctionne le paiement :",
       "guide_step_1": "1. Vérifiez les produits et les informations de livraison.",
-      "guide_step_2": "2. Le seul mode de paiement est MonCash via 4Poch.",
+      "guide_step_2": "2. Le mode de paiement est 4Poch HTG.",
       "guide_step_3": "3. Après confirmation, vous serez redirigé vers 4Poch pour payer.",
       "guide_step_4": "4. 4Poch vérifiera la transaction et vous redirigera vers Boutique Piyay.",
       "summary_badge": "Résumé de l’achat",
@@ -429,7 +429,7 @@
       "customer_label_address": "Adresse",
       "empty_cart": "Aucun produit dans le panier.",
       "total_label": "Total à payer",
-      "summary_note": "Vérifiez les détails, puis payez en toute sécurité avec MonCash via 4Poch."
+      "summary_note": "Vérifiez les détails, puis payez en toute sécurité avec 4Poch HTG."
     }
   },
     "admin": {

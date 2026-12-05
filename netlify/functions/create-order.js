@@ -4,7 +4,8 @@ const {
   getFourPochCredentials,
   createFourPochPayment,
   getFourPochPayment,
-  isFourPochPaymentRetryable
+  isFourPochPaymentRetryable,
+  getFourPochErrorMessage
 } = require('./_fourpoch-client');
 const { sendPushToUserIds } = require('./_push-delivery');
 const { sendTransactionalEmail } = require('./_transactional-email');
@@ -39,7 +40,7 @@ exports.handler = async (event) => {
     }
     if (!supabase) return respond(500, { error: 'Payment service is not configured' }, headers);
     const paymentMethod = String(body.payment_method || '').toLowerCase();
-    if (paymentMethod !== 'moncash') return respond(400, { error: 'Only MonCash through 4Poch is available at checkout.' }, headers);
+    if (paymentMethod !== 'moncash') return respond(400, { error: 'Only 4Poch HTG is available at checkout.' }, headers);
     try {
       getFourPochCredentials();
     } catch (error) {
@@ -80,8 +81,9 @@ exports.handler = async (event) => {
   } catch (error) {
     console.error('Create marketplace order failed:', error.message);
     if (error.response) {
+      console.error('4Poch response body:', JSON.stringify(error.response.data));
       return respond(502, {
-        error: '4Poch pa t kapab pare peman an. Kòmand lan rete an sekirite; eseye ankò ak menm panier an.'
+        error: getFourPochErrorMessage(error)
       }, headers);
     }
     return respond(400, {

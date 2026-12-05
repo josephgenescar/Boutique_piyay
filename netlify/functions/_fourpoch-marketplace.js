@@ -24,9 +24,10 @@ async function confirmFourPochMarketplacePayment(supabase, orderGroupId, payment
 
   const amount = Number(gatewayPayment.amount);
   const expectedAmount = Number(storedPayment.expected_amount);
+  const gatewayMethod = String(gatewayPayment.payment_method || '').toLowerCase();
   if (!Number.isFinite(amount) || Math.round(amount * 100) !== Math.round(expectedAmount * 100)
     || String(gatewayPayment.currency || '').toUpperCase() !== String(storedPayment.currency).toUpperCase()
-    || String(gatewayPayment.payment_method || '').toLowerCase() !== 'moncash') {
+    || !['4poch_htg', 'moncash'].includes(gatewayMethod)) {
     throw new Error('Completed 4Poch payment does not match the order amount, currency, or method.');
   }
 
@@ -35,7 +36,7 @@ async function confirmFourPochMarketplacePayment(supabase, orderGroupId, payment
     p_payment_id: paymentId,
     p_amount: amount,
     p_currency: String(gatewayPayment.currency).toUpperCase(),
-    p_payment_method: String(gatewayPayment.payment_method).toLowerCase()
+    p_payment_method: 'moncash'
   });
   if (confirmationError) throw confirmationError;
   return { payment_status: 'paid', gateway_status: gatewayPayment.status };
