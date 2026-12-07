@@ -8,6 +8,7 @@ const {
   searchCatalog,
   getSupportReply,
   loadSystemPrompt,
+  askGroq,
   handler
 } = require('../netlify/functions/ai-chat');
 
@@ -25,15 +26,14 @@ test('AI function initializes Supabase Realtime with Node-compatible WebSocket t
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('customer payment guidance says pay Boutique Piyay, not the seller', () => {
+test('customer payment guidance uses 4Poch and warns not to pay the seller directly', () => {
   const creoleReply = getSupportReply('Kijan m peye ak MonCash?', 'ht').toLowerCase();
   const frenchReply = getSupportReply('Comment payer par NatCash ?', 'fr').toLowerCase();
 
-  assert.match(creoleReply, /boutique piyay/);
-  assert.match(creoleReply, /bp/);
+  assert.match(creoleReply, /4poch htg sèlman/);
   assert.match(creoleReply, /pa peye vandè a dirèkteman/);
-  assert.match(frenchReply, /boutique piyay/);
-  assert.match(frenchReply, /ne payez pas le vendeur directement/);
+  assert.match(frenchReply, /propose uniquement 4poch htg/);
+  assert.match(frenchReply, /ne payez pas directement le vendeur/);
 });
 
 test('AI prompt file contains the current payment policy and safe-response rules', () => {
@@ -99,8 +99,32 @@ test('AI endpoint answers payment questions from verified policy without model o
   const result = JSON.parse(response.body);
 
   assert.equal(response.statusCode, 200);
-  assert.match(result.reply, /Boutique Piyay/);
-  assert.match(result.reply, /kòd BP/);
+  assert.match(result.reply, /4Poch HTG sèlman/);
   assert.match(result.reply, /Pa peye vandè a dirèkteman/);
   assert.deepEqual(result.products, []);
+});
+
+test('AI reports a missing Groq key instead of returning a success-shaped fallback', async () => {
+  const previousKey = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+  try {
+    await assert.rejects(askGroq('Bonjou', 'ht'), /GROQ_API_KEY is not configured/);
+  } finally {
+    if (previousKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousKey;
+  }
+});
+
+test('AI logs a useful Groq HTTP status without exposing the API key', async () => {
+  const previousKey = process.env.GROQ_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.GROQ_API_KEY = ' test-groq-key ';
+  global.fetch = async () => ({ ok: false, status: 401 });
+  try {
+    await assert.rejects(askGroq('Bonjou', 'ht'), /Groq returned 401/);
+  } finally {
+    if (previousKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousKey;
+    global.fetch = previousFetch;
+  }
 });

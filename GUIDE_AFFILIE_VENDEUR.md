@@ -24,7 +24,7 @@
 3. Dashboard lan bay de kalite lyen:
    - **Lyen envitasyon machann**: lè nouvo machann nan peye 1,000 HTG epi admin apwouve aplikasyon an, afilye a resevwa **375 HTG (37.5% frè a)**.
    - **Lyen pwodwi**: ouvri “Lyen pwodwi”, chwazi pwodwi a epi kopye lyen ki gen kòd afilye a.
-4. Pou yon pwodwi ki vann atravè lyen afilye, komisyon estanda total la se **20%** sou pri pwodwi a: afilye a touche **10%**, platfòm nan kenbe **10%**, epi machann nan resevwa rès **80%**. To total la ka chanje si admin mete yon règ espesyal. Frè livrezon pa antre nan baz komisyon sa a.
+4. Pou yon pwodwi ki vann atravè lyen afilye, komisyon total la se **45%** sou pri pwodwi a: afilye a touche **30%**, platfòm nan kenbe **15%**, epi machann nan resevwa **55%**. San lyen afilye, platfòm nan resevwa tout **45%** la. Frè livrezon pa antre nan baz komisyon sa a.
 5. Komisyon pwodwi a rete an atant pandan livrezon ak peryòd ranbousman an; anilasyon oswa ranbousman anile komisyon ki gen rapò ak kòmand lan. Komisyon machann 375 HTG la vin disponib sèlman apre verifikasyon peman ak apwobasyon.
 6. Lè balans ki disponib la rive nan minimòm retrè a, afilye a mete destinasyon MonCash/NatCash/labank li epi mande retrè. Admin trete transfè yo manyèlman.
 
@@ -32,7 +32,7 @@
 
 - Lyen pwodwi a gen `ref=KÒD-AFILYE`. Lè paj pwodwi a louvri, kòd la konsève nan navigatè kliyan an epi yo voye l ak kòmand lan. Yon lòt lyen afilye ka ranplase kòd ki te la anvan an; netwaye done navigatè a efase attribution lan tou.
 - Klik oswa enskripsyon sèlman pa bay komisyon otomatikman.
-- Komisyon pwodwi yo kalkile sou pri pwodwi a; to platfòm la ka varye si admin mete yon règ espesyal sou yon pwodwi, machann oswa kategori.
+- Komisyon pwodwi yo kalkile sou pri pwodwi a; pousantaj estanda a se 45% epi se sou nouvo kòmand yo li aplike.
 - Pou kesyon sou frè/ranbousman, verifye tranzaksyon an nan kont ofisyèl la anvan ou apwouve aplikasyon an. Pa janm mande kliyan oswa machann pataje modpas MonCash yo.
 
 ## Français
@@ -59,7 +59,7 @@
 3. Le tableau propose deux types de liens :
    - **Lien d’invitation vendeur** : lorsque le nouveau vendeur paie 1 000 HTG et que l’admin approuve sa demande, l’affilié reçoit **375 HTG (37,5 % des frais)**.
    - **Lien produit** : ouvrez « Liens produits », choisissez un produit et copiez le lien contenant votre code affilié.
-4. Pour une vente via un lien affilié, la commission standard totale est de **20 %** du prix du produit : l’affilié reçoit **10 %**, la plateforme conserve **10 % nets** et le vendeur reçoit les **80 %** restants. Le taux total peut varier si l’admin définit une règle spéciale. Les frais de livraison ne sont pas inclus dans cette base.
+4. Pour une vente via un lien affilié, la commission totale est de **45 %** du prix du produit : l’affilié reçoit **30 %**, la plateforme conserve **15 %** et le vendeur reçoit **55 %**. Sans lien affilié, la plateforme reçoit les **45 %**. Les frais de livraison ne sont pas inclus dans cette base.
 5. La commission produit reste en attente pendant la livraison et le délai de remboursement; une annulation ou un remboursement annule la commission associée. La commission vendeur de 375 HTG n’est disponible qu’après vérification du paiement et approbation.
 6. Lorsque le solde disponible atteint le minimum de retrait, l’affilié enregistre son moyen de paiement MonCash/NatCash/bancaire et demande un retrait. Les transferts sont traités manuellement par l’admin.
 
@@ -67,16 +67,16 @@
 
 - Le lien produit contient `ref=CODE-AFFILIÉ`. À l’ouverture de la page, le code est conservé dans le navigateur du client et transmis à la commande. Un autre lien affilié peut remplacer le code précédent; effacer les données du navigateur supprime également cette attribution.
 - Un clic ou une inscription seule ne génère pas automatiquement de commission.
-- Les commissions produit sont calculées sur le prix du produit; le taux de la plateforme peut varier si l’admin définit une règle spéciale par produit, vendeur ou catégorie.
+- Les commissions produit sont calculées sur le prix du produit; le taux standard de 45 % s’applique aux nouvelles commandes.
 - Avant d’approuver une demande ou d’effectuer un remboursement, vérifiez la transaction dans le compte officiel. Ne demandez jamais à un client ou vendeur son mot de passe MonCash.
 
 ## Mise en service technique / Mise en service technique
 
 1. Nan Supabase, kouri `supabase-schema-affiliate-program.sql` **apre** `supabase-schema.sql`, `supabase-schema-vendor-applications.sql` ak `supabase-schema-marketplace-ledger.sql`.
-   Pou yon baz Supabase ki deja enstale, kouri `supabase-migration-commission-policy-20-10-375.sql` nan SQL Editor. Sa mete to estanda pwodwi a nan 20%, pati afilye a nan mwatye komisyon an (10% lavant lan), epi komisyon referans machann nan nan 375 HTG. Nouvo kòmand yo sèvi ak nouvo to yo; ansyen kòmand ki poko peye yo kenbe montan ki te anrejistre lè kliyan an te kòmande, epi ansyen komisyon nan ledger la pa chanje.
-   Pour une base déjà installée, exécutez `supabase-migration-commission-policy-20-10-375.sql` dans le SQL Editor. Cette migration fixe le taux produit standard à 20 %, la part affilié à la moitié de cette commission (10 % de la vente) et le parrainage vendeur à 375 HTG. Les nouvelles commandes utilisent ces taux; les commandes déjà créées, même non payées, conservent leurs montants calculés à la commande et les anciennes commissions du ledger ne changent pas.
+   Pou yon baz Supabase ki deja enstale, kouri `supabase-migration-commission-split-45-30.sql` nan SQL Editor apre migrasyon ledger/afilye yo. Li mete komisyon estanda a nan 45%, pataj afilye a nan 30% pri pwodwi a (30% afilye, 15% platfòm), epi li mete règ espesyal ki te deja anrejistre yo nan 45% pou nouvo kòmand yo. Ansyen kòmand ak antre ledger yo konsève montan yo te genyen; pa kouri ansyen migrasyon 20%-10%-375 HTG la apre migrasyon 45%-30% sa a.
+   Pour une base Supabase déjà installée, exécutez `supabase-migration-commission-split-45-30.sql` dans le SQL Editor après les migrations du ledger et du programme affilié. Elle fixe la commission standard à 45 %, dont 30 % du prix produit pour l’affilié et 15 % pour la plateforme, et normalise à 45 % les anciennes règles spécifiques pour les nouvelles commandes. Les anciennes commandes et écritures du ledger conservent leurs montants; ne relancez pas l’ancienne migration 20 %-10 %-375 HTG après celle-ci.
 2. Dans Netlify, configurez `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, `MONCASH_CLIENT_ID` et `MONCASH_CLIENT_SECRET`. Utilisez `MONCASH_ENV=sandbox` pour les essais.
 3. Pour la production, configurez aussi `MONCASH_ENV=production`, `MONCASH_API_BASE_URL` et `MONCASH_CHECKOUT_BASE_URL` avec les URL de production fournies par MonCash. N’insérez jamais ces secrets dans le code ou le chat.
-4. Fè yon peman sandbox an premye, verifye li parèt “peye”, epi teste apwobasyon an ak sèl kredi 375 HTG la. Si yo refize aplikasyon an, ranbousman an fèt manyèlman ak referans tranzaksyon an anrejistre. Fè menm verifikasyon an ak distribisyon lavant 20% la: 10% afilye, 10% platfòm.
-   Faites d’abord un paiement sandbox, vérifiez qu’il apparaît « payé », puis testez l’approbation et le crédit unique de 375 HTG. Si la demande est refusée, effectuez le remboursement manuellement et enregistrez sa référence. Vérifiez aussi la répartition des ventes à 20 % : 10 % affilié et 10 % plateforme.
+4. Fè yon peman sandbox an premye, verifye li parèt “peye”, epi teste apwobasyon an ak sèl kredi 375 HTG la. Si yo refize aplikasyon an, ranbousman an fèt manyèlman ak referans tranzaksyon an anrejistre. Teste yon pwodwi 100 HTG: san afilye, platfòm nan resevwa 45 HTG; avèk afilye, afilye a resevwa 30 HTG, platfòm nan 15 HTG, machann nan 55 HTG.
+   Faites d’abord un paiement sandbox, vérifiez qu’il apparaît « payé », puis testez l’approbation et le crédit unique de 375 HTG. Si la demande est refusée, effectuez le remboursement manuellement et enregistrez sa référence. Testez un produit à 100 HTG : sans affilié, la plateforme reçoit 45 HTG; avec affilié, l’affilié reçoit 30 HTG, la plateforme 15 HTG et le vendeur 55 HTG.
 5. Les clés de production n’étant pas configurées dans le dépôt, aucun paiement réel ni remboursement réel ne peut être confirmé par les tests du code.

@@ -1191,60 +1191,59 @@ title: Akèy - Boutique Piyay
       }
       .btn-ad { padding: 10px 14px; font-size: 12px; }
     }
+    .main-header .header-main { padding: 8px 0; }
+    .main-header .search-form { height: 38px; }
+    .main-header .nav-scroll { gap: 16px; padding: 10px 15px; }
+    .main-header .nav-lnk { font-size: 12px; }
     .home-hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+      display: flex;
       align-items: center;
-      gap: clamp(24px, 5vw, 64px);
-      max-width: 1240px;
-      min-height: 0;
+      width: min(1320px, calc(100% - 32px));
+      max-width: 1320px;
+      min-height: clamp(400px, 36.5vw, 430px);
       margin: 22px auto 12px;
-      padding: clamp(24px, 3vw, 40px) clamp(24px, 5vw, 64px);
+      padding: clamp(32px, 4.4vw, 52px);
+      position: relative;
+      isolation: isolate;
       overflow: hidden;
       border-radius: 28px;
       color: #fff;
-      background-color: #0c302b;
-      background-image:
-        radial-gradient(ellipse at 82% 18%, rgba(245, 133, 76, 0.18), transparent 34%),
-        linear-gradient(125deg, #092b28 0%, #105447 58%, #123d36 100%);
+      background: #092b28;
       box-shadow: 0 24px 60px rgba(11, 48, 41, 0.18);
     }
-    .home-hero-copy { position: relative; z-index: 1; max-width: 600px; }
-    .home-hero h1 { margin: 0; max-width: 17ch; font-family: 'Sora', sans-serif; font-size: clamp(36px, 4vw, 54px); line-height: 1.08; font-weight: 800; letter-spacing: -0.045em; }
-    .home-hero p { max-width: 510px; margin: 20px 0 30px; color: #d9eee8; font-size: 16px; line-height: 1.7; }
+    .home-hero-copy { position: relative; z-index: 2; width: min(620px, 100%); }
+    .home-hero-eyebrow { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 17px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; color: #f0f7f4; background: rgba(4,31,28,0.38); box-shadow: 0 8px 24px rgba(0,0,0,0.12); font-size: 11px; font-weight: 800; letter-spacing: 0.055em; }
+    .home-hero-eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: #ff916b; box-shadow: 0 0 0 4px rgba(255,145,107,0.16); content: ''; }
+    .home-hero h1 { margin: 0; max-width: 15ch; font-family: 'Sora', sans-serif; font-size: clamp(38px, 3.9vw, 50px); line-height: 1.04; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; text-shadow: 0 3px 24px rgba(0,0,0,0.16); }
+    .home-hero p { max-width: 480px; margin: 18px 0 24px; color: #e2eee9; font-size: 15px; line-height: 1.65; text-shadow: 0 2px 12px rgba(0,0,0,0.18); }
     .home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .home-hero-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 21px; border: 1px solid rgba(255,255,255,0.7); border-radius: 10px; color: #103c34; background: #fff; text-decoration: none; font-size: 14px; font-weight: 800; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
-    .home-hero-actions a:last-child { border-color: #f27b51; color: #fff; background: #e96543; }
-    .home-hero-actions a:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+    .home-hero-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,0.8); border-radius: 11px; color: #103c34; background: #fff; box-shadow: 0 10px 26px rgba(0,0,0,0.16); text-decoration: none; font-size: 13px; font-weight: 800; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+    .home-hero-actions a:last-child { border-color: #ff916b; color: #fff; background: #e96543; }
+    .home-hero-actions a:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,0.22); }
     .home-hero-actions a:last-child:hover { background: #d95535; }
-    .home-hero-art { position: relative; min-width: 0; width: 100%; }
-    .home-hero-carousel { position: relative; width: 100%; overflow: hidden; border: 1px solid rgba(255,255,255,0.22); border-radius: 22px; background: rgba(255,255,255,0.08); box-shadow: 0 22px 50px rgba(0,0,0,0.2); }
-    .home-hero-track { display: flex; width: 100%; transition: transform 0.65s cubic-bezier(0.22,0.61,0.36,1); }
-    .home-hero-slide { position: relative; flex: 0 0 100%; min-width: 0; padding: 12px; }
-    .home-hero-slide-image-wrap { position: relative; height: clamp(250px, 31vw, 350px); overflow: hidden; border-radius: 15px; background: #e8eee8; }
-    .home-hero-slide img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform 0.65s ease; }
-    .home-hero-slide[aria-hidden="false"] img { transform: scale(1.025); }
-    .home-hero-slide-caption { position: absolute; right: 12px; bottom: 12px; left: 12px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 38px 16px 14px; border-radius: 0 0 15px 15px; color: #fff; background: linear-gradient(transparent, rgba(7,31,27,0.74)); }
-    .home-hero-slide-category { font-size: 15px; font-weight: 800; }
-    .home-hero-slide-product { max-width: 50%; overflow: hidden; color: rgba(255,255,255,0.82); font-size: 12px; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-    .home-hero-control { position: absolute; z-index: 2; top: 50%; display: grid; width: 42px; height: 42px; padding: 0; place-items: center; transform: translateY(-50%); border: 1px solid rgba(255,255,255,0.8); border-radius: 50%; color: #123c36; background: rgba(255,255,255,0.94); box-shadow: 0 4px 14px rgba(0,0,0,0.16); font: inherit; font-size: 26px; line-height: 1; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
-    .home-hero-control:hover { transform: translateY(-50%) scale(1.06); background: #fff; }
-    .home-hero-previous { left: 22px; }
-    .home-hero-next { right: 22px; }
-    .home-hero-dots { position: absolute; z-index: 2; right: 0; bottom: 22px; left: 0; display: flex; justify-content: center; gap: 7px; }
-    .home-hero-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: rgba(255,255,255,0.58); cursor: pointer; transition: width 0.2s ease, background 0.2s ease; }
-    .home-hero-dot[aria-current="true"] { width: 22px; background: #f27b51; }
+    .home-hero-carousel { position: absolute; z-index: 0; inset: 0; overflow: hidden; border-radius: inherit; }
+    .home-hero-track { position: absolute; inset: 0; }
+    .home-hero-slide { position: absolute; z-index: 0; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 900ms cubic-bezier(0.22,0.61,0.36,1); }
+    .home-hero-slide[aria-hidden="false"] { z-index: 1; opacity: 1; }
+    .home-hero-slide::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,35,32,0.9) 0%, rgba(5,35,32,0.72) 35%, rgba(5,35,32,0.3) 68%, rgba(5,35,32,0.12) 100%); content: ''; pointer-events: none; }
+    .home-hero-slide img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+    .home-hero-control { position: absolute; z-index: 3; right: 18px; bottom: 18px; display: grid; width: 32px; height: 32px; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,0.48); border-radius: 50%; color: #fff; background: rgba(8,41,36,0.42); backdrop-filter: blur(8px); font: inherit; font-size: 21px; line-height: 1; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
+    .home-hero-control:hover { transform: translateY(-2px); background: rgba(8,41,36,0.72); }
+    .home-hero-previous { right: 56px; }
+    .home-hero-dots { position: absolute; z-index: 3; right: 92px; bottom: 30px; display: flex; align-items: center; gap: 7px; }
+    .home-hero-dot { width: 7px; height: 7px; padding: 0; border: 1px solid rgba(255,255,255,0.72); border-radius: 99px; background: rgba(255,255,255,0.4); cursor: pointer; transition: width 0.25s ease, background 0.25s ease; }
+    .home-hero-dot[aria-current="true"] { width: 20px; background: #f27b51; }
     .home-hero-control:focus-visible, .home-hero-dot:focus-visible, .home-hero-actions a:focus-visible { outline: 3px solid #ffc08f; outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
-      .home-hero-track, .home-hero-slide img, .home-hero-control, .home-hero-dot, .home-hero-actions a { transition: none; }
+      .home-hero-slide, .home-hero-control, .home-hero-dot, .home-hero-actions a { transition: none; }
     }
-    .home-trust-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: 1200px; margin: 0 auto; padding: 18px 16px; border-bottom: 1px solid #dce5e2; color: #243b39; }
+    .home-trust-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: 1000px; margin: 0 auto; padding: 16px 14px; border-bottom: 1px solid #dce5e2; color: #243b39; }
     .home-trust-list span { font-size: 13px; font-weight: 750; }
     .home-trust-list span::before { content: '✓'; margin-right: 7px; color: #16846d; font-weight: 900; }
-    .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 1200px; margin: 0 auto 28px; padding: 18px 10px; border-bottom: 1px solid #dce5e2; }
-    .home-stat { padding: 5px 16px; text-align: center; border-right: 1px solid #dce5e2; }
+    .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 990px; margin: 0 auto 20px; padding: 14px 10px; border-bottom: 1px solid #dce5e2; }
+    .home-stat { padding: 4px 14px; text-align: center; border-right: 1px solid #dce5e2; }
     .home-stat:last-child { border-right: 0; }
-    .home-stat strong { display: block; color: #123c3a; font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .home-stat strong { display: block; color: #123c3a; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
     .home-stat span { display: block; margin-top: 4px; color: #536966; font-size: 12px; font-weight: 700; }
     .first-visit-guide { width: min(780px, calc(100% - 32px)); max-width: none; max-height: min(78vh, 640px); padding: 0; overflow: auto; border: 0; border-radius: 8px; color: #172a2a; background: #f7faf8; box-shadow: 0 24px 80px rgba(6, 28, 26, 0.28); font-family: 'Plus Jakarta Sans', sans-serif; }
     .first-visit-guide::backdrop { background: rgba(10, 31, 30, 0.68); backdrop-filter: blur(4px); }
@@ -1264,19 +1263,20 @@ title: Akèy - Boutique Piyay
     .guide-option:nth-child(3) a { background: #276b82; }
     .guide-skip { display: block; margin: 20px auto 0; padding: 8px 12px; border: 0; background: transparent; color: #536966; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; }
     @media (max-width: 700px) {
-      .home-hero { grid-template-columns: 1fr; gap: 20px; min-height: 0; margin: 14px 12px 10px; padding: 22px 18px 18px; border-radius: 22px; }
-      .home-hero h1 { max-width: 19ch; font-size: clamp(32px, 8vw, 42px); }
-      .home-hero p { margin: 14px 0 20px; font-size: 14px; }
-      .home-hero-art { min-height: 0; }
-      .home-hero-carousel { border-radius: 17px; }
-      .home-hero-slide { padding: 8px; }
-      .home-hero-slide-image-wrap { height: clamp(220px, 67vw, 310px); border-radius: 12px; }
-      .home-hero-slide-caption { right: 8px; bottom: 8px; left: 8px; padding: 34px 12px 12px; border-radius: 0 0 12px 12px; }
-      .home-hero-control { width: 36px; height: 36px; font-size: 23px; }
-      .home-hero-previous { left: 15px; }
-      .home-hero-next { right: 15px; }
-      .home-hero-dots { bottom: 16px; }
-      .home-hero-actions a { min-height: 48px; }
+      .home-hero { width: auto; height: clamp(290px, 78vw, 340px); min-height: 0; margin: 14px 12px 10px; padding: 20px 16px 52px; align-items: center; border-radius: 20px; }
+      .home-hero-copy { width: min(78%, 420px); }
+      .home-hero-eyebrow { margin-bottom: 10px; padding: 6px 9px; font-size: 9px; letter-spacing: 0.03em; }
+      .home-hero h1 { max-width: 18ch; font-size: clamp(22px, 6.2vw, 29px); line-height: 1.03; }
+      .home-hero p { max-width: 280px; margin: 10px 0 13px; font-size: 11.5px; line-height: 1.4; }
+      .home-hero-slide::after { background: linear-gradient(90deg, rgba(5,35,32,0.94) 0%, rgba(5,35,32,0.76) 58%, rgba(5,35,32,0.2) 100%), linear-gradient(0deg, rgba(5,35,32,0.24), transparent 45%); }
+      .home-hero-slide img { object-position: 58% center; }
+      .home-hero-control { right: 10px; bottom: 10px; width: 30px; height: 30px; }
+      .home-hero-previous { right: 45px; }
+      .home-hero-dots { right: 82px; bottom: 21px; gap: 5px; }
+      .home-hero-dot { width: 6px; height: 6px; }
+      .home-hero-dot[aria-current="true"] { width: 16px; }
+      .home-hero-actions { width: 100%; flex-direction: row; align-items: center; gap: 7px; }
+      .home-hero-actions a { flex: 1 1 0; min-width: 0; min-height: 35px; padding: 0 5px; border-radius: 8px; font-size: clamp(9px, 2.6vw, 10px); white-space: nowrap; }
       .home-trust-list { justify-content: flex-start; gap: 10px 16px; }
       .home-trust-list span { font-size: 12px; }
       .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1475,57 +1475,41 @@ title: Akèy - Boutique Piyay
 </script>
 
 <section class="home-hero" aria-labelledby="home-hero-title">
+  <div class="home-hero-carousel" id="home-hero-carousel" role="region" aria-label="Produits par catégorie" aria-roledescription="carrousel">
+    <div class="home-hero-track" id="home-hero-track" aria-live="off">
+      <div class="home-hero-slide" data-hero-category="habillement" role="group" aria-roledescription="diapositive" aria-label="1 sur 5" aria-hidden="false">
+        <img data-src="https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" data-srcset="https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400 800w, https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800 1600w, https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=1200 2400w" data-sizes="(max-width: 700px) calc(100vw - 24px), 1240px" data-fallback-src="https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400" data-backup-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" alt="Mode et accessoires" loading="eager" fetchpriority="high">
+      </div>
+      <div class="home-hero-slide" data-hero-category="beaute" role="group" aria-roledescription="diapositive" aria-label="2 sur 5" aria-hidden="true">
+        <img data-src="https://cdn.scenesku.com/resources/beauty_skincare_hero_banner_floral_luxury.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" data-srcset="https://cdn.scenesku.com/resources/beauty_skincare_hero_banner_floral_luxury.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400 800w, https://cdn.scenesku.com/resources/beauty_skincare_hero_banner_floral_luxury.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800 1600w, https://cdn.scenesku.com/resources/beauty_skincare_hero_banner_floral_luxury.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=1200 2400w" data-sizes="(max-width: 700px) calc(100vw - 24px), 1240px" data-fallback-src="https://cdn.scenesku.com/resources/beauty_skincare_hero_banner_floral_luxury.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400" data-backup-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" alt="Beauté et cosmétiques" loading="lazy">
+      </div>
+      <div class="home-hero-slide" data-hero-category="electronique" role="group" aria-roledescription="diapositive" aria-label="3 sur 5" aria-hidden="true">
+        <img data-src="https://cdn.scenesku.com/resources/electronics_gaming_hero_banner_modern_tech_setup.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" data-srcset="https://cdn.scenesku.com/resources/electronics_gaming_hero_banner_modern_tech_setup.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400 800w, https://cdn.scenesku.com/resources/electronics_gaming_hero_banner_modern_tech_setup.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800 1600w, https://cdn.scenesku.com/resources/electronics_gaming_hero_banner_modern_tech_setup.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=1200 2400w" data-sizes="(max-width: 700px) calc(100vw - 24px), 1240px" data-fallback-src="https://cdn.scenesku.com/resources/electronics_gaming_hero_banner_modern_tech_setup.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400" data-backup-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" alt="Électronique" loading="lazy">
+      </div>
+      <div class="home-hero-slide" data-hero-category="maison" role="group" aria-roledescription="diapositive" aria-label="4 sur 5" aria-hidden="true">
+        <img data-src="https://cdn.scenesku.com/resources/furniture_hero_banner_modern_living_room.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" data-srcset="https://cdn.scenesku.com/resources/furniture_hero_banner_modern_living_room.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400 800w, https://cdn.scenesku.com/resources/furniture_hero_banner_modern_living_room.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800 1600w, https://cdn.scenesku.com/resources/furniture_hero_banner_modern_living_room.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=1200 2400w" data-sizes="(max-width: 700px) calc(100vw - 24px), 1240px" data-fallback-src="https://cdn.scenesku.com/resources/furniture_hero_banner_modern_living_room.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400" data-backup-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" alt="Maison et décoration" loading="lazy">
+      </div>
+      <div class="home-hero-slide" data-hero-category="artisanat" role="group" aria-roledescription="diapositive" aria-label="5 sur 5" aria-hidden="true">
+        <img data-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" data-srcset="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400 800w, https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800 1600w, https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=1200 2400w" data-sizes="(max-width: 700px) calc(100vw - 24px), 1240px" data-fallback-src="https://cdn.scenesku.com/resources/holiday_general_ecommerce_hero_banner_beauty_fashion_tech.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=400" data-backup-src="https://cdn.scenesku.com/resources/fashion_store_hero_banner_womens_accessories.webp?dpr=2&amp;q=92&amp;sharpen=1&amp;w=800" alt="Sélection de produits de la marketplace" loading="lazy">
+      </div>
+    </div>
+    <button class="home-hero-control home-hero-previous" type="button" aria-label="Diapositive précédente" data-hero-previous>&lsaquo;</button>
+    <button class="home-hero-control home-hero-next" type="button" aria-label="Diapositive suivante" data-hero-next>&rsaquo;</button>
+    <div class="home-hero-dots" role="group" aria-label="Choisir une diapositive">
+      <button class="home-hero-dot" type="button" aria-label="Afficher Mode et accessoires" aria-current="true" data-hero-index="0"></button>
+      <button class="home-hero-dot" type="button" aria-label="Afficher Beauté et cosmétiques" aria-current="false" data-hero-index="1"></button>
+      <button class="home-hero-dot" type="button" aria-label="Afficher Électronique" aria-current="false" data-hero-index="2"></button>
+      <button class="home-hero-dot" type="button" aria-label="Afficher Maison et décoration" aria-current="false" data-hero-index="3"></button>
+      <button class="home-hero-dot" type="button" aria-label="Afficher la marketplace" aria-current="false" data-hero-index="4"></button>
+    </div>
+  </div>
   <div class="home-hero-copy">
+    <span class="home-hero-eyebrow" data-i18n="home.eyebrow">Le marché en ligne des Haïtiens</span>
     <h1 id="home-hero-title" data-i18n="home.title">Achetez et vendez tout ce dont vous avez besoin en Haïti.</h1>
     <p data-i18n="home.subtitle">Créez votre boutique gratuitement, trouvez des clients et développez votre activité sur Boutique Piyay.</p>
     <div class="home-hero-actions">
       <a href="#user-market" data-i18n="home.buy_now">Acheter maintenant</a>
       <a href="/vendre.html" data-i18n="home.sell_now">Commencer à vendre</a>
-    </div>
-  </div>
-  <div class="home-hero-art">
-    <div class="home-hero-carousel" id="home-hero-carousel" role="region" aria-label="Produits par catégorie" aria-roledescription="carrousel">
-      <div class="home-hero-track" id="home-hero-track" aria-live="off">
-        <div class="home-hero-slide" data-hero-category="habillement" role="group" aria-roledescription="diapositive" aria-label="1 sur 5" aria-hidden="false">
-          <div class="home-hero-slide-image-wrap">
-            <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&amp;fit=crop&amp;q=85&amp;w=1000" alt="Mode et chaussures" loading="eager" fetchpriority="high" data-fallback-src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&amp;fit=crop&amp;q=85&amp;w=1000">
-            <div class="home-hero-slide-caption"><span class="home-hero-slide-category">Mode &amp; chaussures</span><span class="home-hero-slide-product"></span></div>
-          </div>
-        </div>
-        <div class="home-hero-slide" data-hero-category="electronique" role="group" aria-roledescription="diapositive" aria-label="2 sur 5" aria-hidden="true">
-          <div class="home-hero-slide-image-wrap">
-            <img src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&amp;fit=crop&amp;q=85&amp;w=1000" alt="Électronique et accessoires" loading="lazy" data-fallback-src="https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&amp;fit=crop&amp;q=85&amp;w=1000">
-            <div class="home-hero-slide-caption"><span class="home-hero-slide-category">Électronique</span><span class="home-hero-slide-product"></span></div>
-          </div>
-        </div>
-        <div class="home-hero-slide" data-hero-category="beaute" role="group" aria-roledescription="diapositive" aria-label="3 sur 5" aria-hidden="true">
-          <div class="home-hero-slide-image-wrap">
-            <img src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&amp;fit=crop&amp;q=85&amp;w=1000" alt="Soins, parfums et cosmétiques" loading="lazy" data-fallback-src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&amp;fit=crop&amp;q=85&amp;w=1000">
-            <div class="home-hero-slide-caption"><span class="home-hero-slide-category">Beauté &amp; cosmétiques</span><span class="home-hero-slide-product"></span></div>
-          </div>
-        </div>
-        <div class="home-hero-slide" data-hero-category="artisanat" role="group" aria-roledescription="diapositive" aria-label="4 sur 5" aria-hidden="true">
-          <div class="home-hero-slide-image-wrap">
-            <img src="https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?auto=format&amp;fit=crop&amp;q=85&amp;w=1000" alt="Produits artisanaux faits main" loading="lazy" data-fallback-src="https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?auto=format&amp;fit=crop&amp;q=85&amp;w=1000">
-            <div class="home-hero-slide-caption"><span class="home-hero-slide-category">Artisanat haïtien</span><span class="home-hero-slide-product"></span></div>
-          </div>
-        </div>
-        <div class="home-hero-slide" data-hero-category="maison" role="group" aria-roledescription="diapositive" aria-label="5 sur 5" aria-hidden="true">
-          <div class="home-hero-slide-image-wrap">
-            <img src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&amp;fit=crop&amp;q=85&amp;w=1000" alt="Maison, cuisine et décoration" loading="lazy" data-fallback-src="https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&amp;fit=crop&amp;q=85&amp;w=1000">
-            <div class="home-hero-slide-caption"><span class="home-hero-slide-category">Maison &amp; décoration</span><span class="home-hero-slide-product"></span></div>
-          </div>
-        </div>
-      </div>
-      <button class="home-hero-control home-hero-previous" type="button" aria-label="Catégorie précédente" data-hero-previous>&lsaquo;</button>
-      <button class="home-hero-control home-hero-next" type="button" aria-label="Catégorie suivante" data-hero-next>&rsaquo;</button>
-      <div class="home-hero-dots" role="group" aria-label="Choisir une catégorie">
-        <button class="home-hero-dot" type="button" aria-label="Afficher Mode et chaussures" aria-current="true" data-hero-index="0"></button>
-        <button class="home-hero-dot" type="button" aria-label="Afficher Électronique" aria-current="false" data-hero-index="1"></button>
-        <button class="home-hero-dot" type="button" aria-label="Afficher Beauté et cosmétiques" aria-current="false" data-hero-index="2"></button>
-        <button class="home-hero-dot" type="button" aria-label="Afficher Artisanat haïtien" aria-current="false" data-hero-index="3"></button>
-        <button class="home-hero-dot" type="button" aria-label="Afficher Maison et décoration" aria-current="false" data-hero-index="4"></button>
-      </div>
     </div>
   </div>
 </section>
@@ -1871,6 +1855,82 @@ title: Akèy - Boutique Piyay
     }, 1000);
   }
 
+  function setHomeHeroImage(image, source, useResponsiveSource = false) {
+    const fallbacks = [image.dataset.fallbackSrc, image.dataset.backupSrc].filter(Boolean);
+    const attempted = new Set();
+    const trySource = (candidate, responsive = false) => {
+      if (!candidate) {
+        image.onerror = null;
+        image.removeAttribute('src');
+        console.warn('All homepage hero image sources failed:', [...attempted]);
+        return;
+      }
+
+      const resolved = new URL(candidate, window.location.href).href;
+      if (attempted.has(resolved)) {
+        trySource(fallbacks.find(fallback => !attempted.has(new URL(fallback, window.location.href).href)));
+        return;
+      }
+
+      attempted.add(resolved);
+      image.onerror = () => {
+        if (image.currentSrc) attempted.add(image.currentSrc);
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        trySource(fallbacks.find(fallback => !attempted.has(new URL(fallback, window.location.href).href)));
+      };
+      if (responsive && image.dataset.srcset) {
+        image.sizes = image.dataset.sizes || '100vw';
+        image.srcset = image.dataset.srcset;
+      } else {
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+      }
+      image.src = resolved;
+    };
+
+    image.loading = 'eager';
+    trySource(source, useResponsiveSource);
+  }
+
+  function ensureHomeHeroSlideImage(slide) {
+    const image = slide.querySelector('img');
+    if (!image) return;
+    image.fetchPriority = slide.getAttribute('aria-hidden') === 'false' ? 'high' : 'low';
+
+    const productImageUrl = slide.dataset.productImageUrl;
+    if (productImageUrl && image.dataset.productImageUrl !== productImageUrl) {
+      if (image.dataset.productImageRequested === productImageUrl) return;
+      image.dataset.productImageRequested = productImageUrl;
+
+      const preload = new Image();
+      preload.fetchPriority = image.fetchPriority;
+      preload.onload = () => {
+        if (slide.dataset.productImageUrl !== productImageUrl) return;
+        image.dataset.productImageUrl = productImageUrl;
+        image.alt = slide.dataset.productTitle || image.alt;
+        setHomeHeroImage(image, productImageUrl);
+      };
+      preload.onerror = () => {
+        if (slide.dataset.productImageUrl !== productImageUrl) return;
+        console.warn('Unable to preload marketplace hero product image:', productImageUrl);
+        if (!image.getAttribute('src') && image.dataset.src) {
+          const fallback = image.dataset.src;
+          delete image.dataset.src;
+          setHomeHeroImage(image, fallback);
+        }
+      };
+      preload.src = productImageUrl;
+      return;
+    }
+
+    if (!image.getAttribute('src') && image.dataset.src) {
+      const source = image.dataset.src;
+      delete image.dataset.src;
+      setHomeHeroImage(image, source, true);
+    }
+  }
+
   function updateHomeHeroProducts(products) {
     const carousel = document.getElementById('home-hero-carousel');
     const track = document.getElementById('home-hero-track');
@@ -1906,22 +1966,14 @@ title: Akèy - Boutique Piyay
       });
       if (!product) return;
 
-      const image = slide.querySelector('img');
-      const title = slide.querySelector('.home-hero-slide-product');
-      const imageUrl = getImageUrl(product.image_url);
-      const preload = new Image();
-      preload.onload = () => {
-        image.onerror = () => {
-          image.onerror = null;
-          image.src = image.dataset.fallbackSrc;
-          title.textContent = '';
-        };
-        image.src = imageUrl;
-        image.alt = product.title;
-        title.textContent = product.title;
-      };
-      preload.src = imageUrl;
+      slide.dataset.productImageUrl = getImageUrl(product.image_url);
+      slide.dataset.productTitle = product.title;
     });
+
+    const activeIndex = slides.findIndex(slide => slide.getAttribute('aria-hidden') === 'false');
+    if (activeIndex < 0 || !slides.length) return;
+    ensureHomeHeroSlideImage(slides[activeIndex]);
+    ensureHomeHeroSlideImage(slides[(activeIndex + 1) % slides.length]);
   }
 
   function startHomeHeroSlideshow() {
@@ -1931,19 +1983,19 @@ title: Akèy - Boutique Piyay
 
     const slides = Array.from(track.querySelectorAll('.home-hero-slide'));
     const dots = Array.from(carousel.querySelectorAll('.home-hero-dot'));
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let activeIndex = 0;
     let autoplay = null;
     const showSlide = index => {
       activeIndex = (index + slides.length) % slides.length;
-      track.style.transform = `translateX(-${activeIndex * 100}%)`;
       slides.forEach((slide, slideIndex) => {
         slide.setAttribute('aria-hidden', String(slideIndex !== activeIndex));
-        const image = slide.querySelector('img');
-        if (image && slideIndex === activeIndex) image.loading = 'eager';
       });
       dots.forEach((dot, dotIndex) => {
         dot.setAttribute('aria-current', String(dotIndex === activeIndex));
       });
+      ensureHomeHeroSlideImage(slides[activeIndex]);
+      ensureHomeHeroSlideImage(slides[(activeIndex + 1) % slides.length]);
     };
     const stopAutoplay = () => {
       window.clearInterval(autoplay);
@@ -1952,8 +2004,8 @@ title: Akèy - Boutique Piyay
     const startAutoplay = () => {
       stopAutoplay();
       if (document.hidden || carousel.matches(':hover') || carousel.contains(document.activeElement) ||
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      autoplay = window.setInterval(() => showSlide(activeIndex + 1), 4500);
+          reducedMotionQuery.matches) return;
+      autoplay = window.setInterval(() => showSlide(activeIndex + 1), 5000);
     };
 
     carousel.querySelector('[data-hero-previous]').addEventListener('click', () => {
@@ -1980,6 +2032,10 @@ title: Akèy - Boutique Piyay
       if (document.hidden) stopAutoplay();
       else startAutoplay();
     });
+    reducedMotionQuery.addEventListener('change', event => {
+      if (event.matches) stopAutoplay();
+      else startAutoplay();
+    });
     showSlide(activeIndex);
     startAutoplay();
   }
@@ -1995,7 +2051,7 @@ title: Akèy - Boutique Piyay
         .order('created_at', { ascending: false });
 
       const { data: sellers, error: sellersError } = await window.loadPublicSellerProfiles(
-        supabaseHome, 'id,shop_name,is_active_seller,address,avatar_url,whatsapp,whatsapp_number'
+        supabaseHome, 'id,shop_name,is_active_seller,seller_zone,avatar_url,whatsapp,whatsapp_number'
       );
       if (sellersError) throw sellersError;
 
@@ -2289,7 +2345,7 @@ title: Akèy - Boutique Piyay
           <div class="seller-avatar-small">${initial}</div>
           <div class="seller-info-small">
             <span>${sellerDisplayName}</span>
-            <small>📍 ${s.address || 'Ayiti'}</small>
+            <small>📍 ${s.seller_zone || 'Zòn pa endike'}</small>
           </div>
         </a>`;
     }).join('');
@@ -2317,7 +2373,7 @@ title: Akèy - Boutique Piyay
             <div class="seller-avatar">${avatarContent}</div>
             <div class="seller-info">
               <h4>${sellerDisplayName}</h4>
-              <p>📍 ${s.address || 'Ayiti'}</p>
+              <p>📍 ${s.seller_zone || 'Zòn pa endike'}</p>
               <span class="seller-verified">✅ Verifye</span>
             </div>
           </div>

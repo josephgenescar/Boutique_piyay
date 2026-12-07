@@ -117,13 +117,13 @@ layout: default
     if (!sellerId || sellerId === "") return;
 
     const { data: profile, error } = await window.loadPublicSellerProfiles(
-      supP, 'id,shop_name,is_active_seller,address,whatsapp,facebook_url', sellerId
+      supP, 'id,shop_name,is_active_seller,seller_zone,whatsapp,facebook_url', sellerId
     );
 
     if (profile) {
-      const zone = profile.address || "Ayiti";
+      const zone = profile.seller_zone || "Zòn pa endike";
       const sellerDisplayName = profile.shop_name || "Boutik";
-      document.getElementById('zoneLoader').innerText = "📍 Zone: " + zone;
+      document.getElementById('zoneLoader').innerText = "📍 Zòn: " + zone;
       document.getElementById('sellerName').innerText = "Vandè: " + sellerDisplayName;
       if (profile.whatsapp) {
         document.getElementById('waLink').href = "https://wa.me/" + profile.whatsapp.replace(/\+/g, '');

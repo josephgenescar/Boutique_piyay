@@ -6,122 +6,295 @@ title: Boutik Vendeur - Boutique Piyay
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
-    :root {
-      --primary: #ff4747;
-      --primary-light: rgba(255,71,71,0.08);
-      --dark: #0f172a;
-      --dark-2: #1e293b;
-      --gray: #64748b;
-      --light: #f1f5f9;
-      --green: #10b981;
-      --gold: #f59e0b;
-      --radius: 20px;
-      --radius-sm: 12px;
-      --shadow: 0 4px 20px rgba(0,0,0,0.06);
-      --shadow-md: 0 8px 30px rgba(0,0,0,0.1);
+    #seller-shop-view {
+      --bm-primary: #ff4747;
+      --bm-ink: #172033;
+      --bm-muted: #69758a;
+      --bm-line: #f3ddd4;
+      --bm-shadow: 0 14px 34px rgba(180, 62, 38, .13);
+      color: var(--bm-ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #fff8f4;
     }
-
-    * { box-sizing: border-box; }
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f1f5f9; }
-
     .bm-hero {
-      background: linear-gradient(135deg, var(--dark) 0%, var(--dark-2) 60%, #1a0f35 100%);
-      padding: 36px 20px 48px;
-      position: relative; overflow: hidden; margin-bottom: -24px;
+      position: relative;
+      overflow: hidden;
+      padding: 46px 24px;
+      background:
+        radial-gradient(circle at 88% 8%, rgba(255, 190, 86, .34), transparent 25%),
+        radial-gradient(circle at 2% 100%, rgba(255, 154, 60, .28), transparent 32%),
+        linear-gradient(120deg, #b91c3c 0%, #d63232 46%, #c2410c 100%);
     }
-    .bm-hero::before {
+    .bm-hero::after {
       content: '';
-      position: absolute; top: -80px; right: -80px;
-      width: 280px; height: 280px; border-radius: 50%;
-      background: var(--primary); opacity: 0.07;
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      right: -180px;
+      bottom: -315px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      border-radius: 50%;
+      box-shadow: 0 0 0 34px rgba(255, 255, 255, .045), 0 0 0 70px rgba(255, 255, 255, .035);
+      pointer-events: none;
     }
     .bm-hero-inner {
-      max-width: 1100px; margin: 0 auto;
-      display: flex; align-items: center; gap: 24px;
-      flex-wrap: wrap; position: relative;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      max-width: 1200px;
+      margin: 0 auto;
     }
     .bm-avatar {
-      width: 88px; height: 88px; border-radius: 50%;
-      background: var(--primary); color: white;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 34px; font-weight: 900; flex-shrink: 0;
-      border: 4px solid rgba(255,255,255,0.15);
-      box-shadow: 0 8px 24px rgba(255,71,71,0.25); overflow: hidden;
+      display: grid;
+      width: 106px;
+      height: 106px;
+      flex: 0 0 106px;
+      place-items: center;
+      overflow: hidden;
+      border: 4px solid rgba(255, 255, 255, .72);
+      border-radius: 30px;
+      background: linear-gradient(145deg, #fff, #ffe8d9);
+      box-shadow: 0 14px 32px rgba(103, 23, 30, .24);
+      color: #c62828;
+      font-size: 38px;
+      font-weight: 900;
     }
     .bm-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .bm-info { flex: 1; min-width: 0; }
     .bm-verified {
-      display: inline-flex; align-items: center; gap: 5px;
-      background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3);
-      color: #34d399; font-size: 10px; font-weight: 800;
-      padding: 3px 10px; border-radius: 50px; margin-bottom: 10px;
-      text-transform: uppercase; letter-spacing: 0.8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 12px;
+      padding: 6px 11px;
+      border: 1px solid rgba(255, 255, 255, .38);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .17);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .04em;
     }
-    #sellerName { font-size: 24px; font-weight: 900; color: white; letter-spacing: -0.4px; margin: 0 0 6px; display: block; }
-    #sellerLoc  { font-size: 13px; color: rgba(255,255,255,0.45); font-weight: 500; }
-    .bm-stats   { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    #sellerName {
+      display: block;
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: clamp(26px, 3.2vw, 36px);
+      font-weight: 900;
+      letter-spacing: -.04em;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+    #sellerLoc {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #fff0e8;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .bm-summary {
+      max-width: 590px;
+      margin: 12px 0 0;
+      color: #ffe4d5;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .bm-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 19px; }
     .bm-stat {
-      display: flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
-      padding: 6px 14px; border-radius: 50px;
-      font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.7);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border: 1px solid rgba(255, 255, 255, .3);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .14);
+      color: #fff5ef;
+      font-size: 12px;
+      font-weight: 650;
     }
-    .bm-stat b { color: white; font-weight: 900; }
-
-    /* MODIFIED WHATSAPP BUTTON STYLE */
+    .bm-stat b { color: #fff; font-size: 14px; font-weight: 900; }
     .bm-wa-btn {
-      display: none; align-items: center; gap: 8px;
-      background: #25D366; color: white; border: none;
-      padding: 11px 20px; border-radius: var(--radius-sm);
-      font-weight: 800; font-size: 13px; cursor: pointer;
-      text-decoration: none; font-family: inherit; transition: 0.2s;
-      box-shadow: 0 4px 14px rgba(37,211,102,0.3); flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      flex: 0 0 auto;
+      padding: 13px 19px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 13px;
+      background: #20bd68;
+      box-shadow: 0 10px 24px rgba(32, 189, 104, .22);
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
     }
-    .bm-wa-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
-
-    @media (max-width: 600px) {
-      .bm-hero-inner { flex-direction: column; text-align: center; }
+    .bm-wa-btn:hover { transform: translateY(-2px); background: #19a95b; box-shadow: 0 14px 28px rgba(32, 189, 104, .28); }
+    .bm-wa-btn[hidden] { display: none !important; }
+    .bm-main { max-width: 1260px; margin: 0 auto; padding: 38px 24px 78px; }
+    .bm-breadcrumb { margin-bottom: 24px; color: #8792a4; font-size: 12px; font-weight: 650; }
+    .bm-breadcrumb span { padding: 0 7px; color: #c2cad5; }
+    .bm-section-hdr {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+    .bm-section-kicker {
+      margin: 0 0 5px;
+      color: var(--bm-primary);
+      font-size: 11px;
+      font-weight: 850;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+    .bm-section-hdr h2 { margin: 0; color: var(--bm-ink); font-size: clamp(21px, 2.5vw, 27px); font-weight: 900; letter-spacing: -.035em; }
+    .bm-section-desc { margin: 7px 0 0; color: var(--bm-muted); font-size: 13px; line-height: 1.6; }
+    .bm-product-total {
+      flex: 0 0 auto;
+      padding: 9px 13px;
+      border: 1px solid #ffd9ca;
+      border-radius: 999px;
+      background: #fff0e8;
+      color: #b93828;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 20px; }
+    .bm-state {
+      grid-column: 1 / -1;
+      padding: 40px 22px;
+      border: 1px dashed #f2c7b5;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fff 0%, #fff8f4 100%);
+      color: var(--bm-muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+    .bm-state.error { border-color: #fecaca; color: #b91c1c; }
+    .bm-card {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #f3ddd4;
+      border-radius: 19px;
+      background: #fff;
+      box-shadow: 0 4px 15px rgba(23, 32, 51, .035);
+      transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .bm-card:hover { transform: translateY(-5px); border-color: #ff9b7c; box-shadow: var(--bm-shadow); }
+    .bm-card-img-wrap { position: relative; overflow: hidden; aspect-ratio: 1 / 1; background: #f0f3f8; }
+    .bm-card-img-link { display: block; width: 100%; height: 100%; }
+    .bm-card-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+    .bm-card:hover .bm-card-img { transform: scale(1.045); }
+    .bm-card-body { display: flex; flex: 1; flex-direction: column; gap: 9px; padding: 15px; }
+    .bm-category {
+      align-self: flex-start;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: #fff0e8;
+      color: #c2410c;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .bm-product-title {
+      display: -webkit-box;
+      min-height: 42px;
+      overflow: hidden;
+      color: #202b3d;
+      font-size: 14px;
+      font-weight: 750;
+      line-height: 1.5;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .bm-price { margin-top: auto; color: var(--bm-primary); font-size: 19px; font-weight: 900; letter-spacing: -.02em; }
+    .btn-bm-add {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 3px;
+      padding: 12px 14px;
+      border: 0;
+      border-radius: 11px;
+      background: linear-gradient(100deg, #d63232, #f97316);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    .btn-bm-add:hover { transform: translateY(-1px); background: linear-gradient(100deg, #b91c3c, #c2410c); }
+    .btn-bm-add:focus-visible, .bm-wa-btn:focus-visible { outline: 3px solid #ff9a9a; outline-offset: 3px; }
+    @media (max-width: 700px) {
+      .bm-hero { padding: 34px 18px; }
+      .bm-hero-inner { flex-direction: column; text-align: center; gap: 17px; }
+      .bm-avatar { width: 88px; height: 88px; flex-basis: 88px; border-radius: 25px; font-size: 32px; }
       .bm-stats { justify-content: center; }
-      .bm-wa-btn { width: 100%; justify-content: center; }
+      .bm-summary { margin-right: auto; margin-left: auto; }
+      .bm-wa-btn { width: min(100%, 300px); }
+      .bm-main { padding: 27px 16px 54px; }
+      .bm-section-hdr { align-items: start; }
+      .bm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .bm-card { border-radius: 15px; }
+      .bm-card-body { gap: 7px; padding: 11px; }
+      .bm-product-title { min-height: 39px; font-size: 12px; }
+      .bm-price { font-size: 16px; }
+      .btn-bm-add { padding: 10px 7px; font-size: 11px; }
     }
-
-    .bm-main { max-width: 1100px; margin: 0 auto; padding: 48px 20px 80px; }
-    .bm-section-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .bm-section-hdr h2 { font-size: 18px; font-weight: 900; color: var(--dark); margin: 0; }
-    .bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 18px; }
-    .bm-state { grid-column: 1 / -1; padding: 32px 20px; background: white; border-radius: var(--radius); color: var(--gray); text-align: center; line-height: 1.6; }
-    .bm-state.error { color: #b91c1c; }
-    .bm-card { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1.5px solid #f8fafc; display: flex; flex-direction: column; }
-    .bm-card-img-wrap { position: relative; aspect-ratio: 1; overflow: hidden; }
-    .bm-card-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .bm-card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
-    .bm-price { font-size: 17px; font-weight: 900; color: var(--primary); }
-    .btn-bm-add { width: 100%; background: var(--dark); color: white; border: none; padding: 11px; border-radius: 11px; margin-top: auto; font-weight: 800; cursor: pointer; }
+    @media (max-width: 390px) {
+      .bm-section-hdr { flex-direction: column; align-items: start; gap: 10px; }
+      .bm-grid { gap: 9px; }
+      .bm-card-body { padding: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bm-card, .bm-card-img, .bm-wa-btn, .btn-bm-add { transition: none; }
+    }
 </style>
 
 <div id="seller-shop-view" style="min-height: 80vh;">
     <div class="bm-hero">
         <div class="bm-hero-inner">
-            <div class="bm-avatar" id="sellerInitialWrap">M</div>
+            <div class="bm-avatar" id="sellerInitialWrap" aria-hidden="true">B</div>
             <div class="bm-info">
-                <div class="bm-verified">✅ Vendeur Verifye</div>
-                <span id="sellerName">Ap chaje...</span>
-                <div id="sellerLoc">📍 Ayiti</div>
+                <div class="bm-verified"><span aria-hidden="true">✓</span> Machann verifye</div>
+                <h1 id="sellerName">Ap chaje boutik la...</h1>
+                <div id="sellerLoc"><span aria-hidden="true">📍</span> Zòn pa endike</div>
+                <p class="bm-summary">Dekouvri pwodwi boutik sa a, chwazi sa w renmen, epi pase kòmand ou an sekirite sou Boutique Piyay.</p>
                 <div class="bm-stats">
-                    <div class="bm-stat">📦 <b id="prodCount">0</b>&nbsp;Pwodwi</div>
-                    <div class="bm-stat">⭐ <b>4.8</b>&nbsp;Rating</div>
+                    <div class="bm-stat"><span aria-hidden="true">📦</span><b id="prodCount">0</b><span>pwodwi disponib</span></div>
+                    <div class="bm-stat"><span aria-hidden="true">🔒</span><span>Kòmande sou platfòm nan</span></div>
                 </div>
             </div>
-            <!-- ✅ MODIFIED ACTION: Only alerts, no redirect -->
-            <button onclick="alert('Pou sekirite w ak pou n ka garanti livrezon an, tanpri pase kòmand ou dirèkteman sou sit la. Klike sou bouton Achte a!')" class="bm-wa-btn" id="bm-wa-btn-static" style="display: inline-flex;">
-                📱 WhatsApp
-            </button>
+            <a class="bm-wa-btn" id="bm-wa-btn-static" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                <span aria-hidden="true">☏</span> Kontakte machann nan
+            </a>
         </div>
     </div>
 
     <div class="bm-main">
+        <div class="bm-breadcrumb" aria-label="Ou ye la">
+            <a href="/">Boutique Piyay</a><span>/</span><span id="sellerBreadcrumb">Boutik machann</span>
+        </div>
         <div class="bm-section-hdr">
-            <h2>📦 Pwodwi Boutik la</h2>
+            <div>
+                <p class="bm-section-kicker">Seleksyon machann nan</p>
+                <h2>Pwodwi boutik la</h2>
+                <p class="bm-section-desc">Gade detay pwodwi yo epi ajoute sa ou renmen nan panyen an.</p>
+            </div>
+            <div class="bm-product-total"><span id="storeProductCount">0</span> pwodwi</div>
         </div>
         <div class="bm-grid" id="seller-products-grid" aria-live="polite">
           <div class="bm-state">⏳ N ap chaje pwodwi boutik la...</div>
@@ -144,14 +317,15 @@ title: Boutik Vendeur - Boutique Piyay
         return;
       }
 
-      const supV = window.supabase.createClient(
-        "https://letyferfjpxmstohvgcj.supabase.co",
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg"
-      );
+      const supV = window.supabaseMain || window.supabaseAuth;
+      if (!supV) {
+        showState('Nou pa kapab konekte ak sèvis boutik la kounye a. Tanpri rechaje paj la.', true);
+        return;
+      }
 
       try {
         const { data: prof, error: profileError } = await window.loadPublicSellerProfiles(
-          supV, 'id,shop_name,is_active_seller,address,avatar_url,whatsapp_number,whatsapp', sellerId.trim()
+          supV, 'id,shop_name,is_active_seller,seller_zone,avatar_url,whatsapp_number,whatsapp', sellerId.trim()
         );
         if (profileError) throw profileError;
         if (!prof || prof.is_active_seller !== true) {
@@ -160,46 +334,116 @@ title: Boutik Vendeur - Boutique Piyay
         }
 
         const sellerDisplayName = prof.shop_name || 'Boutik';
-        document.getElementById('sellerName').innerText = sellerDisplayName;
-        document.getElementById('sellerLoc').innerText  = "📍 " + (prof.address || 'Ayiti');
+        document.getElementById('sellerName').textContent = sellerDisplayName;
+        document.getElementById('sellerBreadcrumb').textContent = sellerDisplayName;
+        document.getElementById('sellerLoc').lastChild.textContent = ` Zòn: ${prof.seller_zone || 'Zòn pa endike'}`;
         if (prof.avatar_url) {
           const avatar = document.createElement('img');
           avatar.src = prof.avatar_url;
           avatar.alt = sellerDisplayName;
           document.getElementById('sellerInitialWrap').replaceChildren(avatar);
+        } else {
+          document.getElementById('sellerInitialWrap').textContent = sellerDisplayName.trim().charAt(0).toUpperCase() || 'B';
+        }
+
+        const sellerPhone = String(prof.whatsapp_number || prof.whatsapp || '').replace(/\D/g, '');
+        const contactButton = document.getElementById('bm-wa-btn-static');
+        if (sellerPhone) {
+          const message = `Bonjou, mwen wè boutik ${sellerDisplayName} sou Boutique Piyay. Mwen gen yon kesyon sou pwodwi yo.`;
+          contactButton.href = `https://wa.me/${sellerPhone}?text=${encodeURIComponent(message)}`;
+          contactButton.hidden = false;
         }
 
         const { data: products, error: productsError } = await supV.from('user_products')
-          .select('*')
+          .select('id,title,price,image_url,category')
           .eq('seller_id', sellerId.trim())
           .eq('is_approved', true)
           .order('created_at', { ascending: false });
         if (productsError) throw productsError;
-        document.getElementById('prodCount').innerText = products.length;
-        if (!products.length) {
+        const availableProducts = products || [];
+        document.getElementById('prodCount').textContent = availableProducts.length.toLocaleString();
+        document.getElementById('storeProductCount').textContent = availableProducts.length.toLocaleString();
+        if (!availableProducts.length) {
           showState('Boutik sa a poko gen pwodwi pibliye ki disponib.');
           return;
         }
 
-        const sellerPhone = (prof.whatsapp_number || '50948868964').replace(/[^0-9]/g, '');
-        const sellerName = prof.shop_name || 'Boutique Piyay';
-        grid.innerHTML = products.map(p => {
-          const safeT = (p.title || '').replace(/'/g, "\\'");
-          const safeImg = (p.image_url || '').replace(/'/g, "\\'");
-          return `
-              <div class="bm-card">
-                <div class="bm-card-img-wrap"><a href="/pwodwi-machann.html?id=${p.id}"><img class="bm-card-img" src="${p.image_url}"></a></div>
-                <div class="bm-card-body">
-                  <div style="font-size:13px; font-weight:700; margin-bottom:10px;">${p.title}</div>
-                  <div class="bm-price">${p.price} HTG</div>
-                  <button class="btn-bm-add" onclick="if(window.orderProduct) window.orderProduct('${safeT}','${p.price}','${p.id}','${safeImg}','${sellerId}','${sellerPhone}','${sellerName}')">🛒 Achte</button>
-                </div>
-              </div>`;
-        }).join('');
+        grid.replaceChildren(...availableProducts.map((product) =>
+          createSellerProductCard(product, sellerId.trim(), sellerPhone, sellerDisplayName)
+        ));
       } catch(e) {
         console.error('Erè nan chajman boutik vandè a:', e);
         showState(`Nou pa kapab chaje pwodwi yo: ${e.message}`, true);
       }
     }
+
+    function createSellerProductCard(product, sellerId, sellerPhone, sellerName) {
+      const card = document.createElement('article');
+      card.className = 'bm-card';
+
+      const imageWrap = document.createElement('div');
+      imageWrap.className = 'bm-card-img-wrap';
+      const imageLink = document.createElement('a');
+      imageLink.className = 'bm-card-img-link';
+      imageLink.href = `/pwodwi-machann.html?${new URLSearchParams({ id: String(product.id) })}`;
+      imageLink.setAttribute('aria-label', `Gade detay ${product.title || 'pwodwi a'}`);
+
+      const image = document.createElement('img');
+      image.className = 'bm-card-img';
+      image.src = product.image_url || '/assets/images/pwa-192.png';
+      image.alt = product.title || 'Pwodwi boutik la';
+      image.loading = 'lazy';
+      image.onerror = () => {
+        image.onerror = null;
+        image.src = '/assets/images/pwa-192.png';
+      };
+      imageLink.append(image);
+      imageWrap.append(imageLink);
+
+      const body = document.createElement('div');
+      body.className = 'bm-card-body';
+      if (product.category) {
+        const category = document.createElement('span');
+        category.className = 'bm-category';
+        category.textContent = product.category;
+        body.append(category);
+      }
+
+      const title = document.createElement('div');
+      title.className = 'bm-product-title';
+      title.textContent = product.title || 'Pwodwi san non';
+      body.append(title);
+
+      const price = document.createElement('div');
+      price.className = 'bm-price';
+      const numericPrice = Number(product.price);
+      price.textContent = `${Number.isFinite(numericPrice) ? numericPrice.toLocaleString('fr-HT') : '—'} HTG`;
+      body.append(price);
+
+      const addButton = document.createElement('button');
+      addButton.className = 'btn-bm-add';
+      addButton.type = 'button';
+      addButton.textContent = '🛒 Mete nan panyen';
+      addButton.addEventListener('click', () => {
+        if (typeof window.orderProduct !== 'function') {
+          window.alert('Panyen an poko pare. Tanpri rechaje paj la epi eseye ankò.');
+          return;
+        }
+        window.orderProduct(
+          product.title || 'Pwodwi',
+          String(product.price ?? ''),
+          String(product.id),
+          product.image_url || '',
+          sellerId,
+          sellerPhone,
+          sellerName
+        );
+      });
+      body.append(addButton);
+
+      card.append(imageWrap, body);
+      return card;
+    }
+
     document.addEventListener('DOMContentLoaded', loadSellerShop);
 </script>

@@ -8,19 +8,19 @@ test('fund allocation separates platform, supplier, and affiliate shares exactly
       product_id: 'product-a',
       quantity: 1,
       line_total: '100.00',
-      commission_amount: '20.00',
+      commission_amount: '45.00',
       commission_allocation_model: 'split',
-      supplier_net: '80.00',
-      affiliate_amount: '10.00',
+      supplier_net: '55.00',
+      affiliate_amount: '30.00',
     },
     {
       product_id: 'product-b',
       quantity: 2,
       line_total: '200.00',
-      commission_amount: '40.00',
+      commission_amount: '90.00',
       commission_allocation_model: 'split',
-      supplier_net: '160.00',
-      affiliate_amount: '20.00',
+      supplier_net: '110.00',
+      affiliate_amount: '60.00',
     },
   ]);
 
@@ -31,11 +31,27 @@ test('fund allocation separates platform, supplier, and affiliate shares exactly
     affiliate: result.affiliate,
   }, {
     gross: 300,
-    platform: 30,
-    supplier: 240,
-    affiliate: 30,
+    platform: 45,
+    supplier: 165,
+    affiliate: 90,
   });
   assert.equal(result.items.length, 2);
+});
+
+test('sales without an affiliate send the full 45 percent commission to the platform', () => {
+  const [item] = calculateOrderFundAllocation([{
+    line_total: '100.00',
+    commission_amount: '45.00',
+    commission_allocation_model: 'split',
+    supplier_net: '55.00',
+    affiliate_amount: '0.00',
+  }]).items;
+
+  assert.deepEqual({
+    platform: item.platform,
+    supplier: item.supplier,
+    affiliate: item.affiliate,
+  }, { platform: 45, supplier: 55, affiliate: 0 });
 });
 
 test('legacy additive allocations keep affiliate funds outside the platform share', () => {

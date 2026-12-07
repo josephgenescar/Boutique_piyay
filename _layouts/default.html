@@ -38,6 +38,8 @@
     <script src="{{ '/assets/js/public-seller-profiles.js' | relative_url }}"></script>
 
     <style>
+      body { zoom: 0.9; }
+
       #welcome-social-bar {
         position: fixed; bottom: 20px; left: 20px; background: white; padding: 12px 20px;
         border-radius: 15px; box-shadow: 0 10px 35px rgba(0,0,0,0.15); display: none;
@@ -51,26 +53,39 @@
       .wsb-close { background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; padding: 0; }
 
       #pwa-install-banner {
-        display: flex; align-items: center; gap: 14px; max-width: 900px; margin: 14px auto;
-        padding: 14px 18px; border: 1px solid #ffe0e0; border-radius: 16px;
-        background: linear-gradient(110deg, #fff7f7, #fff); box-shadow: 0 6px 20px rgba(15,23,42,.08);
+        display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 8px auto;
+        padding: 8px 12px; border: 1px solid rgba(147, 177, 211, .3); border-left: 4px solid #ff5964;
+        border-radius: 13px; color: #fff;
+        background: radial-gradient(300px 170px at 100% 0%, rgba(255, 89, 100, .25), transparent 75%), linear-gradient(120deg, #10243d, #1b3d61);
+        box-shadow: 0 8px 22px rgba(15, 35, 60, .16);
+        opacity: 0; transform: translateY(-18px);
+        transition: opacity .38s ease, transform .38s cubic-bezier(.2,.8,.2,1);
       }
-      #pwa-install-banner[hidden], #pwa-install-help[hidden] { display: none; }
-      .pwa-install-icon { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 12px; }
+      #pwa-install-banner.is-visible { opacity: 1; transform: translateY(0); }
+      #pwa-install-banner.is-hiding { opacity: 0; transform: translateY(-14px); }
+      #pwa-install-banner[hidden], #pwa-install-help[hidden] { display: none !important; }
+      .pwa-install-icon { width: 36px; height: 36px; flex: 0 0 36px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; }
       .pwa-install-copy { flex: 1; min-width: 0; }
-      .pwa-install-title { display: block; margin-bottom: 3px; color: #111827; font-size: 15px; font-weight: 800; }
-      .pwa-install-description, #pwa-install-help { color: #475569; font-size: 13px; line-height: 1.5; }
-      #pwa-install-help { margin: 7px 0 0; }
-      .pwa-install-actions { display: flex; align-items: center; gap: 8px; }
+      .pwa-install-title { display: block; margin-bottom: 1px; color: #fff; font-size: 14px; font-weight: 850; letter-spacing: -.02em; }
+      .pwa-install-description, #pwa-install-help { color: #d7e3f1; font-size: 11px; line-height: 1.35; }
+      .pwa-install-description { margin: 0; }
+      #pwa-install-help { margin: 6px 0 0; padding: 6px 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.08); }
+      .pwa-install-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
       #pwa-install-button {
-        border: 0; border-radius: 10px; padding: 11px 16px; background: #ff4747;
-        color: white; cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap;
+        border: 0; border-radius: 9px; padding: 8px 11px; background: linear-gradient(110deg, #ff5964, #ec3f50);
+        color: white; cursor: pointer; font: inherit; font-size: 11px; font-weight: 850; white-space: nowrap;
+        box-shadow: 0 5px 12px rgba(226, 57, 73, .2); transition: transform .18s ease, filter .18s ease;
       }
-      #pwa-install-button:hover { background: #e63838; }
+      #pwa-install-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+      #pwa-install-button:focus-visible, #pwa-install-close:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
       #pwa-install-close {
-        border: 0; padding: 6px; background: transparent; color: #64748b;
-        cursor: pointer; font-size: 22px; line-height: 1;
+        display: grid; width: 27px; height: 27px; place-items: center;
+        border: 1px solid rgba(255,255,255,.16); border-radius: 50%; padding: 0;
+        background: rgba(255,255,255,.08); color: #d7e3f1;
+        cursor: pointer; font-size: 21px; line-height: 1;
+        transition: background .18s ease, color .18s ease;
       }
+      #pwa-install-close:hover { background: rgba(255,255,255,.18); color: #fff; }
 
       /* WhatsApp Floating Button */
       .whatsapp-float {
@@ -82,13 +97,23 @@
       }
       .whatsapp-float:hover { transform: scale(1.1); background-color: #128c7e; }
 
-      @media (max-width: 480px) {
+      @media (max-width: 680px) {
         #welcome-social-bar { left: 10px; right: 10px; bottom: 90px; max-width: calc(100% - 20px); }
-        #pwa-install-banner { align-items: flex-start; gap: 10px; margin: 10px; padding: 12px; }
-        .pwa-install-icon { width: 40px; height: 40px; flex-basis: 40px; }
-        .pwa-install-title { font-size: 14px; }
-        .pwa-install-description, #pwa-install-help { font-size: 12px; }
-        #pwa-install-button { padding: 9px 11px; font-size: 12px; }
+        #pwa-install-banner { align-items: flex-start; gap: 8px; margin: 7px 9px; padding: 8px; border-radius: 12px; }
+        .pwa-install-icon { width: 34px; height: 34px; flex-basis: 34px; }
+        .pwa-install-title { font-size: 13px; }
+        .pwa-install-actions { flex: 0 0 auto; gap: 5px; margin-left: 0; }
+        #pwa-install-button { padding: 7px 8px; font-size: 10px; }
+      }
+      @media (max-width: 400px) {
+        #pwa-install-banner { gap: 7px; padding: 7px; }
+        .pwa-install-icon { width: 31px; height: 31px; flex-basis: 31px; }
+        .pwa-install-actions { gap: 4px; }
+        #pwa-install-button { padding: 7px 8px; font-size: 10px; }
+        #pwa-install-close { width: 27px; height: 27px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #pwa-install-banner, #pwa-install-button, #pwa-install-close { transition: none; }
         .whatsapp-float { width: 50px; height: 50px; bottom: 15px; right: 15px; font-size: 25px; }
       }
 
@@ -125,16 +150,16 @@
       <!-- Header -->
       {% include header.html %}
 
-      <section id="pwa-install-banner" aria-label="Enstale Boutique Piyay" hidden>
+      <section id="pwa-install-banner" role="region" aria-labelledby="pwa-install-title" hidden>
         <img class="pwa-install-icon" src="{{ '/assets/images/pwa-192.png' | relative_url }}" alt="">
         <div class="pwa-install-copy">
-          <strong class="pwa-install-title">Telechaje Boutique Piyay</strong>
-          <div class="pwa-install-description">Enstale l sou telefòn ou pou jwenn aksè pi rapid ak yon eksperyans pi bèl.</div>
-          <p id="pwa-install-help" hidden></p>
+          <strong class="pwa-install-title" id="pwa-install-title" data-i18n="pages.app_install.title">Boutique Piyay sou telefòn ou</strong>
+          <p class="pwa-install-description" data-i18n="pages.app_install.description">Peze « Enstale » pou mete boutik la sou ekran dakèy ou epi ouvri l pi vit.</p>
+          <p id="pwa-install-help" role="status" aria-live="polite" hidden></p>
         </div>
         <div class="pwa-install-actions">
-          <button id="pwa-install-button" type="button">Enstale app la</button>
-          <button id="pwa-install-close" type="button" aria-label="Fèmen envit enstalasyon an">&times;</button>
+          <button id="pwa-install-button" type="button" aria-expanded="false" data-i18n="pages.app_install.install_button">Enstale</button>
+          <button id="pwa-install-close" type="button" aria-label="Fèmen envit enstalasyon an" data-i18n-attr="aria-label:pages.app_install.close_button">&times;</button>
         </div>
       </section>
 
@@ -185,54 +210,79 @@
       const pwaInstallBanner = document.getElementById('pwa-install-banner');
       const pwaInstallButton = document.getElementById('pwa-install-button');
       const pwaInstallHelp = document.getElementById('pwa-install-help');
-      const pwaInstallDismissKey = 'piyay-install-dismissed';
-      const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const pwaInstallShownKey = 'piyay-install-shown';
+      const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandaloneApp = window.matchMedia('(display-mode: standalone)').matches
         || navigator.standalone === true;
       let deferredInstallPrompt = null;
+      let pwaInstallDismissTimer = null;
+      let pwaInstallHideTimer = null;
+      let pwaInstallWasShown = false;
 
       const hidePwaInstallBanner = () => {
-        pwaInstallBanner.hidden = true;
+        window.clearTimeout(pwaInstallDismissTimer);
+        window.clearTimeout(pwaInstallHideTimer);
+        if (pwaInstallBanner.hidden) return;
+        pwaInstallBanner.classList.remove('is-visible');
+        pwaInstallBanner.classList.add('is-hiding');
+        pwaInstallHideTimer = window.setTimeout(() => {
+          pwaInstallBanner.hidden = true;
+          pwaInstallBanner.classList.remove('is-hiding');
+          pwaInstallButton.setAttribute('aria-expanded', 'false');
+        }, 400);
       };
 
-      if (!isStandaloneApp && !sessionStorage.getItem(pwaInstallDismissKey)) {
-        if (isIosDevice) {
-          pwaInstallButton.textContent = 'Kijan pou ajoute l?';
-          pwaInstallHelp.textContent = 'Nan Safari, peze Pataje (kare ak flèch anlè a), chwazi “Add to Home Screen” oswa “Ajoute sou ekran dakèy”, epi peze “Add” oswa “Ajoute”.';
-          pwaInstallBanner.hidden = false;
-        }
+      const showPwaInstallBanner = () => {
+        if (isStandaloneApp || pwaInstallWasShown) return;
+        pwaInstallWasShown = true;
+        sessionStorage.setItem(pwaInstallShownKey, 'true');
+        pwaInstallBanner.hidden = false;
+        window.requestAnimationFrame(() => pwaInstallBanner.classList.add('is-visible'));
+        pwaInstallDismissTimer = window.setTimeout(hidePwaInstallBanner, 30000);
+      };
+
+      if (!isStandaloneApp && !sessionStorage.getItem(pwaInstallShownKey)) {
+        window.addEventListener('bp:translations-loaded', showPwaInstallBanner, { once: true });
+        window.addEventListener('load', () => {
+          window.setTimeout(showPwaInstallBanner, 1000);
+        }, { once: true });
+        if (window.translations?.[window.currentLang]) showPwaInstallBanner();
       }
+
+      const togglePwaInstallHelp = () => {
+        const key = isIosDevice ? 'pages.app_install.ios_help' : 'pages.app_install.generic_help';
+        const fallback = isIosDevice
+          ? 'Nan Safari, peze Pataje, chwazi Ajoute sou ekran dakèy, epi konfime.'
+          : 'Louvri meni navigatè a epi chwazi Enstale app la oswa Ajoute sou ekran dakèy.';
+        pwaInstallHelp.textContent = window.t ? window.t(key, fallback) : fallback;
+        pwaInstallHelp.hidden = !pwaInstallHelp.hidden;
+        pwaInstallButton.setAttribute('aria-expanded', String(!pwaInstallHelp.hidden));
+      };
 
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         deferredInstallPrompt = event;
-        if (!isStandaloneApp && !sessionStorage.getItem(pwaInstallDismissKey)) {
-          pwaInstallBanner.hidden = false;
-        }
       });
 
       pwaInstallButton.addEventListener('click', async () => {
-        if (isIosDevice && !deferredInstallPrompt) {
-          pwaInstallHelp.hidden = !pwaInstallHelp.hidden;
-          pwaInstallButton.setAttribute('aria-expanded', String(!pwaInstallHelp.hidden));
+        if (!deferredInstallPrompt) {
+          togglePwaInstallHelp();
           return;
         }
-
-        if (!deferredInstallPrompt) return;
 
         const installPrompt = deferredInstallPrompt;
         deferredInstallPrompt = null;
         await installPrompt.prompt();
-        await installPrompt.userChoice;
-        sessionStorage.setItem(pwaInstallDismissKey, 'true');
-        hidePwaInstallBanner();
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          hidePwaInstallBanner();
+        } else {
+          togglePwaInstallHelp();
+        }
       });
 
-      document.getElementById('pwa-install-close').addEventListener('click', () => {
-        sessionStorage.setItem(pwaInstallDismissKey, 'true');
-        hidePwaInstallBanner();
-      });
-
+      document.getElementById('pwa-install-close').addEventListener('click', hidePwaInstallBanner);
       window.addEventListener('appinstalled', hidePwaInstallBanner);
 
       // Service Worker Registration with automatic update logic

@@ -598,7 +598,7 @@ title: Sant Kontwòl Total - Boutique Piyay
         </div>
       </div>
       <div class="topbar-actions">
-        <a href="/admin/finance.html" class="btn-topbar btn-finance">💳 Peman & Ledger</a>
+        <button type="button" onclick="showTab('tab-withdrawals')" class="btn-topbar btn-finance">💳 Peman & Ledger</button>
         <button onclick="loadAdminData()" class="btn-topbar btn-refresh">🔄 Rafrechi</button>
         <button onclick="handleAdminLogout()" class="btn-topbar btn-logout">Soti 🚪</button>
       </div>
@@ -640,7 +640,7 @@ title: Sant Kontwòl Total - Boutique Piyay
       <button onclick="showTab('tab-applications')" class="tab-btn" id="applications-tab-button">📝 Aplikasyon Machann (0)</button>
       <button onclick="showTab('tab-sellers')" class="tab-btn active">👥 Vendeur & Disiplin</button>
       <button onclick="showTab('tab-all-products')" class="tab-btn">📦 Tout Pwodwi</button>
-      <button onclick="showTab('tab-withdrawals')" class="tab-btn">💰 Jere Retrè</button>
+      <button onclick="showTab('tab-withdrawals')" class="tab-btn">💳 Peman & Ledger</button>
       <button onclick="showTab('tab-orders')" class="tab-btn">🛒 Tout Commande</button>
       <button onclick="showTab('tab-new-shops')" class="tab-btn">🛒 Tout Boutik</button>
       <button onclick="showTab('tab-traffic')" class="tab-btn">📊 Trafik</button>
@@ -650,7 +650,13 @@ title: Sant Kontwòl Total - Boutique Piyay
     <!-- TAB: NOTIFICATIONS -->
     <div id="tab-notifications" class="tab-content" style="display:none;">
       <div class="admin-card">
-        <div class="card-title">🔔 Notifikasyon</div>
+        <div class="orders-card-header">
+          <div>
+            <div class="card-title">🔔 Notifikasyon</div>
+            <p class="orders-archive-note">Netwayaj la efase tout notifikasyon ki gen plis pase 30 jou, menm sa ki poko li yo.</p>
+          </div>
+          <button type="button" id="cleanup-notifications-button" class="btn-archive-orders" onclick="cleanupOldAdminNotifications()">Efase notifikasyon ki gen plis pase 30 jou</button>
+        </div>
         <div style="overflow-x:auto;">
           <table class="admin-table">
             <thead>
@@ -731,15 +737,12 @@ title: Sant Kontwòl Total - Boutique Piyay
     <!-- TAB: WITHDRAWALS -->
     <div id="tab-withdrawals" class="tab-content" style="display:none;">
       <div class="admin-card">
-        <div class="card-title">💰 Demann Retrè</div>
-        <div style="overflow-x:auto;">
-          <table class="admin-table">
-            <thead>
-              <tr><th>Vendeur</th><th>Montan</th><th>Metòd</th><th>Numéro</th><th>Status</th><th>Aksyon</th></tr>
-            </thead>
-            <tbody id="withdrawals-list"></tbody>
-          </table>
-        </div>
+        <div class="card-title">💳 Peman, retrè ak ledger</div>
+        <p style="margin:-8px 0 18px;color:var(--gray);font-size:13px;">
+          Sèvi ak menm kont admin Supabase la pou verifye peman, jere retrè epi suiv ledger la.
+        </p>
+        <iframe id="admin-finance-frame" title="Peman, retrè ak ledger" data-src="/admin/finance.html?embedded=1" loading="lazy"
+                style="display:block;width:100%;min-height:900px;height:900px;border:0;background:transparent;"></iframe>
       </div>
     </div>
 
@@ -883,7 +886,7 @@ title: Sant Kontwòl Total - Boutique Piyay
 
     const [{ data: applications, error }, { data: registrationPayments, error: paymentError }] = await Promise.all([
       supA.from('vendor_applications')
-        .select('id,user_id,email,full_name,shop_name,whatsapp_number,address,product_categories,product_description,status,admin_message,created_at')
+        .select('id,user_id,email,full_name,shop_name,whatsapp_number,seller_zone,product_categories,product_description,status,admin_message,created_at')
         .in('status', ['pending', 'needs_info', 'rejected'])
         .order('created_at', { ascending: true }),
       supA.from('vendor_registration_payments')
@@ -936,7 +939,7 @@ title: Sant Kontwòl Total - Boutique Piyay
         </div>
         <div class="application-details">
           <p><strong>WhatsApp:</strong> ${escapeAdminHtml(application.whatsapp_number || 'Pa bay')}</p>
-          <p><strong>Adrès:</strong> ${escapeAdminHtml(application.address || 'Pa bay')}</p>
+          <p><strong>Zòn/komin boutik la:</strong> ${escapeAdminHtml(application.seller_zone || 'Pa bay')}</p>
           <p><strong>Kategori pwodwi:</strong> ${escapeAdminHtml(application.product_categories || 'Pa bay')}</p>
           <p><strong>Pwopozisyon:</strong> ${escapeAdminHtml(application.product_description || 'Pa bay')}</p>
           <p><strong>Dat aplikasyon:</strong> ${escapeAdminHtml(new Date(application.created_at).toLocaleString('fr-FR'))}</p>
@@ -1053,6 +1056,10 @@ title: Sant Kontwòl Total - Boutique Piyay
         document.getElementById('admin-login-section').style.display = "none";
         document.getElementById('admin-dashboard').style.display = "block";
         loadAdminData();
+        loadAdminPayoutCount();
+        const requestedTab = new URLSearchParams(location.search).get('tab');
+        const dashboardTabs = { finance: 'tab-withdrawals', applications: 'tab-applications' };
+        if (dashboardTabs[requestedTab]) showTab(dashboardTabs[requestedTab]);
       } else {
         // ❌ SI SE PA ADMIN, NOU METE L DEYÒ
         await supA.auth.signOut();
@@ -1068,12 +1075,10 @@ title: Sant Kontwòl Total - Boutique Piyay
       const { data: users }  = await supA.from('profiles').select('*');
       const { data: prods }  = await supA.from('user_products').select('*');
       const { data: orders } = await supA.from('orders').select('*');
-      const { data: withdrawals } = await supA.from('affiliate_withdrawals').select('*').order('created_at', { ascending: false });
       const { data: notifications } = await supA.from('admin_notifications').select('*').order('created_at', { ascending: false });
 
       document.getElementById('stat-sellers').innerText    = users ? users.length : 0;
       document.getElementById('stat-products').innerText   = prods ? prods.length : 0;
-      document.getElementById('stat-withdrawals').innerText = (withdrawals || []).filter(w => w.status === 'pending').length;
       document.getElementById('stat-revenue').innerText    = (orders || []).reduce((a, o) => a + (o.total_price || 0), 0) + " HTG";
       await fetchVendorApplications();
 
@@ -1127,21 +1132,6 @@ title: Sant Kontwòl Total - Boutique Piyay
           </div>
         </div>`).join('');
 
-      document.getElementById('withdrawals-list').innerHTML = (withdrawals || []).map(w => `
-        <tr>
-          <td><b>${w.number || '—'}</b></td>
-          <td><b>${w.amount} HTG</b></td>
-          <td>${w.method || '—'}</td>
-          <td><span style="font-family:'Space Mono',monospace;font-size:12px;">${w.number || '—'}</span></td>
-          <td><span class="badge ${w.status === 'pending' ? 'pending' : w.status === 'approved' ? 'active' : 'blocked'}">${w.status}</span></td>
-          <td style="display:flex;gap:6px;">
-            ${w.status === 'pending' ? `
-              <button onclick="handleWithdrawal('${w.id}','approved')" class="btn-action btn-approve">✅ Apwouve</button>
-              <button onclick="handleWithdrawal('${w.id}','rejected')" class="btn-action btn-reject">❌ Refize</button>
-            ` : '—'}
-          </td>
-        </tr>`).join('');
-
       const visibleOrders = (orders || []).filter(order => !order.admin_archived_at);
       document.getElementById('orders-list').innerHTML = visibleOrders.map(o => `
         <tr>
@@ -1153,6 +1143,25 @@ title: Sant Kontwòl Total - Boutique Piyay
         '<tr><td colspan="4" style="text-align:center;padding:24px;color:#64748b;">Pa gen kòmand aktif pou montre.</td></tr>';
 
     } catch(e) { console.error(e); showToast('❌ Erè chajman done', 'error'); }
+  }
+
+  async function loadAdminPayoutCount() {
+    const stat = document.getElementById('stat-withdrawals');
+    try {
+      const { data: { session }, error: sessionError } = await supA.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session?.access_token) throw new Error('Sesyon admin lan pa disponib.');
+
+      const response = await fetch('/.netlify/functions/marketplace-payments?view=admin', {
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Pa kapab chaje demann retrè yo.');
+      stat.innerText = String((result.payouts || []).length);
+    } catch (error) {
+      console.error('Unable to load admin payout count:', error);
+      stat.innerText = '—';
+    }
   }
 
   async function toggleSeller(id, status) {
@@ -1205,27 +1214,72 @@ title: Sant Kontwòl Total - Boutique Piyay
     }
   }
 
-  async function handleWithdrawal(id, status) {
-    await supA.from('affiliate_withdrawals').update({ status }).eq('id', id);
-    showToast(status === 'approved' ? '✅ Retrè apwouve' : '❌ Retrè refize', 'success');
-    loadAdminData();
-  }
-
   async function markAsRead(id) {
     await supA.from('admin_notifications').update({ is_read: true }).eq('id', id);
     showToast('✅ Notifikasyon make kòm li', 'success');
     loadAdminData();
   }
 
+  async function cleanupOldAdminNotifications() {
+    const confirmed = window.confirm(
+      'Èske ou vle efase tout notifikasyon admin ki gen plis pase 30 jou?\n\n' +
+      'Sa gen ladan l notifikasyon ki poko li yo tou. Aksyon sa a pa ka defèt.'
+    );
+    if (!confirmed) return;
+
+    const button = document.getElementById('cleanup-notifications-button');
+    button.disabled = true;
+    button.textContent = '⏳ Netwayaj ap fèt...';
+    try {
+      const { data: deletedCount, error } = await supA.rpc('delete_old_admin_notifications');
+      if (error) throw error;
+      const count = Number(deletedCount);
+      if (!Number.isInteger(count) || count < 0) {
+        throw new Error('Sèvè a pa retounen kantite notifikasyon li efase a.');
+      }
+      showToast(
+        count
+          ? `✅ ${count} ansyen notifikasyon efase.`
+          : 'Pa t gen notifikasyon ki gen plis pase 30 jou pou efase.',
+        'success'
+      );
+      await loadAdminData();
+    } catch (error) {
+      console.error('Unable to clean up old admin notifications:', error);
+      showToast(`❌ Netwayaj la pa reyisi: ${error.message}`, 'error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Efase notifikasyon ki gen plis pase 30 jou';
+    }
+  }
+
   function showTab(id) {
     document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     document.getElementById(id).style.display = 'block';
-    if (event) event.currentTarget.classList.add('active');
+    const activeTabButton = Array.from(document.querySelectorAll('.tab-btn'))
+      .find(button => button.getAttribute('onclick')?.includes(`'${id}'`));
+    activeTabButton?.classList.add('active');
     if(id === 'tab-new-shops') fetchNewShops();
     if(id === 'tab-applications') fetchVendorApplications();
     if(id === 'tab-traffic') fetchTrafficData();
+    if(id === 'tab-withdrawals') {
+      const frame = document.getElementById('admin-finance-frame');
+      if(frame && frame.dataset.loaded !== 'true') {
+        frame.dataset.loaded = 'true';
+        frame.src = frame.dataset.src;
+      }
+    }
   }
+
+  window.addEventListener('message', (messageEvent) => {
+    const frame = document.getElementById('admin-finance-frame');
+    if (!frame || messageEvent.origin !== location.origin || messageEvent.source !== frame.contentWindow) return;
+    if (messageEvent.data?.type !== 'admin-finance-height') return;
+    const height = Number(messageEvent.data.height);
+    if (!Number.isFinite(height) || height < 600 || height > 20000) return;
+    frame.style.height = `${Math.ceil(height)}px`;
+  });
 
   async function fetchTrafficData() {
     const tableBody = document.getElementById('traffic-list');
@@ -1434,6 +1488,9 @@ title: Sant Kontwòl Total - Boutique Piyay
   // Logout function
   async function handleAdminLogout() {
     await supA.auth.signOut();
+    const financeFrame = document.getElementById('admin-finance-frame');
+    financeFrame?.removeAttribute('src');
+    if (financeFrame) delete financeFrame.dataset.loaded;
     showToast('✅ Ou dkonekte avèk siksè', 'success');
     document.getElementById('admin-dashboard').style.display = 'none';
     document.getElementById('admin-login-section').style.display = 'flex';

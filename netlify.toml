@@ -3,6 +3,10 @@
   publish = "_site"
   functions = "netlify/functions"
 
+[dev]
+  command = "bundle exec jekyll serve --host 127.0.0.1 --port 4000 --no-watch"
+  targetPort = 4000
+
 [build.environment]
   JEKYLL_ENV = "production"
   NODE_VERSION = "20"

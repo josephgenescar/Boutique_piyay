@@ -6,53 +6,61 @@ title: Finaliser la Commande - Boutique Piyay
 <div class="checkout-page">
   <style>
     .checkout-page, .checkout-page * { box-sizing: border-box; }
-    .checkout-page { padding: clamp(18px, 3vw, 32px) 15px; }
+    .checkout-page { padding: clamp(18px, 3vw, 32px) 15px; background: linear-gradient(180deg, #f1f8f5 0, #fff 360px); }
     .checkout-container { max-width: 1180px; margin: 0 auto; min-width: 0; }
     .checkout-steps { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
-    .step { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px; background: #f8fafc; color: #334155; }
-    .step.active { background: #fef3c7; color: #b45309; font-weight: 700; }
-    .step-number { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fef3c7; color: #b45309; font-weight: 800; }
+    .step { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border: 1px solid #e0ebe5; border-radius: 999px; background: #fff; color: #42635b; }
+    .step.active { border-color: #b9ddcd; background: #eaf6f0; color: #176a59; font-weight: 700; }
+    .step-number { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #edf4f0; color: #51746a; font-weight: 800; }
+    .step.active .step-number { background: #176a59; color: #fff; }
     .step-label { font-size: 14px; }
-    .step-line { flex: 1; height: 2px; background: #e2e8f0; }
+    .step-line { flex: 1; height: 2px; background: #dceae3; }
     .checkout-content { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, .9fr); gap: clamp(18px, 2.5vw, 30px); align-items: start; min-width: 0; }
-    .checkout-forms, .order-summary { min-width: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 10px 28px rgba(15,23,42,.06); padding: clamp(18px, 2.5vw, 30px); }
+    .checkout-forms, .order-summary { min-width: 0; background: #fff; border: 1px solid #dce9e3; border-radius: 22px; box-shadow: 0 14px 34px rgba(19,77,62,.08); padding: clamp(18px, 2.5vw, 30px); }
     .checkout-forms form { display: grid; gap: 24px; }
-    .form-section { padding: 20px; background: #f8fafc; border-radius: 24px; }
-    .form-section h2 { margin-top: 0; }
+    .form-section { padding: 20px; border: 1px solid #e1eee7; background: linear-gradient(135deg, #f0f8f4, #f8fbf9); border-radius: 18px; }
+    .form-section h2 { margin-top: 0; color: #176a59; }
     .form-row { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .form-group label { display: block; margin-bottom: 8px; font-weight: 700; color: #334155; }
-    .form-group input, .form-group select { display: block; width: 100%; max-width: 100%; padding: 14px 16px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 15px; }
+    .form-group label { display: block; margin-bottom: 8px; font-weight: 700; color: #31574e; }
+    .form-group input, .form-group select { display: block; width: 100%; max-width: 100%; padding: 14px 16px; border: 1px solid #cbded4; border-radius: 12px; background: #fff; font-size: 15px; transition: border-color .18s ease, box-shadow .18s ease; }
+    .form-group input:focus, .form-group select:focus { outline: none; border-color: #27866d; box-shadow: 0 0 0 3px rgba(39,134,109,.14); }
     .payment-methods { display: grid; gap: 16px; }
     .payment-option { display: block; cursor: pointer; }
     .payment-option input { margin-right: 12px; }
-    .payment-card { display: flex; gap: 16px; align-items: flex-start; min-width: 0; padding: 18px; border-radius: 18px; border: 1px solid #e2e8f0; background: #fff; transition: transform .2s, border-color .2s; }
-    .payment-option input:checked + .payment-card { border-color: #fbbf24; transform: translateY(-2px); }
-    .payment-icon { width: 44px; height: 44px; border-radius: 16px; background: #fef3c7; display: grid; place-items: center; font-size: 20px; }
+    .payment-card { display: flex; gap: 16px; align-items: flex-start; min-width: 0; padding: 18px; border-radius: 16px; border: 1px solid #dce9e3; background: #fff; transition: transform .2s, border-color .2s, background .2s, box-shadow .2s; }
+    .payment-option input { margin-right: 12px; accent-color: #176a59; }
+    .payment-option input:checked + .payment-card { border-color: #27866d; background: #f3faf6; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23,106,89,.08); }
+    .payment-icon { width: 44px; height: 44px; border-radius: 14px; background: #e6f4ed; color: #176a59; display: grid; place-items: center; font-size: 20px; }
     .payment-info { min-width: 0; overflow-wrap: anywhere; }
     .payment-info strong { display: block; margin-bottom: 6px; }
     .payment-info p { margin: 0; line-height: 1.55; }
     .form-actions { display: flex; flex-direction: column; gap: 16px; }
-    .btn-primary { border: none; border-radius: 18px; background: #ef4444; color: #fff; font-size: 16px; padding: 18px 22px; cursor: pointer; width: 100%; box-shadow: 0 20px 35px rgba(239,68,68,.25); }
+    .btn-primary { border: none; border-radius: 14px; background: linear-gradient(110deg, #f17b3d, #e95542); color: #fff; font-size: 16px; font-weight: 800; padding: 18px 22px; cursor: pointer; width: 100%; box-shadow: 0 12px 24px rgba(232,92,60,.22); transition: transform .18s ease, box-shadow .18s ease; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 16px 30px rgba(232,92,60,.3); }
+    .btn-primary:focus-visible { outline: 3px solid rgba(23,106,89,.35); outline-offset: 3px; }
     .order-summary .summary-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-    .order-card-banner { display: flex; align-items: center; gap: 14px; min-width: 0; padding-bottom: 16px; border-bottom: 1px solid #e2e8f0; }
-    .order-card-logo { display: grid; flex: 0 0 52px; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; padding: 6px; }
+    .order-card-banner { display: flex; align-items: center; gap: 14px; min-width: 0; padding-bottom: 16px; border-bottom: 1px solid #e0ebe5; }
+    .order-card-logo { display: grid; flex: 0 0 52px; place-items: center; width: 52px; height: 52px; overflow: hidden; border: 1px solid #dce9e3; border-radius: 14px; background: #f5faf7; padding: 6px; }
     .order-card-logo img { display: block; width: 100%; height: 100%; max-width: 100%; object-fit: contain; }
     .order-card-heading { min-width: 0; }
-    .order-card-badge { color: #b5473f; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    .order-card-title { margin: 3px 0 0; color: #172033; font-size: clamp(19px, 2vw, 22px); font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; }
-    .order-card-subtitle { margin: 5px 0 0; color: #667085; font-size: 13px; line-height: 1.5; }
-    .order-card-info { padding: 2px 0; background: #fff; }
-    .info-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; margin: 0; padding: 10px 0; border-bottom: 1px solid #edf0f4; flex-wrap: wrap; }
-    .info-row span { color: #667085; font-size: 13px; font-weight: 600; }
-    .info-row strong { max-width: 100%; color: #0f172a; text-align: right; overflow-wrap: anywhere; }
-    .order-card-products { min-width: 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
-    .order-card-products > div { padding: 12px 0; border-bottom: 1px solid #edf0f4; }
+    .order-card-badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #eaf6f0; color: #176a59; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .order-card-title { margin: 7px 0 0; color: #173d36; font-size: clamp(19px, 2vw, 22px); font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; }
+    .order-card-subtitle { margin: 5px 0 0; color: #667a74; font-size: 13px; line-height: 1.5; }
+    .order-card-info { padding: 2px 12px; border-radius: 12px; background: #f6faf8; }
+    .info-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px 16px; margin: 0; padding: 10px 0; border-bottom: 1px solid #e6efea; flex-wrap: wrap; }
+    .info-row span { color: #667a74; font-size: 13px; font-weight: 600; }
+    .info-row strong { max-width: 100%; color: #21483f; text-align: right; overflow-wrap: anywhere; }
+    .order-card-products { min-width: 0; border-top: 1px solid #e0ebe5; border-bottom: 1px solid #e0ebe5; }
+    .order-card-products > div { padding: 12px 0; border-bottom: 1px solid #edf3ef; }
     .order-card-products > div:last-child { border-bottom: 0; }
     .product-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 12px 0; background: #fff; }
-    .product-title { font-weight: 700; color: #0f172a; }
-    .product-price { font-weight: 700; color: #172033; text-align: right; }
+    .product-title { font-weight: 700; color: #31574e; }
+    .product-price { font-weight: 750; color: #176a59; text-align: right; }
     .product-qty { color: #475569; text-align: center; }
-    .summary-row.total { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 14px; border-top: 2px solid #172033; font-size: 15px; }
+    .summary-row.total { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; padding: 14px; border: 1px solid #dcebe3; border-radius: 12px; background: #f0f8f4; color: #31574e; font-size: 15px; }
+    #checkoutTotal { color: #176a59; font-size: 18px; }
+    #checkoutQuoteStatus { margin: 0; color: #667a74; font-size: 13px; line-height: 1.5; }
+    .summary-card-note { padding: 12px 14px; border-left: 3px solid #f17b3d; border-radius: 0 10px 10px 0; background: #fff7f0; color: #6f5f53; font-size: 13px; line-height: 1.5; }
     @media (max-width: 900px) {
       .checkout-content { grid-template-columns: minmax(0, 1fr); }
       .order-summary { order: -1; }
@@ -176,9 +184,9 @@ title: Finaliser la Commande - Boutique Piyay
           <div class="order-card-products" id="checkoutItems"></div>
           <div class="summary-row total">
             <strong data-i18n="pages.checkout.total_label">Total pou peye</strong>
-            <strong id="checkoutTotal" style="color:#ef4444;">0 HTG</strong>
+            <strong id="checkoutTotal">0 HTG</strong>
           </div>
-          <p id="checkoutQuoteStatus" role="status" style="color:#64748b;font-size:13px;"></p>
+          <p id="checkoutQuoteStatus" role="status"></p>
           <div class="summary-card-note" data-i18n="pages.checkout.summary_note">Konfime detay yo, epi klike sou bouton an pou anrejistre kòmand lan otomatikman. Vandè a ap resevwa notifikasyon.</div>
         </div>
       </div>

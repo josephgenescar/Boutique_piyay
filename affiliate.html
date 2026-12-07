@@ -6,15 +6,15 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
 
 <style>
   .aff {
-    --red: #ed4545;
-    --red-deep: #c92f2f;
-    --ink: #0f1b2d;
-    --ink-2: #3b4a5e;
-    --muted: #5b6b7e;
-    --line: #e6ebf2;
-    --paper: #f6f8fb;
-    --soft: #fff1f0;
-    --mint: #12a572;
+    --red: #ef8b32;
+    --red-deep: #bd5a19;
+    --ink: #10382f;
+    --ink-2: #37594f;
+    --muted: #60766d;
+    --line: #dce9e2;
+    --paper: #f3f8f5;
+    --soft: #fff3e6;
+    --mint: #0d8059;
     max-width: 1180px;
     margin: 0 auto;
     padding: 28px 20px 88px;
@@ -37,19 +37,20 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
     align-items: center;
     overflow: hidden;
     padding: clamp(28px, 5vw, 64px);
-    border: 1px solid #f6dcd8;
+    border: 1px solid #dcebe3;
     border-radius: 32px;
     background:
-      radial-gradient(900px 420px at 100% 0%, #ffe2de 0%, rgba(255, 226, 222, 0) 62%),
-      linear-gradient(180deg, #fff 0%, #fff7f6 100%);
+      radial-gradient(760px 420px at 100% 0%, #ffe5c7 0%, rgba(255, 229, 199, 0) 64%),
+      radial-gradient(640px 360px at 0% 100%, #dff3e8 0%, rgba(223, 243, 232, 0) 68%),
+      linear-gradient(145deg, #fff 0%, #f5faf7 100%);
   }
   .aff-badge {
     display: inline-flex; align-items: center; gap: 9px;
     margin: 0 0 22px; padding: 7px 15px 7px 11px;
-    border: 1px solid #f6dcd8; border-radius: 999px; background: #fff;
-    color: var(--red-deep); font-size: .86rem; font-weight: 700;
+    border: 1px solid #dce9e2; border-radius: 999px; background: #fff;
+    color: var(--mint); font-size: .86rem; font-weight: 700;
   }
-  .aff-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px #ed45452b; }
+  .aff-badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 4px #ef8b3230; }
   .aff-hero h1 {
     max-width: 700px; margin: 0;
     font-size: clamp(2.3rem, 5.2vw, 4.2rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.04;
@@ -59,15 +60,15 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   .aff-btn {
     display: inline-flex; min-height: 54px; align-items: center; justify-content: center; gap: 10px;
     padding: 14px 24px; border: 1px solid transparent; border-radius: 15px;
-    background: var(--red); color: #fff; font: inherit; font-weight: 800; text-align: center; text-decoration: none;
-    box-shadow: 0 14px 28px -12px #ed4545aa;
+    background: var(--mint); color: #fff; font: inherit; font-weight: 800; text-align: center; text-decoration: none;
+    box-shadow: 0 14px 28px -12px #0d805988;
     transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
   }
-  .aff-btn:hover { background: var(--red-deep); transform: translateY(-2px); box-shadow: 0 18px 30px -12px #ed4545cc; }
+  .aff-btn:hover { background: #096849; transform: translateY(-2px); box-shadow: 0 18px 30px -12px #0d8059aa; }
   .aff-btn-ghost { border-color: var(--line); background: #fff; color: var(--ink); box-shadow: none; }
   .aff-btn-ghost:hover { background: var(--paper); box-shadow: none; }
-  .aff-btn-light { background: #fff; color: var(--red-deep); box-shadow: none; }
-  .aff-btn-light:hover { background: #fff5f4; box-shadow: none; }
+  .aff-btn-light { background: #fff; color: var(--mint); box-shadow: none; }
+  .aff-btn-light:hover { background: #eef8f2; box-shadow: none; }
   .aff-btn-outline { border-color: #ffffff66; background: transparent; color: #fff; box-shadow: none; }
   .aff-btn-outline:hover { background: #ffffff1f; box-shadow: none; }
   .aff-note { max-width: 560px; margin: 16px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.7; }
@@ -82,7 +83,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   }
   .aff-demo::before {
     position: absolute; top: -90px; right: -70px; width: 260px; height: 260px; border-radius: 50%;
-    background: radial-gradient(circle, #ed4545cc 0%, #ed454500 68%); content: "";
+    background: radial-gradient(circle, #ef8b32c9 0%, #ef8b3200 68%); content: "";
   }
   .aff-demo > * { position: relative; }
   .aff-demo-tag { display: inline-block; margin: 0 0 16px; padding: 4px 11px; border-radius: 999px; background: #ffffff1c; font-size: .78rem; font-weight: 700; }
@@ -110,8 +111,13 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
 
   /* ---------- Quick facts ---------- */
   .aff-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
-  .aff-fact { display: flex; gap: 14px; align-items: flex-start; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
-  .aff-icon { display: grid; flex: 0 0 44px; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: var(--soft); color: var(--red-deep); font-size: 20px; }
+  .aff-fact { display: flex; gap: 14px; align-items: flex-start; padding: 20px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, #fff, #f8fbf9); box-shadow: 0 8px 22px -18px rgba(16, 56, 47, .28); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  .aff-fact:hover { transform: translateY(-3px); border-color: #b8d8c6; box-shadow: 0 16px 28px -20px rgba(16, 56, 47, .36); }
+  .aff-icon { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border: 1px solid #f0dcc3; border-radius: 15px; background: linear-gradient(145deg, #fff0dc, #fffaf3); color: var(--red-deep); }
+  .aff-icon svg { display: block; width: 25px; height: 25px; stroke-width: 2.2; }
+  .aff-fact:nth-child(1) .aff-icon, .aff-card:nth-child(1) .aff-icon { border-color: #cce6d7; background: linear-gradient(145deg, #e2f4e9, #f4fbf6); color: #08734f; }
+  .aff-fact:nth-child(2) .aff-icon, .aff-card:nth-child(2) .aff-icon { border-color: #f0dcc3; background: linear-gradient(145deg, #fff0dc, #fff9f0); color: #b75a1b; }
+  .aff-fact:nth-child(3) .aff-icon { border-color: #d4e5e9; background: linear-gradient(145deg, #e8f4f4, #f6fbfb); color: #26717a; }
   .aff-fact strong { display: block; margin: 0 0 2px; font-size: .98rem; }
   .aff-fact span { display: block; color: var(--muted); font-size: .88rem; line-height: 1.6; }
 
@@ -119,13 +125,14 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   .aff-nav {
     position: sticky; top: 84px; z-index: 5;
     display: flex; gap: 6px; overflow-x: auto; margin: 22px 0 56px; padding: 8px;
-    border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .92);
-    box-shadow: 0 12px 30px -14px rgba(15, 27, 45, .18); backdrop-filter: blur(14px);
+    border: 1px solid #dce9e2; border-radius: 18px; background: rgba(255, 255, 255, .94);
+    box-shadow: 0 12px 30px -14px rgba(16, 56, 47, .2); backdrop-filter: blur(14px);
     scrollbar-width: none;
   }
   .aff-nav::-webkit-scrollbar { display: none; }
   .aff-nav a { flex: none; padding: 10px 16px; border-radius: 12px; color: var(--ink-2); font-size: .9rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .15s ease, color .15s ease; }
-  .aff-nav a:hover { background: var(--soft); color: var(--red-deep); }
+  .aff-nav a:hover, .aff-nav a.active { background: #e9f5ed; color: var(--mint); }
+  .aff-nav a.active { box-shadow: inset 0 -2px 0 var(--red); }
 
   /* ---------- Sections ---------- */
   .aff-section { margin: 0 0 76px; scroll-margin-top: 160px; }
@@ -133,13 +140,15 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   .aff-head h2 { margin: 0 0 12px; font-size: clamp(1.75rem, 3.4vw, 2.6rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.12; }
   .aff-head p { margin: 0; color: var(--muted); font-size: 1.03rem; line-height: 1.8; }
   .aff-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-  .aff-card { padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: #fff; }
+  .aff-card { position: relative; overflow: hidden; padding: 28px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(145deg, #fff 0%, #f8fbf9 100%); box-shadow: 0 12px 30px -24px rgba(16, 56, 47, .34); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  .aff-card::before { position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--mint), #f3a342); content: ""; }
+  .aff-card:hover { transform: translateY(-3px); border-color: #c8ded1; box-shadow: 0 18px 34px -24px rgba(16, 56, 47, .42); }
   .aff-card .aff-icon { margin-bottom: 18px; }
   .aff-card h3 { margin: 0 0 10px; font-size: 1.1rem; letter-spacing: -.01em; }
   .aff-card p { margin: 0; color: var(--muted); line-height: 1.8; }
   .aff-callout {
     display: flex; gap: 14px; margin-top: 18px; padding: 20px 24px;
-    border-radius: 20px; background: var(--soft); color: #5a3c3a; line-height: 1.75;
+    border: 1px solid #f1dfc8; border-radius: 20px; background: linear-gradient(120deg, #fff5e9, #f5faf6); color: #554633; line-height: 1.75;
   }
   .aff-callout svg { margin-top: 4px; color: var(--red-deep); font-size: 20px; }
 
@@ -148,9 +157,9 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   .aff-step { position: relative; padding: 26px 22px; border: 1px solid var(--line); border-radius: 24px; background: #fff; }
   .aff-step-n {
     display: grid; width: 40px; height: 40px; margin-bottom: 20px; place-items: center;
-    border-radius: 50%; background: var(--ink); color: #fff; font-size: .95rem; font-weight: 800;
+    border-radius: 50%; background: var(--ink); color: #fff; font-size: .95rem; font-weight: 800; box-shadow: 0 6px 14px -8px rgba(16, 56, 47, .8);
   }
-  .aff-step:first-child .aff-step-n { background: var(--red); }
+  .aff-step:first-child .aff-step-n { background: var(--red); color: #fff; }
   .aff-step h3 { margin: 0 0 8px; font-size: 1.04rem; }
   .aff-step p { margin: 0; color: var(--muted); font-size: .93rem; line-height: 1.75; }
 
@@ -164,11 +173,11 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
   .aff-sim-result {
     display: flex; flex-direction: column; justify-content: center; gap: 8px;
     padding: clamp(24px, 4vw, 42px); color: #fff;
-    background: radial-gradient(520px 320px at 0% 0%, #ff7a6f 0%, rgba(255, 122, 111, 0) 70%), linear-gradient(150deg, #ed4545, #b82b3a);
+    background: radial-gradient(520px 320px at 0% 0%, #f5a64e 0%, rgba(245, 166, 78, 0) 70%), linear-gradient(150deg, #087752, #104638);
   }
-  .aff-sim-result p { margin: 0; color: #ffe3df; font-weight: 600; }
+  .aff-sim-result p { margin: 0; color: #e1f3e8; font-weight: 600; }
   .aff-sim-total { font-size: clamp(2.3rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.05; overflow-wrap: anywhere; }
-  .aff-sim-result small { margin-top: 12px; color: #ffd2cd; font-size: .82rem; line-height: 1.65; }
+  .aff-sim-result small { margin-top: 12px; color: #c6e2d2; font-size: .82rem; line-height: 1.65; }
 
   /* Rules */
   .aff-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
@@ -179,7 +188,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
     display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start;
     padding: clamp(24px, 4vw, 40px); border-radius: 28px; background: var(--ink); color: #fff;
   }
-  .aff-private .aff-icon { width: 56px; height: 56px; flex-basis: 56px; border-radius: 18px; background: #ffffff1a; color: #fff; font-size: 26px; }
+  .aff-private .aff-icon { width: 56px; height: 56px; flex-basis: 56px; border-color: #ffffff30; border-radius: 18px; background: linear-gradient(145deg, #ffffff24, #ffffff0d); color: #ffc27d; }
   .aff-private h3 { margin: 0 0 10px; font-size: 1.25rem; letter-spacing: -.02em; }
   .aff-private p { margin: 0; max-width: 760px; color: #c9d3e0; line-height: 1.85; }
 
@@ -205,10 +214,10 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
     position: relative; overflow: hidden;
     display: flex; align-items: center; justify-content: space-between; gap: 28px; flex-wrap: wrap;
     padding: clamp(28px, 5vw, 56px); border-radius: 32px; color: #fff;
-    background: radial-gradient(700px 360px at 100% 0%, #ff8a7f 0%, rgba(255, 138, 127, 0) 62%), linear-gradient(135deg, #ed4545, #b82b3a);
+    background: radial-gradient(700px 360px at 100% 0%, #f3a44c 0%, rgba(243, 164, 76, 0) 62%), linear-gradient(135deg, #0d8059, #103d32);
   }
   .aff-final h2 { margin: 0 0 10px; font-size: clamp(1.8rem, 3.6vw, 2.7rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.1; }
-  .aff-final p { max-width: 520px; margin: 0; color: #ffe3df; line-height: 1.8; }
+  .aff-final p { max-width: 520px; margin: 0; color: #d9eee2; line-height: 1.8; }
 
   @media (max-width: 980px) {
     .aff-hero { grid-template-columns: 1fr; gap: 34px; }
@@ -237,7 +246,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
     <div>
       <p class="aff-badge"><i aria-hidden="true"></i><span data-i18n="affiliate.hero_tag">Pwogram afilye Boutique Piyay</span></p>
       <h1 id="aff-title" data-i18n="affiliate.hero_title">Pataje pwodwi epi refere nouvo machann</h1>
-      <p class="aff-lead" data-i18n="affiliate.hero_subtitle">Ou touche 10% sou pri pwodwi a pou chak kòmand ki peye epi livre atravè lyen ou. Lè w refere yon machann, esplike l frè enskripsyon 1,000 HTG la se yon sèl fwa pou l ouvri boutik li sou Boutique Piyay. Nan frè sa a, 375 HTG (37.5%) se komisyon pa w apre peman an verifye ak aplikasyon an apwouve; 625 HTG ede peye piblisite ak fonksyònman platfòm nan.</p>
+      <p class="aff-lead" data-i18n="affiliate.hero_subtitle">Ou touche 30% sou pri pwodwi a pou chak kòmand ki peye epi livre atravè lyen ou. Sou vant sa a, 45% se komisyon total la: 30% pou afilye a, 15% pou platfòm nan, epi machann nan resevwa 55%.</p>
       <div class="aff-actions">
         <a class="aff-btn" href="/signup.html?role=affiliate&amp;redirect=%2Faffiliate-dashboard.html" data-i18n="affiliate.hero_cta">Kreye kont afilye mwen</a>
         <a class="aff-btn aff-btn-ghost" href="/login.html?redirect=%2Faffiliate-dashboard.html" data-i18n="affiliate.hero_login">Mwen deja afilye</a>
@@ -294,7 +303,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
       <article class="aff-card">
         <span class="aff-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
         <h3 data-i18n="affiliate.product_role_title">Komisyon sou pwodwi</h3>
-        <p data-i18n="affiliate.product_role_text">Chwazi yon pwodwi ki apwouve epi kopye lyen afilye li. Ou touche 10% sou pri pwodwi a pou chak kòmand ki peye epi livre.</p>
+        <p data-i18n="affiliate.product_role_text">Chwazi yon pwodwi ki apwouve epi kopye lyen afilye li. Ou touche 30% sou pri pwodwi a pou chak kòmand ki peye epi livre.</p>
       </article>
       <article class="aff-card">
         <span class="aff-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M19 9l-5 5-4-4-3 3"/></svg></span>
@@ -304,7 +313,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
     </div>
     <div class="aff-callout">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-      <div><strong data-i18n="affiliate.program_notice_title">Sa pou w konnen</strong>: <span data-i18n="affiliate.program_notice_text">Sou yon lavant ak lyen afilye, 20% komisyon total la divize an 10% pou afilye a ak 10% pou platfòm nan; machann nan resevwa 80%. Komisyon an rete an atant jiskaske livrezon ak peryòd ranbousman an pase.</span></div>
+      <div><strong data-i18n="affiliate.program_notice_title">Sa pou w konnen</strong>: <span data-i18n="affiliate.program_notice_text">Sou yon lavant atravè lyen afilye, komisyon total la se 45%: 30% pou afilye a, 15% pou platfòm nan, epi machann nan resevwa 55%. San afilye, platfòm nan resevwa 45% la.</span></div>
     </div>
   </section>
 
@@ -355,8 +364,8 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
           <input type="range" id="simPrice" min="500" max="20000" step="250" value="2500">
         </div>
         <div class="aff-field">
-          <label for="simRate"><span data-i18n="affiliate.estimator_rate">Komisyon afilye (10%)</span> <output id="simRateOut">10 %</output></label>
-          <input type="hidden" id="simRate" value="10">
+          <label for="simRate"><span data-i18n="affiliate.estimator_rate">Komisyon afilye (30%)</span> <output id="simRateOut">30 %</output></label>
+          <input type="hidden" id="simRate" value="30">
         </div>
       </div>
       <div class="aff-sim-result" aria-live="polite">
@@ -377,7 +386,7 @@ description: Dekouvri kijan pwogram afilye Boutique Piyay la mache, kijan komisy
       <article class="aff-card">
         <span class="aff-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M19 9l-5 5-4-4-3 3"/></svg></span>
         <h3 data-i18n="affiliate.commission_calculation_title">Kalkil komisyon pwodwi</h3>
-        <p data-i18n="affiliate.commission_calculation_text">Sou lavant atravè lyen afilye, komisyon estanda total la se 20%: afilye a resevwa 10%, platfòm nan kenbe 10%, epi machann nan resevwa 80%. Règ espesyal sou pwodwi ka chanje to total la.</p>
+        <p data-i18n="affiliate.commission_calculation_text">Sou lavant atravè lyen afilye, komisyon total la se 45%: afilye a resevwa 30% pri pwodwi a, platfòm nan kenbe 15%, epi machann nan resevwa 55%.</p>
       </article>
       <article class="aff-card">
         <span class="aff-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></svg></span>

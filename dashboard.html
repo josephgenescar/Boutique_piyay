@@ -128,6 +128,17 @@
 
         .page-title { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
         .page-subtitle { font-size: 13px; color: var(--gray); font-weight: 500; margin-top: 4px; }
+        .commission-notice {
+            display: flex; align-items: flex-start; gap: 12px; margin: -12px 0 22px;
+            padding: 15px 17px; border: 1px solid #fed7aa; border-left: 4px solid #f97316;
+            border-radius: 14px; background: #fff7ed; color: #7c2d12;
+        }
+        .commission-notice-icon { flex: none; font-size: 20px; line-height: 1.4; }
+        .commission-notice strong { display: block; margin-bottom: 4px; font-size: 13px; }
+        .commission-notice p { margin: 0; font-size: 12px; line-height: 1.6; }
+        @media (max-width: 700px) {
+            .commission-notice { margin-top: -6px; padding: 13px; }
+        }
 
         .btn-add {
             background: var(--primary);
@@ -481,6 +492,7 @@
         .payout-request .form-group { margin: 14px 0 10px; }
         .payout-request .wallet-btn { margin-top: auto; }
         .payout-request-hint { margin: 0 0 12px; color: var(--gray); font-size: 11px; line-height: 1.5; }
+        .payout-method-note { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid #ff4747; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 11px; line-height: 1.55; }
         .finance-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         .finance-list-card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 900; }
         .finance-list { display: grid; gap: 8px; }
@@ -763,6 +775,13 @@
                     <span data-i18n="dashboard.add_product">➕ Nouvo Pwodwi</span>
                 </button>
             </div>
+            <aside class="commission-notice" role="note" aria-labelledby="seller-commission-notice-title">
+                <span class="commission-notice-icon" aria-hidden="true">ℹ️</span>
+                <div>
+                    <strong id="seller-commission-notice-title" data-i18n="dashboard.commission_notice_title">Enfòmasyon sou komisyon lavant yo</strong>
+                    <p data-i18n="dashboard.commission_notice_text">Boutique Piyay pran yon komisyon total 45% sou pri pwodwi a. Lè kliyan an achte atravè yon lyen afilye, 30% ale pou afilye a epi 15% rete pou platfòm nan; san afilye, platfòm nan resevwa 45%. Machann nan resevwa 55%. Lè w ap fikse pri pwodwi ou yo, pran komisyon sa a an konsiderasyon pou pri ou rete jis ak konpetitif.</p>
+                </div>
+            </aside>
 
             <div class="stat-grid">
                 <div class="stat-card blue">
@@ -924,16 +943,15 @@
                             <label class="form-label" for="payout-method">Metòd retrè</label>
                             <select class="form-input" id="payout-method">
                                 <option value="moncash">MonCash</option>
-                                <option value="natcash">NatCash</option>
-                                <option value="bank">Bank</option>
                             </select>
                         </div>
+                        <p class="payout-method-note">Pou kounye a, retrè yo disponib sèlman sou MonCash. Si w te anrejistre yon lòt metòd anvan, antre enfòmasyon MonCash ou epi sove yo ankò.</p>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-name">Non sou kont lan</label>
+                            <label class="form-label" for="payout-account-name">Non sou kont MonCash lan</label>
                             <input class="form-input" id="payout-account-name" maxlength="120" autocomplete="name" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-number">Nimewo/kont destinasyon</label>
+                            <label class="form-label" for="payout-account-number">Nimewo telefòn MonCash</label>
                             <input class="form-input" id="payout-account-number" maxlength="120" autocomplete="off" required>
                         </div>
                         <button class="wallet-btn secondary payout-save-button" type="button" onclick="savePayoutSettings()">Sove enfòmasyon peman</button>
@@ -1001,8 +1019,9 @@
                         <input type="text" class="form-input" id="prof-whatsapp" placeholder="+509...">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" data-i18n="dashboard.address">Adrès</label>
-                        <input type="text" class="form-input" id="prof-address" placeholder="Adrès ou...">
+                        <label class="form-label" data-i18n="dashboard.address">Zòn/komin boutik la</label>
+                        <input type="text" class="form-input" id="prof-address" placeholder="Egzanp: Okay, Sid" data-i18n-placeholder="dashboard.address_placeholder">
+                        <small data-i18n="dashboard.address_help">Zòn sa a ap vizib pou kliyan. Pa antre adrès kay konplè.</small>
                     </div>
                     <button class="btn-save" onclick="saveProfile()" data-i18n="dashboard.save_changes">✅ Sove Chanjman envi</button>
                 </div>
@@ -1728,7 +1747,7 @@
         if (prof) {
             document.getElementById('prof-name').value = prof.shop_name || '';
             document.getElementById('prof-whatsapp').value = prof.whatsapp_number || '';
-            document.getElementById('prof-address').value = prof.address || '';
+            document.getElementById('prof-address').value = prof.seller_zone || '';
             const shopUrl = `${window.location.origin}/boutik-machann.html?id=${currentUser.id}`;
             document.getElementById('shop-url-display').innerText = shopUrl;
             
@@ -1803,16 +1822,22 @@
 
     async function saveProfile() {
         const shopName = document.getElementById('prof-name').value.trim();
+        const sellerZone = document.getElementById('prof-address').value.trim();
         if (!shopName) {
             alert('❌ Antre non boutik ou anvan ou sove enfòmasyon yo.');
             document.getElementById('prof-name').focus();
+            return;
+        }
+        if (!sellerZone) {
+            alert('❌ Antre zòn oswa komin boutik la anvan ou sove enfòmasyon yo.');
+            document.getElementById('prof-address').focus();
             return;
         }
 
         const { error } = await supD.from('profiles').update({
             shop_name: shopName,
             whatsapp_number: document.getElementById('prof-whatsapp').value,
-            address: document.getElementById('prof-address').value
+            seller_zone: sellerZone
         }).eq('id', currentUser.id);
         if (error) {
             console.error('Unable to save shop profile:', error);
@@ -1945,14 +1970,12 @@
             document.getElementById('payout-request-amount').min = String(supplierMinimumPayout);
             document.getElementById('payout-request-amount').max = String(supplierAvailableBalance);
             document.getElementById('supplier-minimum-payout').textContent = `Minimòm retrè: ${format(supplierMinimumPayout)} · Disponib: ${format(supplierAvailableBalance)}`;
-            if (data.payout_settings) {
-                const payoutMethods = ['moncash', 'natcash', 'bank'];
-                document.getElementById('payout-method').value = payoutMethods.includes(data.payout_settings.method)
-                    ? data.payout_settings.method
-                    : 'moncash';
-                document.getElementById('payout-account-name').value = data.payout_settings.account_name || '';
-                document.getElementById('payout-account-number').value = data.payout_settings.account_number || '';
-            }
+            const payoutSettings = data.payout_settings;
+            document.getElementById('payout-method').value = 'moncash';
+            document.getElementById('payout-account-name').value =
+                payoutSettings?.method === 'moncash' ? payoutSettings.account_name || '' : '';
+            document.getElementById('payout-account-number').value =
+                payoutSettings?.method === 'moncash' ? payoutSettings.account_number || '' : '';
             const paidSales = sales.filter((sale) => ['paid', 'shipped', 'delivered', 'completed'].includes(String(sale.item_status || '').toLowerCase()));
             const productIds = [...new Set(paidSales.map((sale) => sale.product_id).filter(Boolean))];
             let productsById = new Map();

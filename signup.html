@@ -146,8 +146,9 @@
                     <input type="tel" id="whatsappNumber" class="form-input" placeholder="Ex. : 50948868964" data-i18n-placeholder="signup_page.whatsapp_placeholder">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" data-i18n="signup_page.address">Adresse</label>
-                    <input type="text" id="address" class="form-input" placeholder="Ex. : Port-au-Prince, Haïti" data-i18n-placeholder="signup_page.address_placeholder">
+                    <label class="form-label" data-i18n="signup_page.address">Zòn/komin boutik la *</label>
+                    <input type="text" id="address" class="form-input" placeholder="Ex. : Okay, Sid" data-i18n-placeholder="signup_page.address_placeholder" data-vendor-required required>
+                    <small data-i18n="signup_page.address_help">Antre komin oswa zòn kote boutik la ye; pa antre adrès kay konplè.</small>
                 </div>
                 <div class="form-group">
                     <label class="form-label" data-i18n="signup_page.product_categories">Catégories de produits *</label>
@@ -228,12 +229,13 @@
         if (currentRole === 'seller') {
             const shopName = document.getElementById('shopName').value.trim();
             const whatsapp = document.getElementById('whatsappNumber').value.trim();
+            const sellerZone = document.getElementById('address').value.trim();
             const productCategories = document.getElementById('productCategories').value.trim();
             const productDescription = document.getElementById('productDescription').value.trim();
-            if (!shopName || !whatsapp || !productCategories || !productDescription) {
+            if (!shopName || !whatsapp || !sellerZone || !productCategories || !productDescription) {
                 alert(window.currentLang === 'fr'
-                    ? "⚠️ Remplissez le nom de la boutique, le numéro WhatsApp, les catégories et la description des produits."
-                    : "⚠️ Ranpli non boutik la, nimewo WhatsApp, kategori ak deskripsyon pwodwi yo.");
+                    ? "⚠️ Remplissez le nom de la boutique, le numéro WhatsApp, la commune ou zone, les catégories et la description des produits."
+                    : "⚠️ Ranpli non boutik la, nimewo WhatsApp, zòn/komin nan, kategori ak deskripsyon pwodwi yo.");
                 btn.disabled = false;
                 setRole(currentRole);
                 return;
@@ -251,7 +253,7 @@
             if (currentRole === 'seller') {
                 signupMetadata.shop_name = document.getElementById('shopName').value.trim();
                 signupMetadata.whatsapp_number = document.getElementById('whatsappNumber').value.trim();
-                signupMetadata.address = document.getElementById('address').value.trim();
+                signupMetadata.seller_zone = document.getElementById('address').value.trim();
                 signupMetadata.product_categories = document.getElementById('productCategories').value.trim();
                 signupMetadata.product_description = document.getElementById('productDescription').value.trim();
                 signupMetadata.referral_code = referralAttribution;

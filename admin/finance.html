@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Peman ak Ledger | Boutique Piyay</title>
+  <script>
+    window.adminFinanceEmbedded = new URLSearchParams(location.search).get('embedded') === '1' && window.parent !== window;
+    if (!window.adminFinanceEmbedded) location.replace('/admin-stats.html?tab=finance');
+    else document.documentElement.classList.add('admin-finance-embedded');
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root { color-scheme: light; --ink:#202a36; --muted:#64717d; --line:#d8e0e5; --paper:#f4f6f4; --white:#fff; --red:#be3f34; --green:#257457; --gold:#b07a17; }
@@ -52,7 +57,124 @@
     .fund-allocation-status[data-state="missing"] { color:var(--red); font-weight:800; }
     .tracking-pagination { display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:12px; }
     #authMessage { padding:40px 0; }
+    html.admin-finance-embedded body { background:transparent; }
+    html.admin-finance-embedded header { display:none; }
+    html.admin-finance-embedded main { max-width:none; margin:0; padding:0 6px; }
     @media(max-width:600px) { header { align-items:flex-start; flex-direction:column; } main { padding:0 14px; } section { padding:16px 0; } }
+    #financeApp { --finance-ink:#183b35; --finance-muted:#64746f; --finance-line:#e1e9e5; --finance-soft:#f5f8f6; }
+    html.admin-finance-embedded main { padding:0 4px 20px; }
+    .finance-intro { margin:0 0 18px; padding:24px; color:#fff; border-radius:20px; background:radial-gradient(circle at 88% 8%,rgba(246,151,64,.28),transparent 28%),linear-gradient(125deg,#123b34,#1e6652); box-shadow:0 14px 32px rgba(24,60,54,.16); }
+    .finance-intro .eyebrow { color:#ffd2a5; font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .finance-intro h1 { margin:5px 0 6px; color:#fff; font-size:clamp(23px,3vw,30px); }
+    .finance-intro > p { max-width:820px; margin:0; color:#e4efea; }
+    .finance-guide { margin-top:12px; }
+    .finance-guide summary { width:max-content; max-width:100%; padding:7px 10px; border:1px solid rgba(255,255,255,.25); border-radius:8px; color:#fff; cursor:pointer; font-size:12px; font-weight:800; }
+    .finance-guide[open] summary { margin-bottom:10px; background:rgba(255,255,255,.08); }
+    .finance-workflow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:20px 0 14px; }
+    .workflow-step { display:grid; grid-template-columns:30px 1fr; gap:0 9px; align-content:start; min-height:86px; padding:12px; border:1px solid rgba(255,255,255,.2); border-radius:13px; background:rgba(255,255,255,.09); }
+    .workflow-step .step-number { grid-row:span 2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#f49a45; color:#26352e; font-weight:900; }
+    .workflow-step strong { color:#fff; font-size:13px; }
+    .workflow-step span:last-child { color:#d5e5dd; font-size:11px; line-height:1.4; }
+    .ledger-definition { margin:0!important; padding:11px 13px; border-radius:10px; background:rgba(6,31,27,.3); color:#f1f8f4!important; font-size:12px; }
+    #financeApp > section { margin:0 0 16px; padding:20px; border:1px solid var(--finance-line); border-top:4px solid #2f8064; border-radius:17px; background:#fff; box-shadow:0 7px 22px rgba(24,60,54,.055); }
+    #financeApp > .section-payment { border-top-color:#e6a141; }
+    #financeApp > .section-orders { border-top-color:#3983a0; }
+    #financeApp > .section-payouts { border-top-color:#2f8064; }
+    #financeApp > .section-refunds { border-top-color:#c75a4c; }
+    #financeApp > .section-settings { border-top-color:#6277b8; }
+    #financeApp > .section-commission { border-top-color:#8b66aa; }
+    #financeApp > .section-reports { border-top-color:#347e72; }
+    .section-heading { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+    .section-index { flex:0 0 38px; display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:#e9f4ee; color:#20634b; font-size:13px; font-weight:900; }
+    .section-heading h2 { margin:0; color:var(--finance-ink); font-size:18px; }
+    .section-heading p { margin:2px 0 0; color:var(--finance-muted); font-size:12px; }
+    #financeApp .subtle { color:var(--finance-muted); }
+    .helper-note { margin:12px 0; padding:12px 14px; border:1px solid #d5e8dc; border-left:4px solid #3c8a63; border-radius:10px; background:#f1f8f3; color:#284b39; font-size:13px; }
+    .helper-note.warning { border-color:#f1dfb8; border-left-color:#e0a13c; background:#fff9e9; color:#684916; }
+    .helper-note.danger { border-color:#f0d0cc; border-left-color:#c75a4c; background:#fff5f3; color:#74372f; }
+    .ledger-definition { line-height:1.55; }
+    .finance-nav { position:relative; z-index:1; display:flex; gap:7px; overflow-x:auto; margin:0 0 12px; padding:5px; border:1px solid #e0e9e4; border-radius:12px; background:#f3f7f4; scrollbar-width:thin; }
+    .finance-nav button { flex:0 0 auto; display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid transparent; background:transparent!important; color:#496057!important; font-size:12px; white-space:nowrap; box-shadow:none!important; transform:none!important; }
+    .finance-nav button.active, .finance-nav button[aria-selected="true"] { border-color:#cfe0d5; background:#fff!important; color:#1e5b42!important; box-shadow:0 2px 6px rgba(24,60,54,.08)!important; }
+    .nav-count { display:inline-grid; place-items:center; min-width:20px; height:20px; padding:0 5px; border-radius:999px; background:#e9efeb; color:#38594a; font-size:10px; }
+    .finance-nav button[aria-selected="true"] .nav-count { background:#eaf4ed; color:#216345; }
+    .finance-overview { margin:0 0 16px; padding:18px 20px; border:1px solid #dfe9e3; border-radius:15px; background:#fff; box-shadow:0 5px 16px rgba(24,60,54,.04); }
+    .finance-overview h2 { margin:0 0 5px; color:var(--finance-ink); font-size:16px; }
+    .finance-overview p { margin:0; color:var(--finance-muted); font-size:12px; }
+    .overview-key { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:11px; }
+    .overview-key span { color:#586b61; font-size:11px; }
+    .overview-key b { color:#244d3b; }
+    #financeApp > section[hidden], #financeOverview[hidden] { display:none!important; }
+    #paymentQueue, #fourPochQueue, #vendorRegistrationQueue, #payoutQueue { max-height:60vh; overflow:auto; padding:0 5px 5px 0; overscroll-behavior:contain; }
+    #payoutHistory { max-height:38vh; overflow:auto; padding-right:5px; overscroll-behavior:contain; }
+    .finance-alert-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 10px; padding:0 4px; }
+    .finance-alert-header > div { display:grid; gap:2px; }
+    .finance-alert-header strong { color:var(--finance-ink); font-size:15px; }
+    .finance-alert-header span { color:var(--finance-muted); font-size:11px; }
+    .finance-alerts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:0 0 18px; }
+    .finance-alert { display:flex; align-items:center; gap:10px; min-width:0; padding:12px; border:1px solid #e1e9e5; border-left:4px solid #438365; border-radius:12px; background:#fff; color:inherit; text-decoration:none; box-shadow:0 4px 14px rgba(24,60,54,.04); }
+    .finance-alert.needs-action { border-left-color:#e09a32; background:#fffaf0; }
+    .finance-alert.registration-alert { border-left-color:#bf6540; background:#fff7f2; }
+    .finance-alert .alert-count { flex:0 0 34px; display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:#e9f4ee; color:#205c43; font-size:16px; font-weight:900; }
+    .finance-alert.needs-action .alert-count { background:#ffedc9; color:#875511; }
+    .finance-alert.registration-alert .alert-count { background:#ffe5d8; color:#91492d; }
+    .finance-alert .alert-copy { min-width:0; display:grid; gap:2px; }
+    .finance-alert .alert-copy strong { color:#234238; font-size:11px; line-height:1.35; }
+    .finance-alert .alert-copy small { color:var(--finance-muted); font-size:10px; line-height:1.35; }
+    .finance-alert-error { grid-column:1/-1; margin:0; padding:11px 13px; border:1px solid #efccc8; border-left:4px solid #bf5146; border-radius:10px; background:#fff5f3; color:#74372f; font-size:12px; }
+    .section-fourpoch { border-top-color:#5472b1!important; }
+    .section-vendor { border-top-color:#de8b44!important; }
+    .payment-attribution { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+    .attribution-block { min-width:0; padding:12px; border:1px solid #e2eae5; border-radius:11px; background:#f9fbfa; }
+    .attribution-block h4 { margin:0 0 7px; color:#264d3d; font-size:12px; }
+    .attribution-block p, .attribution-block li { margin:0; color:#586b61; font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+    .attribution-block ul { margin:5px 0 0; padding-left:17px; }
+    .attribution-block a { color:#176648; font-weight:700; overflow-wrap:anywhere; }
+    .payment-received { border-left:4px solid #31805b!important; background:linear-gradient(115deg,#f3faf5,#fff 60%); }
+    .registration-paid { border-left:4px solid #de8b44!important; background:linear-gradient(115deg,#fff8f1,#fff 60%); }
+    .registration-missing { border-left:4px solid #c75a4c!important; }
+    .dashboard-link { display:inline-flex; margin-top:12px; padding:10px 13px; border-radius:9px; background:#edf3ef; color:#214d3d; font-size:12px; font-weight:800; text-decoration:none; }
+    #financeApp .item, #financeApp .tracking-item { border-color:var(--finance-line); border-radius:13px; box-shadow:0 4px 14px rgba(24,60,54,.045); }
+    #financeApp .item { padding:17px; }
+    #financeApp .tracking-item { border-left-color:#3983a0; }
+    #financeApp .item-head > span { display:inline-flex; align-items:center; padding:4px 9px; border-radius:999px; background:#eef4f1; color:#315d4d; font-size:11px; font-weight:800; }
+    #financeApp button { border-radius:9px; background:#24664f; transition:transform .15s ease,filter .15s ease,box-shadow .15s ease; }
+    #financeApp button:hover:not(:disabled) { filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 5px 12px rgba(24,60,54,.16); }
+    #financeApp button.secondary { background:#edf3ef; color:#214d3d; border:1px solid #cbdcd2; }
+    #financeApp button.danger { background:#b94f43; color:#fff; }
+    #financeApp input, #financeApp select { border-color:#ccd9d2; border-radius:9px; }
+    #financeApp input:focus, #financeApp select:focus { outline:3px solid rgba(54,128,95,.16); border-color:#438465; }
+    #settingsForm { grid-template-columns:repeat(auto-fit,minmax(205px,1fr)); gap:12px; }
+    #settingsForm > div { min-width:0; padding:12px; border:1px solid #e6ece8; border-radius:12px; background:#fafcfb; }
+    #settingsForm input { width:100%; }
+    .field-help { display:block; margin-top:5px; color:var(--finance-muted); font-size:11px; line-height:1.4; }
+    .payout-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0 20px; }
+    .payout-group { min-width:0; padding:14px; border:1px solid var(--finance-line); border-radius:14px; background:#f9fbfa; }
+    .payout-group h3 { margin:0 0 3px; color:var(--finance-ink); font-size:15px; }
+    .payout-group > p { margin:0 0 12px; color:var(--finance-muted); font-size:11px; }
+    .payout-group .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .payout-group .metric { min-width:0; min-height:88px; padding:10px; border:1px solid #e5ece8; border-left:3px solid #729884; border-radius:10px; background:#fff; }
+    .payout-group .metric[data-tone="available"] { border-left-color:#31805b; background:#f1f8f3; }
+    .payout-group .metric[data-tone="pending"] { border-left-color:#d89a36; background:#fff9ed; }
+    .payout-group .metric[data-tone="requested"] { border-left-color:#bd6b34; background:#fff7f0; }
+    .payout-group .metric[data-tone="approved"] { border-left-color:#6078b5; background:#f4f6fc; }
+    .payout-group .metric[data-tone="owed"] { border-left-color:#a65348; background:#fff5f3; }
+    .payout-group .metric[data-tone="paid"] { border-left-color:#52869a; background:#f2f8fa; }
+    .payout-group .metric span { min-height:30px; color:#52655c; font-size:10px; font-weight:700; line-height:1.35; }
+    .payout-group .metric strong { overflow-wrap:anywhere; color:#1e4537; font-size:15px; }
+    .payout-group .metric small { display:block; margin-top:5px; color:#697871; font-size:10px; line-height:1.35; }
+    .settings-example { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; margin-top:12px; padding:14px; border:1px solid #d8e6dc; border-radius:12px; background:linear-gradient(110deg,#f3f8f4,#fffaf1); }
+    .settings-example strong { color:#204e3a; }
+    .settings-example span { color:var(--finance-muted); font-size:12px; }
+    .settings-example .example-math { color:#245441; font-size:13px; font-weight:900; text-align:right; }
+    .section-subhead { margin:18px 0 8px; color:var(--finance-ink); font-size:15px; }
+    #commissionForm { padding:14px; border:1px solid #e8e0ef; border-radius:12px; background:#faf8fc; }
+    #commissionForm label { min-width:180px; }
+    #reportMetrics .metric { padding:14px; border:1px solid #e3ebe6; border-top:3px solid #347e72; border-radius:12px; }
+    #reportMetrics .metric strong { color:#245441; }
+    #pageStatus:not(:empty) { position:sticky; bottom:10px; z-index:2; padding:12px 16px; border:1px solid #c9ded0; border-radius:12px; background:#f1f8f3; box-shadow:0 5px 16px rgba(24,60,54,.12); }
+    @media(max-width:850px) { .finance-workflow { grid-template-columns:repeat(2,minmax(0,1fr)); } .finance-alerts { grid-template-columns:repeat(2,minmax(0,1fr)); } .payout-groups { grid-template-columns:1fr; } }
+    @media(max-width:600px) { #financeApp > section { padding:15px; border-radius:14px; } .finance-intro { padding:18px; border-radius:15px; } .finance-workflow { gap:8px; margin-top:12px; } .workflow-step { min-height:92px; padding:9px; } .payout-group { padding:11px; } .payout-group .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .settings-example { grid-template-columns:1fr; } .section-heading { align-items:flex-start; } .tracking-pagination { justify-content:center; flex-wrap:wrap; } .finance-alerts { gap:7px; } .finance-alert { align-items:flex-start; padding:9px; } .finance-alert .alert-count { flex-basis:28px; width:28px; height:28px; font-size:13px; } .payment-attribution { grid-template-columns:1fr; } .finance-alert-header { align-items:flex-start; flex-direction:column; } .finance-nav button { padding:8px 10px; font-size:11px; } .finance-overview { padding:14px; } .overview-key { display:grid; gap:5px; } }
   </style>
 </head>
 <body>
@@ -63,13 +185,68 @@
   <main>
     <div id="authMessage">Ap verifye aksè...</div>
     <div id="financeApp" hidden>
-      <section>
-        <h2>Peman pou verifye</h2>
+      <div class="finance-intro">
+        <span class="eyebrow">Zòn administrasyon · lajan ak kòmand</span>
+        <h1>Sant peman ak balans</h1>
+        <p>Menm kont admin ou a ba ou aksè ak peman kliyan yo, livrezon, demann retrè ak rapò finansye yo.</p>
+        <details class="finance-guide">
+          <summary>Gid rapid: ki etap pou swiv?</summary>
+          <div class="finance-workflow" aria-label="Etap travay finans yo">
+            <div class="workflow-step"><span class="step-number">1</span><strong>Verifye peman</strong><span>Konpare prèv la ak kont ofisyèl la.</span></div>
+            <div class="workflow-step"><span class="step-number">2</span><strong>Swiv kòmand</strong><span>Verifye estati kòmand ak prèv livrezon.</span></div>
+            <div class="workflow-step"><span class="step-number">3</span><strong>Revize retrè</strong><span>Apwouve oswa refize demann vandè/afilye.</span></div>
+            <div class="workflow-step"><span class="step-number">4</span><strong>Voye lajan</strong><span>Apre transfè a, make retrè a peye ak referans lan.</span></div>
+          </div>
+        </details>
+        <p class="ledger-definition"><strong>Ki sa “ledger” vle di?</strong> Se rejis entèn ki kenbe tras lajan an ak chanjman ki fèt yo. Li pa yon kont MonCash epi li pa voye transfè poukont li.</p>
+      </div>
+      <div class="finance-alert-header">
+        <div><strong>Sa ki bezwen atansyon</strong><span id="financeRefreshStatus">Chajman enfòmasyon finans yo...</span></div>
+        <button type="button" class="secondary" id="refreshFinance">Rafrechi enfòmasyon</button>
+      </div>
+      <div class="finance-alerts" id="financeAlerts" role="status" aria-live="polite"></div>
+      <nav class="finance-nav" role="tablist" aria-label="Seksyon finans yo">
+        <button type="button" class="active" role="tab" aria-selected="true" data-finance-panel-button="overview">Apèsi</button>
+        <button type="button" role="tab" aria-selected="false" data-finance-panel-button="payments">Peman kliyan <span class="nav-count" id="paymentsTabCount">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-finance-panel-button="payouts">Demann retrè <span class="nav-count" id="payoutsTabCount">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-finance-panel-button="vendors">Machann <span class="nav-count" id="vendorsTabCount">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-finance-panel-button="orders">Kòmand</button>
+        <button type="button" role="tab" aria-selected="false" data-finance-panel-button="settings">Paramèt peman & rapò</button>
+      </nav>
+      <div class="finance-overview" id="financeOverview" role="tabpanel">
+        <h2>Rezime kontwòl</h2>
+        <p>Chwazi yon seksyon anlè a pou wè detay yo. Pou jere demann retrè, peze <strong>Demann retrè</strong>. Peman 4Poch ki konfime yo se enfòmasyon; peman manyèl ak retrè ki mande aksyon ap parèt nan alèt yo.</p>
+        <div class="overview-key">
+          <span><b>Vèt:</b> peman konfime oswa lajan ki disponib.</span>
+          <span><b>Jòn:</b> verifye enfòmasyon oswa pran desizyon.</span>
+          <span><b>Wouj:</b> koreksyon/risk; li avètisman an anvan aksyon.</span>
+        </div>
+      </div>
+
+      <section class="section-payment" data-finance-panel="payments">
+        <div class="section-heading"><span class="section-index">01</span><div><h2>Peman kliyan pou verifye</h2><p>Konfime sèlman lè lajan an parèt nan kont ofisyèl la.</p></div></div>
         <p class="subtle">Verifye tranzaksyon an nan kont ofisyèl Boutique Piyay la anvan ou konfime. Lè ou konfime li, sistèm nan anrejistre otomatikman pati platfòm nan, revni machann nan ak komisyon afilye a nan ledger la. Sa se separasyon kontablite; li pa voye transfè lajan otomatikman. Foto a se yon referans sèlman.</p>
+        <div class="helper-note warning"><strong>Pa konfime sou baz foto a sèlman.</strong> Chèche tranzaksyon an nan MonCash, NatCash oswa kont ki te resevwa lajan an. Si montan/referans lan pa mache, rejte li epi bay rezon an.</div>
         <div id="paymentQueue"></div>
       </section>
-      <section>
-        <h2>Swivi kòmand ak livrezon</h2>
+
+      <section class="section-fourpoch" data-finance-panel="payments">
+        <div class="section-heading"><span class="section-index">02</span><div><h2>Peman 4Poch kliyan yo</h2><p>Montre peman platfòm nan konfime ak machann/afilye ki konekte ak kòmand lan.</p></div></div>
+        <p class="subtle">Kliyan an peye pou kòmand lan atravè 4Poch. Lè peman an konfime, sistèm nan konekte tranzaksyon an ak kòmand la epi montre pati chak machann ak kòd afilye ki anrejistre a.</p>
+        <div id="fourPochQueue"></div>
+        <p id="fourPochQueueError" class="helper-note danger" hidden role="alert"></p>
+      </section>
+
+      <section class="section-vendor" data-finance-panel="vendors">
+        <div class="section-heading"><span class="section-index">03</span><div><h2>Frè enskripsyon nouvo machann</h2><p>Sa se frè 1,000 HTG pou aplikasyon machann; li diferan ak peman kliyan an.</p></div></div>
+        <p class="subtle">Aplikasyon aktyèl la kolekte frè a sou MonCash. Verifye non moun nan, non boutik la, tranzaksyon an ak afilye ki te envite l la. Frè a pa aktive boutik la poukont li; ou dwe revize aplikasyon an tou.</p>
+        <div id="vendorRegistrationQueue"></div>
+        <p id="vendorRegistrationQueueError" class="helper-note danger" hidden role="alert"></p>
+        <a class="dashboard-link" href="/admin-stats.html?tab=applications" target="_top">Ouvri aplikasyon machann yo pou revizyon →</a>
+      </section>
+
+      <section class="section-orders" data-finance-panel="orders">
+        <div class="section-heading"><span class="section-index">04</span><div><h2>Swivi kòmand ak livrezon</h2><p>Peman konfime ak livrezon se de verifikasyon diferan.</p></div></div>
         <p class="subtle">Verifye peman an apa. Lè machann nan voye foto oswa resi livrezon, revize prèv la anvan ou make kòmand lan livre. Lajan machann ak afilye rete an atant pandan delè ranbousman an; demann retrè ak peman aktyèl rete nan seksyon retrè a.</p>
         <div class="controls">
           <label for="trackingStatus">Estati kòmand<select id="trackingStatus">
@@ -83,50 +260,65 @@
         <div id="orderTrackingList" class="tracking-list"></div>
         <div id="orderTrackingPagination" class="tracking-pagination"></div>
       </section>
-      <section>
-        <h2>Demann retrè</h2>
-        <p class="subtle">Montan retrè yo se peman afilyasyon oswa revni nèt sou lavant vandè yo. Balans disponib la deja retire demann ki rezève yo; verifye montan, non, metòd ak destinasyon anvan ou voye lajan. Transfè a fèt manyèlman nan MonCash, NatCash oswa bank; apre sa make demann lan peye ak referans tranzaksyon an.</p>
-        <div class="grid" id="payoutMetrics"></div>
+
+      <section class="section-payouts" data-finance-panel="payouts">
+        <div class="section-heading"><span class="section-index">05</span><div><h2>Jere demann retrè</h2><p>Se la demann machann ak afilye yo parèt pou revizyon, apwobasyon ak peman.</p></div></div>
+        <p class="subtle">Montan yo soti nan lavant machann yo oswa komisyon afilye yo. Anvan ou aji, verifye non moun nan, montan an, metòd peman an ak nimewo destinasyon an.</p>
+        <div class="helper-note warning"><strong>Etap pou peye san konfizyon:</strong><br>
+          1. Peze <strong>Apwouve demann</strong> sèlman apre ou fin verifye detay yo. Sa rezève montan an; li <strong>pa voye lajan</strong>.<br>
+          2. Voye montan an manyèlman sou MonCash, NatCash oswa lòt metòd ki sou demann lan.<br>
+          3. Apre transfè a reyisi, retounen sou menm demann lan, peze <strong>Make transfè a peye</strong>, epi antre referans tranzaksyon an.<br>
+          Si demann lan pa bon, peze <strong>Rejte ak rezon</strong>. Pa make yon transfè peye anvan ou fin voye lajan an.
+        </div>
+        <div class="payout-groups" id="payoutMetrics"></div>
+        <h3 class="section-subhead">Demann retrè pou trete</h3>
         <div id="payoutQueue"></div>
-        <h3>Istorik retrè resan</h3>
+        <h3 class="section-subhead">Istorik retrè ki deja peye oswa rejte</h3>
         <div id="payoutHistory"></div>
       </section>
-      <section>
-        <h2>Ranbousman / ranvèsman</h2>
-        <p class="subtle">Sa kreye antre konpanse nan ledger la; li pa efase okenn liy.</p>
+
+      <section class="section-refunds" data-finance-panel="orders">
+        <div class="section-heading"><span class="section-index">06</span><div><h2>Ranbousman ak koreksyon ledger</h2><p>Itilize sa sèlman pou korije yon kòmand ki te deja peye.</p></div></div>
+        <div class="helper-note danger"><strong>Atansyon:</strong> bouton sa a anrejistre ranvèsman an nan kontablite; li pa voye lajan bay kliyan an. Fè ranbousman kliyan an nan sèvis peman an anvan ou anrejistre koreksyon an isit la.</div>
         <div class="controls">
           <label>Referans kòmand<input id="refundOrderGroup" placeholder="BP-XXXXXXXXXX"></label>
           <label>Rezon<input id="refundReason" maxlength="500"></label>
           <button class="danger" id="refundOrderButton" type="button">Kreye ranvèsman</button>
         </div>
       </section>
-      <section>
-        <h2>Paramèt peman</h2>
+
+      <section class="section-settings" data-finance-panel="settings">
+        <div class="section-heading"><span class="section-index">07</span><div><h2>Paramèt peman ak komisyon nòmal</h2><p>Chanjman sa yo sèvi pou nouvo peman ak nouvo kalkil yo.</p></div></div>
+        <p class="helper-note"><strong>Poukisa seksyon sa a la?</strong> Se la ou mete nimewo/QR peman platfòm nan, delè peman ak ranbousman, montan minimòm retrè ak pousantaj komisyon yo. Li pa sèvi pou apwouve oswa voye yon retrè. Pou sa, sèvi ak onglet <strong>Demann retrè</strong>.</p>
         <form id="settingsForm" class="grid">
-          <div><label for="moncash_number">Nimewo MonCash platfòm</label><input id="moncash_number"></div>
-          <div><label for="moncash_qr_url">URL QR MonCash</label><input id="moncash_qr_url" type="url"></div>
-          <div><label for="natcash_number">Nimewo NatCash platfòm</label><input id="natcash_number"></div>
-          <div><label for="natcash_qr_url">URL QR NatCash</label><input id="natcash_qr_url" type="url"></div>
-          <div><label for="payment_expiry_hours">Ekspirasyon peman (è)</label><input id="payment_expiry_hours" type="number" min="1" max="168"></div>
-          <div><label for="refund_hold_days">Delè ranbousman (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"></div>
-          <div><label for="minimum_payout">Minimòm retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"></div>
-          <div><label for="default_commission_rate">Komisyon platfòm total sou pri pwodwi (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"></div>
-          <div><label for="default_affiliate_rate">Pati afilye nan komisyon platfòm (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.01"></div>
+          <div><label for="moncash_number">Nimewo MonCash platfòm</label><input id="moncash_number"><small class="field-help">Nimewo kliyan yo itilize pou peye Boutique Piyay.</small></div>
+          <div><label for="moncash_qr_url">Lyen imaj QR MonCash</label><input id="moncash_qr_url" type="url"><small class="field-help">Lyen piblik imaj QR kliyan an ka eskane.</small></div>
+          <div><label for="natcash_number">Nimewo NatCash platfòm</label><input id="natcash_number"><small class="field-help">Nimewo kliyan yo itilize pou peye Boutique Piyay.</small></div>
+          <div><label for="natcash_qr_url">Lyen imaj QR NatCash</label><input id="natcash_qr_url" type="url"><small class="field-help">Lyen piblik imaj QR kliyan an ka eskane.</small></div>
+          <div><label for="payment_expiry_hours">Tan peman an rete valab (èdtan)</label><input id="payment_expiry_hours" type="number" min="1" max="168"><small class="field-help">Apre tan sa a, demann peman an ekspire.</small></div>
+          <div><label for="refund_hold_days">Tan pou kenbe lajan an (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"><small class="field-help">Lajan an rete “an atant” pandan peryòd pwoteksyon sa a.</small></div>
+          <div><label for="minimum_payout">Montan minimòm yon retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"><small class="field-help">Pi piti montan vandè/afilye ka mande pou retire.</small></div>
+          <div><label for="default_commission_rate">Komisyon total sou pri pwodwi a (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"><small class="field-help">Avèk yon afilye, ladan l gen 30% pou afilye a ak 15% pou platfòm nan.</small></div>
+          <div><label for="default_affiliate_rate">Pati afilye nan komisyon total la (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.00000001"><small class="field-help">Se pousantaj komisyon total la, se pa pousantaj pri pwodwi a. Default la ekivalan ak 30% pri pwodwi a sou yon komisyon 45%.</small></div>
           <div style="align-self:end"><button type="submit">Anrejistre paramèt</button></div>
         </form>
-        <p>To nòmal la se 20% sou lavant lan. Lè gen afilye, 50% nan komisyon sa a (10% lavant lan) ale pou afilye a; lòt 10% la rete pou platfòm nan, epi machann nan resevwa 80%.</p>
+        <div class="settings-example"><div><strong>Egzanp kalkil pou yon pwodwi 100 HTG</strong><br><span id="commissionExampleText"></span></div><span class="example-math" id="commissionExampleMath"></span></div>
       </section>
-      <section>
-        <h2>Règ komisyon espesyal</h2>
+
+      <section class="section-commission" data-finance-panel="settings">
+        <div class="section-heading"><span class="section-index">08</span><div><h2>Règ komisyon espesyal</h2><p>Yon pousantaj diferan pou yon kategori, pwodwi oswa vandè espesifik.</p></div></div>
+        <div class="helper-note"><strong>Sa pou konnen:</strong> antre non kategori a oswa ID egzak pwodwi/founisè a. Règ sa a sèvi pou nouvo kòmand; li pa chanje kalkil kòmand ki deja anrejistre.</div>
         <form id="commissionForm" class="controls">
           <label>Dimansyon<select id="commissionScope"><option value="category">Kategori</option><option value="product">Pwodwi ID</option><option value="supplier">Founisè ID</option></select></label>
-          <label>ID oswa non kategori<input id="commissionScopeId" required></label>
+          <label>Non kategori oswa ID pwodwi/founisè<input id="commissionScopeId" required></label>
           <label>Komisyon platfòm total sou pri pwodwi (%)<input id="commissionRate" type="number" min="0" max="100" step="0.01" required></label>
           <button type="submit">Sove règ</button>
         </form>
       </section>
-      <section>
-        <h2>Rapò ledger</h2>
+
+      <section class="section-reports" data-finance-panel="settings">
+        <div class="section-heading"><span class="section-index">09</span><div><h2>Rapò pou kontwòl ak kontablite</h2><p>Gade rezime lajan yo pou yon peryòd epi telechaje fichye CSV si ou bezwen travay sou chif yo.</p></div></div>
+        <p class="subtle">Rapò a se pou konsilte ak ekspòte chif yo; li pa voye lajan ni apwouve demann retrè. “Dèt machann” se balans ki poko peye yo. “Retrè peye” se transfè ou te deja fè epi make kòm peye nan onglet Demann retrè a.</p>
         <div class="controls" style="margin-bottom:14px;">
           <label>Depi<input id="reportFrom" type="date"></label>
           <label>Jiska<input id="reportTo" type="date"></label>
@@ -143,11 +335,15 @@
   const SUP_URL = 'https://letyferfjpxmstohvgcj.supabase.co';
   const SUP_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg';
   const keyParts = SUP_KEY.split('.');
-  const sup = window.supabase.createClient(SUP_URL, [keyParts[0], ...keyParts.slice(-2)].join('.'));
+  const parentHasSameOrigin = window.adminFinanceEmbedded && window.parent !== window
+    && document.referrer && new URL(document.referrer).origin === location.origin;
+  const sharedAdminClient = parentHasSameOrigin ? window.parent.supA : null;
+  const sup = sharedAdminClient || window.supabase.createClient(SUP_URL, [keyParts[0], ...keyParts.slice(-2)].join('.'));
   let accessToken = '';
   let payoutById = new Map();
   let orderTrackingPage = 1;
   let orderTrackingTotal = 0;
+  let settingsFormDirty = false;
   const orderTrackingPageSize = 25;
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
   const money = (value) => `${Number(value || 0).toLocaleString()} HTG`;
@@ -165,7 +361,7 @@
 
   async function init() {
     const { data:{ session } } = await sup.auth.getSession();
-    if (!session) { location.href = '/admin-stats.html'; return; }
+    if (!session) { location.href = '/admin-stats.html?tab=finance'; return; }
     accessToken = session.access_token;
     const { data: profile } = await sup.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
     if (profile?.role !== 'admin') { document.getElementById('authMessage').textContent = 'Aksè admin obligatwa.'; return; }
@@ -178,39 +374,219 @@
     document.getElementById('refundOrderButton').addEventListener('click', refundOrder);
     document.getElementById('trackingStatus').addEventListener('change', () => loadOrderTracking(1));
     document.getElementById('reloadOrderTracking').addEventListener('click', () => loadOrderTracking(orderTrackingPage));
+    document.getElementById('default_commission_rate').addEventListener('input', updateCommissionExample);
+    document.getElementById('default_affiliate_rate').addEventListener('input', updateCommissionExample);
+    document.getElementById('settingsForm').addEventListener('input', () => { settingsFormDirty = true; });
+    document.getElementById('refreshFinance').addEventListener('click', refreshFinance);
+    document.querySelectorAll('[data-finance-panel-button]').forEach((button) => {
+      button.addEventListener('click', () => setFinancePanel(button.dataset.financePanelButton));
+    });
+    document.querySelector('.finance-nav').addEventListener('keydown', (event) => {
+      const buttons = [...document.querySelectorAll('[data-finance-panel-button]')];
+      const currentIndex = buttons.indexOf(event.target);
+      if (currentIndex < 0) return;
+      const nextIndex = event.key === 'ArrowRight' ? (currentIndex + 1) % buttons.length
+        : event.key === 'ArrowLeft' ? (currentIndex - 1 + buttons.length) % buttons.length
+          : event.key === 'Home' ? 0
+            : event.key === 'End' ? buttons.length - 1
+              : -1;
+      if (nextIndex < 0) return;
+      event.preventDefault();
+      buttons[nextIndex].focus();
+      setFinancePanel(buttons[nextIndex].dataset.financePanelButton);
+    });
+    document.getElementById('financeAlerts').addEventListener('click', (event) => {
+      const link = event.target.closest('a.finance-alert');
+      if (!link) return;
+      const section = document.querySelector(link.getAttribute('href'));
+      if (!section?.dataset.financePanel) return;
+      event.preventDefault();
+      setFinancePanel(section.dataset.financePanel);
+      requestAnimationFrame(() => section.scrollIntoView({ behavior:'smooth', block:'start' }));
+    });
+    setFinancePanel('overview');
     await loadAdmin();
     await loadOrderTracking(1);
     await loadReport();
+    window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadAdmin().catch((error) => {
+          document.getElementById('financeRefreshStatus').textContent = `Mizajou echwe: ${error.message}`;
+        });
+      }
+    }, 60000);
+  }
+
+  async function refreshFinance() {
+    const button = document.getElementById('refreshFinance');
+    button.disabled = true;
+    button.textContent = 'Ap rafrechi...';
+    try {
+      await Promise.all([loadAdmin(), loadOrderTracking(orderTrackingPage), loadReport()]);
+      setStatus('Enfòmasyon finans yo rafrechi.');
+    } catch (error) {
+      setStatus(`Rafrechisman an echwe: ${error.message}`);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Rafrechi enfòmasyon';
+    }
+  }
+
+  function renderPaymentAttribution(payment) {
+    const sellers = payment.sellers || [];
+    const affiliates = payment.affiliates || [];
+    const sellerContent = sellers.length
+      ? `<ul>${sellers.map((seller) => `<li><strong>${esc(seller.name)}</strong> · revni nèt ${money(seller.supplier_net)}${seller.products?.length ? `<ul>${seller.products.map((product) => `<li>${Number(product.quantity)}× ${esc(product.title)} · ${money(product.supplier_net)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`
+      : '<p>Pa gen detay machann ki asosye ak peman sa a.</p>';
+    const affiliateContent = affiliates.length
+      ? `<ul>${affiliates.map((affiliate) => {
+        const links = (affiliate.products || []).map((product) => {
+          if (!affiliate.referral_code || !product.product_id) return `<li>${Number(product.quantity)}× ${esc(product.title)} · ${money(product.commission)}</li>`;
+          const href = `/pwodwi-machann.html?id=${encodeURIComponent(product.product_id)}&ref=${encodeURIComponent(affiliate.referral_code)}`;
+          return `<li>${Number(product.quantity)}× ${esc(product.title)} · komisyon ${money(product.commission)} · <a href="${esc(href)}" target="_blank" rel="noopener">lyen pwodwi ak kòd sa a</a></li>`;
+        }).join('');
+        return `<li><strong>${esc(affiliate.name)}</strong> · kòd ${esc(affiliate.referral_code || 'pa disponib')} · total komisyon ${money(affiliate.commission)}${links ? `<ul>${links}</ul>` : ''}</li>`;
+      }).join('')}</ul>`
+      : '<p>Pa gen kòd afilye ki anrejistre sou kòmand sa a.</p>';
+    return `<div class="payment-attribution">
+      <div class="attribution-block"><h4>Machann ki gen pwodwi nan kòmand lan</h4>${sellerContent}</div>
+      <div class="attribution-block"><h4>Afilye ak kòd ki kredite</h4>${affiliateContent}</div>
+    </div>`;
+  }
+
+  function renderFinanceAlerts(data) {
+    const manualPayments = data.payments || [];
+    const fourPochPayments = data.fourpoch_payments || [];
+    const registrations = data.vendor_registration_payments || [];
+    const pendingRegistrations = registrations.filter((payment) => payment.status === 'paid'
+      && ['pending', 'needs_info'].includes(payment.application_status));
+    const payoutsNeedingAction = (data.payouts || []).filter((payout) => ['requested', 'approved'].includes(payout.status));
+    const requestedPayouts = payoutsNeedingAction.filter((payout) => payout.status === 'requested');
+    const approvedPayouts = payoutsNeedingAction.filter((payout) => payout.status === 'approved');
+    const alerts = [
+      { href:'#paymentQueue', count:manualPayments.length, title:'Peman kliyan pou verifye', detail:'Konpare tranzaksyon an nan kont ofisyèl la.', action:manualPayments.length > 0 },
+      { href:'#fourPochQueue', count:fourPochPayments.length, title:'Peman 4Poch konfime · 30 jou', detail:'Lavant yo ak machann/afilye ki konekte yo.', action:false },
+      { href:'#vendorRegistrationQueue', count:pendingRegistrations.length, title:'Nouvo machann ki peye, pou revize', detail:'Verifye aplikasyon an avan aktivasyon.', action:pendingRegistrations.length > 0, registration:true },
+      { href:'#payoutQueue', count:payoutsNeedingAction.length, title:'Demann retrè pou trete', detail:`${requestedPayouts.length} ap tann apwobasyon · ${approvedPayouts.length} apwouve, poko peye.`, action:payoutsNeedingAction.length > 0 }
+    ];
+    const attributionWarning = data.payment_attribution_error
+      ? `<p class="finance-alert-error" role="alert">Detay machann/afilye yo pa chaje: ${esc(data.payment_attribution_error)}</p>`
+      : '';
+    document.getElementById('financeAlerts').innerHTML = `${alerts.map((alert) => `
+      <a class="finance-alert${alert.action ? ' needs-action' : ''}${alert.registration ? ' registration-alert' : ''}" href="${alert.href}">
+        <span class="alert-count">${alert.count}</span><span class="alert-copy"><strong>${esc(alert.title)}</strong><small>${esc(alert.detail)}</small></span>
+      </a>`).join('')}${attributionWarning}`;
+    document.getElementById('paymentsTabCount').textContent = String(manualPayments.length + fourPochPayments.length);
+    document.getElementById('vendorsTabCount').textContent = String(pendingRegistrations.length);
+    document.getElementById('payoutsTabCount').textContent = String(payoutsNeedingAction.length);
+    document.getElementById('financeRefreshStatus').textContent =
+      `Dènye mizajou ${new Date().toLocaleTimeString('ht-HT')} · rafrechi otomatik chak 60 segonn`;
+  }
+
+  function setFinancePanel(panelName) {
+    const validPanels = new Set(['overview', 'payments', 'payouts', 'vendors', 'orders', 'settings']);
+    if (!validPanels.has(panelName)) return;
+    document.getElementById('financeOverview').hidden = panelName !== 'overview';
+    document.querySelectorAll('[data-finance-panel]').forEach((section) => {
+      section.hidden = section.dataset.financePanel !== panelName;
+    });
+    document.querySelectorAll('[data-finance-panel-button]').forEach((button) => {
+      const selected = button.dataset.financePanelButton === panelName;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    });
+    requestAnimationFrame(reportEmbeddedHeight);
+  }
+
+  function renderFourPochPayments(payments) {
+    const statusLabels = { paid:'Peye · 4Poch konfime' };
+    document.getElementById('fourPochQueue').innerHTML = payments.length ? payments.map((payment) => `
+      <article class="item payment-received">
+        <div class="item-head"><strong>${esc(payment.order_group_id)} · ${money(payment.expected_amount)}</strong><span>${esc(statusLabels[payment.payment_status] || payment.payment_status)} · HTG</span></div>
+        <p><b>ID tranzaksyon 4Poch:</b> ${esc(payment.provider_transaction_id || 'Pa disponib')}<br>
+        <b>Kliyan:</b> ${esc(payment.customer_name || 'Non pa disponib')} · ${esc(payment.customer_phone || 'Telefòn pa disponib')}<br>
+        <b>Dat peman:</b> ${esc(payment.paid_at ? new Date(payment.paid_at).toLocaleString('ht-HT') : 'Pa peye')}</p>
+        ${renderPaymentAttribution(payment)}
+      </article>`).join('') : '<p class="subtle">Pa gen peman 4Poch konfime nan 30 dènye jou yo.</p>';
+  }
+
+  function renderVendorRegistrationPayments(payments) {
+    const paymentStatusLabels = {
+      creating:'Peman ap prepare', pending:'Ap tann peman MonCash', paid:'Peye · tann revizyon aplikasyon',
+      refund_due:'Ranbousman dwe fèt', refunded:'Ranbouse', failed:'Peman echwe'
+    };
+    const applicationStatusLabels = {
+      pending:'Aplikasyon ap tann revizyon', needs_info:'Mande plis enfòmasyon',
+      approved:'Machann apwouve', rejected:'Aplikasyon refize', application_missing:'Aplikasyon asosye pa jwenn'
+    };
+    document.getElementById('vendorRegistrationQueue').innerHTML = payments.length ? payments.map((payment) => {
+      const needsReview = payment.status === 'paid' && ['pending', 'needs_info'].includes(payment.application_status);
+      const missingApplication = !payment.application_found;
+      const referral = payment.referral_code
+        ? `<p><b>Afilye ki envite machann nan:</b> ${esc(payment.referrer_name || 'Non pa disponib')} · kòd <strong>${esc(payment.referral_code)}</strong> · <a href="/signup.html?role=seller&ref=${encodeURIComponent(payment.referral_code)}" target="_blank" rel="noopener">lyen envitasyon</a><br><span class="subtle">Si aplikasyon an apwouve apre frè a verifye, sistèm nan anrejistre 375 HTG komisyon referans pou afilye a.</span></p>`
+        : '<p><b>Afilye ki refere l:</b> Pa gen kòd afilye ki anrejistre.</p>';
+      return `<article class="item${needsReview ? ' registration-paid' : ''}${missingApplication ? ' registration-missing' : ''}">
+        <div class="item-head"><strong>${esc(payment.applicant_name)} · ${esc(payment.shop_name)}</strong><span>${money(payment.expected_amount)} · frè machann</span></div>
+        <p><b>Kontak:</b> ${esc(payment.applicant_email || 'Imèl pa disponib')} · ${esc(payment.applicant_phone || 'WhatsApp pa disponib')}<br>
+        <b>Peman:</b> MonCash · ${esc(paymentStatusLabels[payment.status] || payment.status)}<br>
+        <b>Aplikasyon:</b> ${esc(applicationStatusLabels[payment.application_status] || payment.application_status)}<br>
+        <b>Referans enskripsyon:</b> ${esc(payment.order_id)} · <b>ID tranzaksyon:</b> ${esc(payment.provider_transaction_id || 'Poko konfime')}<br>
+        <b>Dat:</b> ${esc(new Date(payment.paid_at || payment.created_at).toLocaleString('ht-HT'))}</p>
+        ${referral}
+      </article>`;
+    }).join('') : '<p class="subtle">Pa gen peman frè enskripsyon machann anrejistre.</p>';
   }
 
   async function loadAdmin() {
     const data = await api('/.netlify/functions/marketplace-payments?view=admin');
+    renderFinanceAlerts(data);
+    renderFourPochPayments(data.fourpoch_payments || []);
+    renderVendorRegistrationPayments(data.vendor_registration_payments || []);
+    const fourPochError = document.getElementById('fourPochQueueError');
+    fourPochError.hidden = !data.fourpoch_payments_error;
+    fourPochError.textContent = data.fourpoch_payments_error
+      ? `Pa kapab chaje peman 4Poch yo: ${data.fourpoch_payments_error}`
+      : '';
+    const registrationError = document.getElementById('vendorRegistrationQueueError');
+    registrationError.hidden = !data.vendor_registration_payments_error;
+    registrationError.textContent = data.vendor_registration_payments_error
+      ? `Pa kapab asosye frè yo ak aplikasyon machann yo: ${data.vendor_registration_payments_error}`
+      : '';
     const payments = document.getElementById('paymentQueue');
     payments.innerHTML = data.payments.length ? data.payments.map((payment) => `
       <article class="item">
-        <div class="item-head"><strong>${esc(payment.order_group_id)} · ${money(payment.expected_amount)}</strong><span>${esc(payment.payment_method)} · ${esc(payment.payment_status)}</span></div>
+        <div class="item-head"><strong>${esc(payment.order_group_id)} · ${money(payment.expected_amount)}</strong><span>${esc(({ moncash:'MonCash', natcash:'NatCash', cash:'Kach/lè livrezon', bank:'Bank' })[payment.payment_method] || payment.payment_method)} · ${esc(({ pending_verification:'Ap tann verifikasyon', pending_payment:'Peman poko konfime' })[payment.payment_status] || payment.payment_status)}</span></div>
         <p>Referans kliyan an dwe mete: <b>${esc(payment.payment_reference)}</b><br>ID tranzaksyon: <b>${esc(payment.provider_transaction_id || 'Peman kach')}</b><br>Telefòn: ${esc(payment.customer_phone)}</p>
         ${payment.proof_url ? `<a href="${esc(payment.proof_url)}" target="_blank" rel="noopener"><img class="proof" src="${esc(payment.proof_url)}" alt="Prèv peman prive"></a>` : '<p class="subtle">Pa gen foto prèv.</p>'}
+        ${renderPaymentAttribution(payment)}
         <div class="actions"><button onclick="reviewPayment('${esc(payment.order_group_id)}','confirm')">${payment.payment_method === 'cash' ? 'Make kach la resevwa' : 'Konfime apre verifikasyon kont'}</button><button class="danger" onclick="reviewPayment('${esc(payment.order_group_id)}','reject')">Rejte</button></div>
       </article>`).join('') : '<p class="subtle">Pa gen peman k ap tann verifikasyon.</p>';
     const payoutTotals = data.payout_totals || {};
     const supplierTotals = payoutTotals.supplier || {};
     const affiliateTotals = payoutTotals.affiliate || {};
-    const payoutMetrics = [
-      ['Vandè · disponib kounye a', supplierTotals.available_balance],
-      ['Vandè · an atant', supplierTotals.pending_balance],
-      ['Vandè · pou revize', supplierTotals.requested_payouts],
-      ['Vandè · apwouve, poko voye', supplierTotals.approved_payouts],
-      ['Vandè · total ki poko peye', supplierTotals.total_owed],
-      ['Vandè · deja peye', supplierTotals.total_paid_out],
-      ['Afilye · disponib kounye a', affiliateTotals.available_balance],
-      ['Afilye · an atant', affiliateTotals.pending_balance],
-      ['Afilye · pou revize', affiliateTotals.requested_payouts],
-      ['Afilye · apwouve, poko voye', affiliateTotals.approved_payouts],
-      ['Afilye · total ki poko peye', affiliateTotals.total_owed],
-      ['Afilye · deja peye', affiliateTotals.total_paid_out]
+    const payoutMetricGroups = [
+      { title:'Balans vandè', description:'Lajan ki soti nan lavant pwodwi vandè yo.', totals:supplierTotals },
+      { title:'Balans afilye', description:'Komisyon moun yo touche atravè lyen afilye yo.', totals:affiliateTotals }
     ];
-    document.getElementById('payoutMetrics').innerHTML = payoutMetrics.map(([label, value]) => `<div class="metric"><span>${esc(label)}</span><strong>${money(value)}</strong></div>`).join('');
+    const payoutMetricDefinitions = [
+      { key:'available_balance', label:'Disponib pou retrè', help:'Lajan an pare; li poko mande oswa rezève.', tone:'available' },
+      { key:'pending_balance', label:'An atant', help:'Lajan an poko soti nan peryòd pwoteksyon an.', tone:'pending' },
+      { key:'requested_payouts', label:'Demann ap tann revizyon', help:'Moun nan mande retrè; ou poko apwouve oswa refize l.', tone:'requested' },
+      { key:'approved_payouts', label:'Apwouve, poko voye', help:'Ou apwouve l, men transfè a poko fèt.', tone:'approved' },
+      { key:'total_owed', label:'Total ki poko peye', help:'An atant + disponib + demann retrè ki louvri.', tone:'owed' },
+      { key:'total_paid_out', label:'Deja peye', help:'Total transfè ki make kòm peye deja.', tone:'paid' }
+    ];
+    document.getElementById('payoutMetrics').innerHTML = payoutMetricGroups.map((group) => `
+      <div class="payout-group">
+        <h3>${esc(group.title)}</h3><p>${esc(group.description)}</p>
+        <div class="grid">${payoutMetricDefinitions.map((metric) => `
+          <div class="metric" data-tone="${metric.tone}">
+            <span>${esc(metric.label)}</span>
+            <strong>${money(group.totals[metric.key])}</strong>
+            <small>${esc(metric.help)}</small>
+          </div>`).join('')}</div>
+      </div>`).join('');
 
     const payouts = data.payouts || [];
     payoutById = new Map(payouts.map((payout) => [payout.id, payout]));
@@ -218,28 +594,47 @@
       const isAffiliate = payout.account_type === 'affiliate';
       const accountType = isAffiliate ? 'Afilye' : 'Vandè';
       const earningsSource = isAffiliate ? 'Komisyon sou lavant ki fèt ak lyen afilye a' : 'Revni nèt sou lavant pwodwi vandè a';
+      const payoutStatusLabels = { requested:'Ap tann desizyon ou', approved:'Apwouve · poko peye' };
       const accountDetail = isAffiliate
         ? ''
         : `Boutik: ${esc(payout.shop_name || 'Pa gen non boutik')}`;
       const actions = payout.status === 'requested'
-        ? `<button onclick="reviewPayout('${esc(payout.id)}','approve')">Apwouve</button><button class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte</button>`
-        : `<button class="secondary" onclick="reviewPayout('${esc(payout.id)}','paid')">Make peye</button><button class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte</button>`;
+        ? `<button type="button" onclick="reviewPayout('${esc(payout.id)}','approve')">Apwouve demann</button><button type="button" class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte ak rezon</button>`
+        : `<button type="button" class="secondary" onclick="reviewPayout('${esc(payout.id)}','paid')">Make transfè a peye</button><button type="button" class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte ak rezon</button>`;
       return `<article class="item">
-        <div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${accountType} · ${esc(payout.status)}</span></div>
+        <div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${accountType} · ${esc(payoutStatusLabels[payout.status] || payout.status)}</span></div>
         <p><b>Sous lajan an:</b> ${earningsSource}<br><b>Kont:</b> ${esc(payout.owner_email || 'Imèl pa disponib')} · ${accountDetail}<br><b>Montan egzak pou voye:</b> ${money(payout.amount)}<br><b>Destinasyon:</b> ${esc(payout.method)} · ${esc(payout.destination)}<br><b>Demann:</b> ${new Date(payout.requested_at).toLocaleString()}</p>
         <p class="subtle"><b>Balans disponib apre rezèv:</b> ${money(payout.available_balance)} · <b>An atant:</b> ${money(payout.pending_balance)} · <b>Deja peye:</b> ${money(payout.total_paid_out)}</p>
         <div class="actions">${actions}</div>
       </article>`;
-    }).join('') : '<p class="subtle">Pa gen retrè k ap tann.</p>';
+    }).join('') : '<p class="subtle">Pa gen demann retrè k ap tann apwobasyon oswa transfè.</p>';
 
     const payoutHistory = data.payout_history || [];
     document.getElementById('payoutHistory').innerHTML = payoutHistory.length ? payoutHistory.map((payout) => `
-      <article class="item"><div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${payout.account_type === 'affiliate' ? 'Afilye' : 'Vandè'} · ${esc(payout.status)}</span></div>
+      <article class="item"><div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${payout.account_type === 'affiliate' ? 'Afilye' : 'Vandè'} · ${esc(({ paid:'Peye', rejected:'Rejte' })[payout.status] || payout.status)}</span></div>
       <p>${esc(payout.method)} · ${esc(payout.destination)} · ${new Date(payout.processed_at || payout.requested_at).toLocaleString()}${payout.payment_reference ? `<br>Referans peman: ${esc(payout.payment_reference)}` : ''}${payout.note ? `<br>Nòt: ${esc(payout.note)}` : ''}</p></article>`).join('') : '<p class="subtle">Pa gen retrè ki trete deja.</p>';
     const settings = data.settings || {};
-    for (const key of ['moncash_number','moncash_qr_url','natcash_number','natcash_qr_url','payment_expiry_hours','refund_hold_days','minimum_payout']) document.getElementById(key).value = settings[key] ?? '';
-    document.getElementById('default_commission_rate').value = Number(settings.default_commission_rate || 0) * 100;
-    document.getElementById('default_affiliate_rate').value = Number(settings.default_affiliate_rate || 0) * 100;
+    if (!settingsFormDirty) {
+      for (const key of ['moncash_number','moncash_qr_url','natcash_number','natcash_qr_url','payment_expiry_hours','refund_hold_days','minimum_payout']) document.getElementById(key).value = settings[key] ?? '';
+      document.getElementById('default_commission_rate').value = Number(settings.default_commission_rate || 0) * 100;
+      document.getElementById('default_affiliate_rate').value = (Number(settings.default_affiliate_rate || 0) * 100).toFixed(8);
+    }
+    updateCommissionExample();
+  }
+
+  function updateCommissionExample() {
+    const productPrice = 100;
+    const commissionRate = Number(document.getElementById('default_commission_rate').value || 0) / 100;
+    const affiliateShare = Number(document.getElementById('default_affiliate_rate').value || 0) / 100;
+    const totalCommission = productPrice * commissionRate;
+    const affiliateAmount = totalCommission * affiliateShare;
+    const platformAmount = totalCommission - affiliateAmount;
+    const supplierAmount = productPrice - totalCommission;
+    const percent = (value) => `${Number(value || 0).toLocaleString('ht-HT', { maximumFractionDigits:2 })}%`;
+    document.getElementById('commissionExampleText').textContent =
+      `To platfòm nan se ${percent(commissionRate * 100)}; afilye a resevwa ${percent(affiliateShare * 100)} nan komisyon sa a.`;
+    document.getElementById('commissionExampleMath').textContent =
+      `${money(productPrice)} = ${money(affiliateAmount)} afilye + ${money(platformAmount)} platfòm + ${money(supplierAmount)} machann`;
   }
 
   async function reviewPayment(orderGroupId, decision) {
@@ -403,7 +798,12 @@
     settings.minimum_payout = Number(settings.minimum_payout);
     settings.default_commission_rate = Number(document.getElementById('default_commission_rate').value) / 100;
     settings.default_affiliate_rate = Number(document.getElementById('default_affiliate_rate').value) / 100;
-    try { await post({ action:'save-settings', settings }); setStatus('Paramèt peman yo sove.'); }
+    try {
+      await post({ action:'save-settings', settings });
+      settingsFormDirty = false;
+      await loadAdmin();
+      setStatus('Paramèt peman yo sove.');
+    }
     catch (error) { setStatus(error.message); }
   }
   async function saveCommission(event) {
@@ -427,8 +827,14 @@
   async function loadReport() {
     try {
       const data = await api(`/.netlify/functions/marketplace-payments?${reportQuery()}`);
-      const labels = [['Vant total',data.totals.total_sales],['Komisyon platfòm',data.totals.platform_commission],['Komisyon afilye',data.totals.affiliate_commission],['Dèt founisè (atant + disponib)',data.totals.supplier_due],['Retrè peye',data.totals.paid_out]];
-      document.getElementById('reportMetrics').innerHTML = labels.map(([label,value]) => `<div class="metric"><span>${esc(label)}</span><strong>${money(value)}</strong></div>`).join('');
+      const labels = [
+        ['Vant total',data.totals.total_sales,'Valè lavant ki nan dat ak metòd ou chwazi yo.'],
+        ['Komisyon platfòm',data.totals.platform_commission,'Pati Boutique Piyay kenbe sou lavant yo.'],
+        ['Komisyon afilye',data.totals.affiliate_commission,'Pati ki ale pou afilye yo.'],
+        ['Dèt machann',data.totals.supplier_due,'Lajan machann yo poko touche: an atant + disponib.'],
+        ['Retrè peye',data.totals.paid_out,'Transfè ou deja make kòm peye.']
+      ];
+      document.getElementById('reportMetrics').innerHTML = labels.map(([label,value,help]) => `<div class="metric"><span>${esc(label)}</span><strong>${money(value)}</strong><small class="field-help">${esc(help)}</small></div>`).join('');
     } catch (error) { setStatus(error.message); }
   }
   async function downloadCsv() {
@@ -437,12 +843,31 @@
       const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'boutique-piyay-ledger.csv'; link.click(); URL.revokeObjectURL(link.href);
     } catch (error) { setStatus(error.message); }
   }
-  function setStatus(message) { document.getElementById('pageStatus').textContent = message; }
+  function setStatus(message) {
+    document.getElementById('pageStatus').textContent = message;
+    reportEmbeddedHeight();
+  }
+  function reportEmbeddedHeight() {
+    if (!window.adminFinanceEmbedded || window.parent === window) return;
+    window.parent.postMessage({
+      type: 'admin-finance-height',
+      height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)
+    }, location.origin);
+  }
+  if (window.adminFinanceEmbedded && window.parent !== window) {
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(reportEmbeddedHeight).observe(document.documentElement);
+    }
+    window.addEventListener('load', reportEmbeddedHeight);
+  }
   window.reviewPayment = reviewPayment;
   window.reviewPayout = reviewPayout;
   window.loadOrderTracking = loadOrderTracking;
   window.reviewDeliveryProof = reviewDeliveryProof;
-  init().catch((error) => { document.getElementById('authMessage').textContent = error.message; });
+  init().then(reportEmbeddedHeight).catch((error) => {
+    document.getElementById('authMessage').textContent = error.message;
+    reportEmbeddedHeight();
+  });
 </script>
 </body>
 </html>

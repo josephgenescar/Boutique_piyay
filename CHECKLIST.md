@@ -37,7 +37,7 @@ mkdir -p _data
 ## 📁 ÉTAPE 2: Installation des Fichiers (30 min)
 
 ### 2.1 Fichiers Admin
-- [ ] Vérifiez `admin-stats.html` et `admin/finance.html`
+- [ ] Vérifiez le dashboard `admin-stats.html` et l'onglet **Peman & Ledger** qu'il contient
 
 ### 2.2 Layouts et Pages
 - [ ] Copiez `_layouts/product.html` → `_layouts/product.html`
@@ -205,7 +205,7 @@ git push origin main
 1. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in Netlify environment variables.
 2. Set `SITE_ORIGIN` to the deployed site origin.
 3. Confirm admin users have the `admin` role in Supabase.
-4. Open `/admin-stats.html` and verify `/admin/finance.html` loads for an admin account.
+4. Open `/admin-stats.html`, sign in with an admin account, and verify the **Peman & Ledger** tab loads. Confirm `/admin/finance.html` redirects to the same tab.
 
 ---
 

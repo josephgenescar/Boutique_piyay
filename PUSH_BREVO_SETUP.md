@@ -11,10 +11,11 @@ Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi 
 ## Etap pou mete push an fonksyon
 
 1. Kouri `supabase-migration-push-notifications.sql` nan Supabase SQL Editor.
-2. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
-3. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, ak `SITE_ORIGIN` nan Netlify. Egzanp `SITE_ORIGIN`: `https://boutique-piyay.netlify.app`. Kle service-role la dwe rete sekrè sou sèvè a.
-4. Pibliye fonksyon Netlify yo ak aplikasyon an.
-5. Sou telefòn nan, louvri sit la, peze klòch la, epi aksepte notifikasyon yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+2. Kouri `supabase-migration-user-notifications.sql` pou tab istwa avi machann yo, dwa RLS yo, ak Supabase Realtime.
+3. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
+4. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, ak `SITE_ORIGIN` nan Netlify. Egzanp `SITE_ORIGIN`: `https://boutique-piyay.netlify.app`. Kle service-role la dwe rete sekrè sou sèvè a.
+5. Pibliye fonksyon Netlify yo ak aplikasyon an.
+6. Sou telefòn nan, louvri sit la, konekte nan kont ki dwe resevwa avi yo, peze klòch la, epi aksepte notifikasyon yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
 
 Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Nouvo pwodwi pibliye voye yon alèt bay aparèy ki abòne. Yon nouvo kòmand voye alèt separe bay chak machann konsène a ak administratè yo.
 
@@ -26,8 +27,10 @@ Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif
    - `BREVO_API_KEY`
    - `BREVO_SENDER_EMAIL` (adrès ki verifye nan Brevo)
    - `BREVO_SENDER_NAME` (pa egzanp `Boutique Piyay`)
-   - `ADMIN_NOTIFICATION_EMAILS` (opsyonèl; adrès admin yo separe ak vigil. Si li vid, kòd la sèvi ak imèl pwofil admin yo.)
-4. Apre redeploy, yon nouvo kòmand voye imèl tranzaksyonèl bay machann ak admin. Lè `BREVO_API_KEY` prezan, Brevo pran priyorite; `RESEND_API_KEY` rete kòm fallback si Brevo poko konfigire.
+   - `ADMIN_NOTIFICATION_EMAILS` (opsyonèl; adrès admin yo separe ak vigil. Si li vid, kòd la sèvi ak imèl pwofil admin yo. `ADMIN_EMAIL` rete yon ansyen opsyon konpatib.)
+   - `SUPABASE_URL` ak `SUPABASE_SERVICE_ROLE_KEY`; imèl enskripsyon an bezwen yo pou verifye enskripsyon an epi jwenn adrès admin yo.
+4. Pou avi enskripsyon yo, asire `supabase-schema-vendor-applications.sql` deja aplike; li kreye aplikasyon machann yo ak rejis ki anpeche menm avi a voye de fwa.
+5. Apre redeploy, yon nouvo kòmand voye imèl tranzaksyonèl bay machann ak admin; enskripsyon machann/afilye notifye adrès admin yo. Lè `BREVO_API_KEY` prezan, Brevo pran priyorite; `RESEND_API_KEY` rete kòm fallback pou imel kòmand si Brevo poko konfigire.
 
 ## Etap pou abònman imel kliyan yo
 

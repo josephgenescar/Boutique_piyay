@@ -43,6 +43,12 @@ async function getPushRegistration() {
   return registration;
 }
 
+async function syncPushSubscription() {
+  const registration = await getPushRegistration();
+  const subscription = await registration.pushManager.getSubscription();
+  if (subscription) await savePushSubscription(subscription);
+}
+
 async function refreshPushButton() {
   const button = document.getElementById("notif-bell-btn");
   const icon = document.getElementById("bell-icon");
@@ -120,5 +126,15 @@ async function togglePushNotifications() {
   }
 }
 
-window.addEventListener("load", refreshPushButton);
+window.addEventListener("load", () => {
+  refreshPushButton();
+  const auth = getPushClient()?.auth;
+  auth?.onAuthStateChange(() => {
+    window.setTimeout(() => {
+      syncPushSubscription().catch((error) => {
+        console.warn("Could not sync push subscription with the current account:", error);
+      });
+    }, 0);
+  });
+});
 document.getElementById("notif-bell-btn")?.addEventListener("click", togglePushNotifications);

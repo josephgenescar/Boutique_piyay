@@ -16,9 +16,9 @@ description: Votre espace affilié privé — liens, commissions et paiements
     --soft: #fff1f0;
     --mint: #12a572;
     --amber: #b7791f;
-    max-width: 1180px;
-    margin: 28px auto 80px;
-    padding: 0 20px;
+    max-width: 1240px;
+    margin: clamp(20px, 3.5vw, 36px) auto 80px;
+    padding: 0 clamp(14px, 2.4vw, 24px);
     color: var(--ink);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     line-height: 1.55;
@@ -31,11 +31,17 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad [hidden] { display: none !important; }
 
   /* Header */
-  .ad-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px; }
+  .ad-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px;
+    padding: 18px 22px; border: 1px solid rgba(230, 235, 242, .9); border-radius: 24px;
+    background: rgba(255, 255, 255, .94); box-shadow: 0 10px 32px rgba(15, 27, 45, .055);
+  }
   .ad-who { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .ad-avatar {
     display: grid; flex: 0 0 52px; width: 52px; height: 52px; place-items: center;
-    border-radius: 18px; background: var(--ink); color: #fff; font-size: 1.2rem; font-weight: 800;
+    border: 1px solid #ffffff35; border-radius: 18px;
+    background: linear-gradient(145deg, #ff7169, var(--red-deep)); color: #fff;
+    box-shadow: 0 8px 18px #c92f2f30; font-size: 1.2rem; font-weight: 800;
   }
   .ad-top h1 { margin: 0; font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.15; }
   .ad-top p { margin: 3px 0 0; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
@@ -45,7 +51,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
     background: var(--red); color: #fff; font: inherit; font-weight: 800; text-decoration: none; cursor: pointer;
     transition: background .15s ease, transform .15s ease, box-shadow .15s ease;
   }
-  .ad-btn:hover { background: var(--red-deep); }
+  .ad-btn:hover { background: var(--red-deep); transform: translateY(-1px); box-shadow: 0 8px 18px rgba(15, 27, 45, .12); }
   .ad-btn:disabled { opacity: .55; cursor: not-allowed; }
   .ad-btn-ghost { border-color: var(--line); background: #fff; color: var(--ink-2); }
   .ad-btn-ghost:hover { background: var(--paper); }
@@ -72,11 +78,28 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad-panel h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; letter-spacing: -.025em; }
   .ad-intro { margin: 0 0 22px; color: var(--muted); line-height: 1.7; }
 
+  .ad-overview-heading, .ad-overview-metrics-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .ad-overview-heading { margin: 0 0 16px; }
+  .ad-overview-kicker { display: block; margin-bottom: 3px; color: var(--red-deep); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+  .ad-overview-heading h2 { margin: 0; font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+  .ad-overview-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d5eee3; border-radius: 999px; background: #f0faf5; color: #12845f; font-size: .82rem; font-weight: 800; white-space: nowrap; }
+  .ad-overview-pill::before { width: 8px; height: 8px; border-radius: 50%; background: #12a572; content: ""; }
+  .ad-overview-balance .ad-bal-main { display: flex; min-height: 100%; flex-direction: column; justify-content: center; }
+  .ad-overview-balance .ad-bal-main::after { position: absolute; right: -72px; bottom: -132px; width: 300px; height: 300px; border: 1px solid #ffffff20; border-radius: 50%; box-shadow: 0 0 0 28px #ffffff08, 0 0 0 58px #ffffff06; content: ""; pointer-events: none; }
+  .ad-overview-mini { position: relative; overflow: hidden; }
+  .ad-overview-mini::before { position: absolute; inset: 0 auto 0 0; width: 4px; background: #e6a23c; content: ""; }
+  .ad-overview-mini:last-child::before { background: #4a83d8; }
+  .ad-overview-metrics-head { margin: 22px 0 12px; }
+  .ad-overview-metrics-head h3 { margin: 0; font-size: 1rem; font-weight: 800; }
+  .ad-overview-metrics-head p { margin: 3px 0 0; color: var(--muted); font-size: .85rem; }
+  .ad-overview-metrics-head .ad-overview-kicker { margin: 0; color: var(--muted); }
+
   /* Balance hero */
   .ad-balance { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin: 0 0 16px; }
   .ad-bal-main {
     position: relative; overflow: hidden; padding: clamp(22px, 4vw, 34px); border-radius: 26px; color: #fff;
-    background: radial-gradient(520px 300px at 100% 0%, #ed4545cc 0%, #ed454500 65%), var(--ink);
+    background: radial-gradient(520px 300px at 100% 0%, #ed4545cc 0%, #ed454500 65%), linear-gradient(135deg, #172943, #0f1b2d 68%);
+    box-shadow: 0 16px 38px rgba(15, 27, 45, .16);
   }
   .ad-bal-main > * { position: relative; }
   .ad-bal-label { margin: 0; color: #b9c4d3; font-size: .9rem; font-weight: 600; }
@@ -85,22 +108,49 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad-progress span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff8a7f, #ed4545); transition: width .6s ease; }
   .ad-bal-hint { margin: 10px 0 20px; color: #c9d3e0; font-size: .88rem; line-height: 1.6; }
   .ad-bal-side { display: grid; gap: 16px; }
-  .ad-mini { padding: 20px 22px; border: 1px solid var(--line); border-radius: 22px; background: #fff; }
+  .ad-mini { padding: 20px 22px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 6px 22px rgba(15, 27, 45, .035); }
   .ad-mini span { display: block; color: var(--muted); font-size: .86rem; font-weight: 600; }
   .ad-mini strong { display: block; margin: 4px 0 4px; font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
   .ad-mini small { color: var(--muted); font-size: .8rem; line-height: 1.5; }
 
   /* Stats */
-  .ad-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
-  .ad-stat { padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
-  .ad-stat-ico { display: grid; width: 38px; height: 38px; margin-bottom: 14px; place-items: center; border-radius: 12px; background: var(--soft); color: var(--red-deep); font-size: 18px; }
-  .ad-stat span { display: block; color: var(--muted); font-size: .84rem; font-weight: 600; }
+  .ad-stats {
+    display: grid; width: 100%; min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 12px; margin: 0 0 16px;
+  }
+  .ad-stat {
+    position: relative; min-width: 0; overflow: hidden; padding: 21px 18px 18px; border: 1px solid var(--line); border-radius: 20px; background: #fff;
+    box-shadow: 0 6px 22px rgba(15, 27, 45, .035);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .ad-stat::before { position: absolute; inset: 0 0 auto; height: 3px; background: var(--metric-color, var(--red)); content: ""; }
+  .ad-stat:hover { transform: translateY(-2px); border-color: #f3c7c3; box-shadow: 0 12px 26px rgba(15, 27, 45, .08); }
+  .ad-stat-sales { --metric-color: #3974c6; --metric-soft: #eff5ff; --metric-border: #dce8ff; }
+  .ad-stat-visitors { --metric-color: #0891b2; --metric-soft: #eaf9fc; --metric-border: #d2f0f5; }
+  .ad-stat-commission { --metric-color: #8b5cf6; --metric-soft: #f4efff; --metric-border: #e6dcff; }
+  .ad-stat-vendors { --metric-color: #d97706; --metric-soft: #fff7e9; --metric-border: #f6e5c7; }
+  .ad-stat-paid { --metric-color: #12a572; --metric-soft: #eaf8f1; --metric-border: #d5eee3; }
+  .ad-stat-ico { display: grid; width: 40px; height: 40px; margin-bottom: 14px; place-items: center; border: 1px solid var(--metric-border, #f7ddda); border-radius: 13px; background: linear-gradient(145deg, #fff, var(--metric-soft, #ffedeb)); color: var(--metric-color, var(--red-deep)); font-size: 18px; }
+  .ad-stat-ico svg { width: 20px; height: 20px; }
+  .ad-stat > span:not(.ad-stat-ico) { display: block; color: var(--muted); font-size: .84rem; font-weight: 600; }
   .ad-stat strong { display: block; margin-top: 2px; font-size: clamp(1.15rem, 2.4vw, 1.55rem); font-weight: 800; letter-spacing: -.03em; overflow-wrap: anywhere; }
 
   /* Cards */
   .ad-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
   .ad-grid-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ad-card { padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: #fff; }
+  .ad-card {
+    padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: #fff;
+    box-shadow: 0 8px 26px rgba(15, 27, 45, .04);
+  }
+  .ad-overview-referral, .ad-overview-commission { position: relative; overflow: hidden; }
+  .ad-overview-referral { border-color: #f2d9d5; background: linear-gradient(155deg, #fff7f6, #fff 48%); }
+  .ad-overview-referral::before, .ad-overview-commission::before { position: absolute; inset: 0 0 auto; height: 4px; content: ""; }
+  .ad-overview-referral::before { background: linear-gradient(90deg, #ed4545, #ff9a76); }
+  .ad-overview-commission { border-color: #dce6f4; background: linear-gradient(155deg, #f5f8ff, #fff 48%); }
+  .ad-overview-commission::before { background: linear-gradient(90deg, #3974c6, #8b5cf6); }
+  .ad-overview-referral .ad-link-box { border-color: #f1d9d5; background: #fff; }
+  .ad-overview-referral .ad-code { background: #ffebe8; }
   .ad-card h3 { margin: 0 0 6px; font-size: 1.08rem; font-weight: 800; letter-spacing: -.015em; }
   .ad-card > .ad-sub { margin: 0 0 16px; color: var(--muted); font-size: .9rem; line-height: 1.65; }
   .ad-link-box {
@@ -113,6 +163,34 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad-tips { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
   .ad-tips li { display: flex; gap: 12px; color: var(--ink-2); font-size: .92rem; line-height: 1.6; }
   .ad-tips svg { margin-top: 3px; color: var(--mint); font-size: 18px; }
+  .ad-promo { margin-top: 16px; }
+  .ad-promo-head { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
+  .ad-promo-logo {
+    display: grid; flex: 0 0 108px; min-height: 76px; place-items: center; padding: 8px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--paper);
+  }
+  .ad-promo-logo img { display: block; width: 100%; max-height: 68px; object-fit: contain; }
+  .ad-promo-head-copy { flex: 1; min-width: 0; }
+  .ad-promo-head-copy h3 { margin-bottom: 6px; }
+  .ad-promo-head-copy p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.65; }
+  .ad-video-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .ad-video-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: video-step; }
+  .ad-video-steps li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; color: var(--ink-2); font-size: .88rem; line-height: 1.6; counter-increment: video-step; }
+  .ad-video-steps li::before {
+    display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px;
+    background: var(--soft); color: var(--red-deep); font-size: .82rem; font-weight: 800;
+    content: counter(video-step, decimal-leading-zero);
+  }
+  .ad-video-steps strong { display: block; margin-bottom: 2px; color: var(--ink); }
+  .ad-video-notes { display: grid; gap: 10px; margin-top: 16px; }
+  .ad-video-notes p { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper); color: var(--ink-2); font-size: .85rem; line-height: 1.6; }
+  .ad-script { display: grid; gap: 10px; }
+  .ad-script textarea {
+    width: 100%; min-height: 228px; resize: vertical; padding: 14px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--paper);
+    color: var(--ink-2); font: inherit; font-size: .86rem; line-height: 1.7;
+  }
+  .ad-promo-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
 
   /* Forms */
   .ad-form { display: grid; gap: 16px; }
@@ -133,6 +211,46 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad-details div:last-child { border-bottom: 0; }
   .ad-details dt { color: var(--muted); }
   .ad-details dd { margin: 0; text-align: right; font-weight: 800; overflow-wrap: anywhere; }
+  .ad-payout-card { position: relative; overflow: hidden; }
+  .ad-payout-request { border-color: #f3d9d6; background: linear-gradient(160deg, #fff8f7, #fff 42%); }
+  .ad-payout-request::before, .ad-payout-ledger::before {
+    position: absolute; inset: 0 0 auto; height: 5px; content: "";
+  }
+  .ad-payout-request::before { background: linear-gradient(90deg, #ed4545, #ff9a76); }
+  .ad-payout-ledger { border-color: #d7eee5; background: linear-gradient(160deg, #f5fcf8, #fff 48%); }
+  .ad-payout-ledger::before { background: linear-gradient(90deg, #12a572, #83d8b4); }
+  .ad-payout-heading { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; }
+  .ad-payout-icon {
+    display: grid; flex: 0 0 46px; width: 46px; height: 46px; place-items: center;
+    border: 1px solid #f7ddda; border-radius: 15px; background: #fff0ee; color: var(--red-deep);
+  }
+  .ad-payout-icon svg { width: 21px; height: 21px; }
+  .ad-payout-ledger .ad-payout-icon { border-color: #d5eee3; background: #e8f7ef; color: #12845f; }
+  .ad-payout-kicker { display: block; margin-bottom: 2px; color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  .ad-payout-heading h3 { margin: 0; }
+  .ad-payout-request > .ad-sub { padding: 11px 13px; border: 1px solid #f5dfdc; border-radius: 13px; background: #fff; color: #8d3c36; }
+  .ad-payout-balance {
+    margin: 0 0 16px; padding: 20px; border-radius: 18px;
+    background: radial-gradient(300px 140px at 100% 0%, #12a57255, transparent 75%), linear-gradient(135deg, #172943, #0f1b2d);
+    color: #fff;
+  }
+  .ad-payout-balance span { display: block; color: #c9d3e0; font-size: .86rem; font-weight: 700; }
+  .ad-payout-balance strong { display: block; margin-top: 5px; font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 800; letter-spacing: -.04em; line-height: 1.15; overflow-wrap: anywhere; }
+  .ad-payout-balance small { display: block; margin-top: 8px; color: #b8d8ca; font-size: .82rem; line-height: 1.5; }
+  .ad-payout-ledger .ad-details div { padding: 15px 2px; }
+  .ad-payout-ledger .ad-details dd { color: var(--ink); }
+  .ad-payout-ledger .ad-details div:last-child dd { color: #12845f; }
+  #panel-payout .ad-field input, #panel-payout .ad-field select {
+    border-color: #dce4ec; border-radius: 13px; transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  #panel-payout .ad-field input:focus, #panel-payout .ad-field select:focus {
+    border-color: var(--red); box-shadow: 0 0 0 4px rgba(237, 69, 69, .1);
+  }
+  #withdrawalSubmit { width: 100%; background: linear-gradient(110deg, #ed4545, #d93737); box-shadow: 0 8px 18px rgba(201, 47, 47, .2); }
+  #withdrawalSubmit:hover { background: linear-gradient(110deg, #d93737, #bd2c2c); }
+  #withdrawalMessage { padding: 10px 12px; border-radius: 12px; background: #f5f8fb; }
+  #withdrawalMessage[data-state="error"] { background: #fff0ee; }
+  #withdrawalMessage[data-state="success"] { background: #eaf8f0; }
 
   /* Records */
   .ad-records { display: grid; gap: 10px; }
@@ -146,7 +264,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
   .ad-empty { padding: 26px 18px; border: 1px dashed #cfd9e5; border-radius: 16px; text-align: center; color: var(--muted); line-height: 1.7; }
   .ad-empty strong { display: block; margin-bottom: 2px; color: var(--ink); }
   .ad-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-  .ad-product { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+  .ad-product { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 6px 20px rgba(15, 27, 45, .045); }
   .ad-product img { display: block; width: 100%; height: 150px; object-fit: cover; background: var(--paper); }
   .ad-product-body { display: grid; gap: 8px; padding: 14px; }
   .ad-product h3 { margin: 0; font-size: .98rem; }
@@ -177,18 +295,32 @@ description: Votre espace affilié privé — liens, commissions et paiements
 
   @media (max-width: 900px) {
     .ad-balance, .ad-grid, .ad-grid-even { grid-template-columns: 1fr; }
-    .ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ad-video-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 620px) {
     .ad { margin-top: 16px; padding: 0 12px; }
+    .ad-top { padding: 14px; border-radius: 19px; }
     .ad-avatar { flex-basis: 44px; width: 44px; height: 44px; border-radius: 14px; }
     .ad-card { padding: 20px; border-radius: 20px; }
     .ad-stat { padding: 14px; }
+    .ad-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ad-stat-ico { width: 36px; height: 36px; margin-bottom: 10px; }
+    .ad-stat span:not(.ad-stat-ico) { min-height: 2.6em; }
     .ad-btn-logout span { display: none; }
     .ad-tabs { display: flex; }
     .ad-tab { flex: 1; padding: 9px 12px; }
     .ad-link-box { flex-direction: column; align-items: stretch; padding: 14px; }
     .ad-link-box .ad-btn { width: 100%; }
+    .ad-promo-head { align-items: flex-start; }
+    .ad-promo-actions .ad-btn { width: 100%; }
+    .ad-overview-heading { align-items: flex-start; flex-wrap: wrap; }
+    .ad-overview-metrics-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+  }
+  @media (max-width: 360px) {
+    .ad { padding: 0 10px; }
+    .ad-top { gap: 10px; padding: 12px; }
+    .ad-top p { font-size: .82rem; }
+    .ad-stat { padding: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .ad *, .ad *::before, .ad *::after { animation: none !important; transition-duration: .01ms !important; }
@@ -231,6 +363,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
     visitors: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
     commission: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18M19 9l-5 5-4-4-3 3"/></svg>',
     paid: '<svg viewBox="0 0 24 24"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4M4 6v12a2 2 0 0 0 2 2h14v-4M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>',
+    vendors: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11l2 2 4-4"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
     copy: '<svg viewBox="0 0 24 24"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>'
@@ -335,6 +468,10 @@ description: Votre espace affilié privé — liens, commissions et paiements
     const withdrawals = Array.isArray(finance.payouts) ? finance.payouts : [];
     referralLinkText = affiliate.referral_code;
     const referralLink = `${window.location.origin}/signup.html?role=seller&ref=${encodeURIComponent(referralLinkText)}`;
+    const sellerVideoScript = phrase(
+      `Ou vann pwodwi ann Ayiti? Boutique Piyay se yon platfòm kote ou ka kreye boutik ou epi prezante pwodwi w bay kliyan sou entènèt. Pou kòmanse, klike lyen mwen mete a, chwazi enskripsyon machann, ranpli enfòmasyon boutik ou epi soumèt aplikasyon an. Frè enskripsyon an se 1,000 HTG yon sèl fwa. Ekip la verifye peman ak aplikasyon an anvan aktivasyon. Pa gen garanti lavant oswa revni; rezilta yo depann de pwodwi, pri, sèvis ak demann kliyan. Men lyen pou kòmanse: ${referralLink}`,
+      `Vous vendez des produits en Haïti ? Boutique Piyay est une plateforme où vous pouvez créer votre boutique et présenter vos produits aux clients en ligne. Pour commencer, ouvrez le lien que je partage, choisissez l’inscription vendeur, remplissez les informations de votre boutique et soumettez votre demande. Les frais d’inscription sont de 1 000 HTG, une seule fois. L’équipe vérifie le paiement et la demande avant l’activation. Aucune vente ni aucun revenu n’est garanti : les résultats dépendent des produits, des prix, du service et de la demande. Voici le lien pour commencer : ${referralLink}`
+    );
     const availableBalance = Number(finance.balance?.available_balance || 0);
     const pendingCommission = Number(finance.balance?.pending_balance || 0);
     const totalCommission = Number(finance.total_commission || 0);
@@ -367,7 +504,11 @@ description: Votre espace affilié privé — liens, commissions et paiements
       </div>
 
       <section class="ad-panel" id="panel-summary" role="tabpanel" aria-labelledby="tab-summary">
-        <div class="ad-balance">
+        <div class="ad-overview-heading">
+          <div><span class="ad-overview-kicker">${phrase('Tablo afilye', 'Espace affilié')}</span><h2>${phrase('Aktivite afilye ou', 'Votre activité affiliée')}</h2></div>
+          <span class="ad-overview-pill">${phrase('Kont afilye', 'Compte affilié')}</span>
+        </div>
+        <div class="ad-balance ad-overview-balance">
           <article class="ad-bal-main">
             <p class="ad-bal-label">${phrase('Disponib pou retrè', 'Disponible au retrait')}</p>
             <p class="ad-bal-amount">${formatCurrency(availableBalance)}</p>
@@ -378,21 +519,25 @@ description: Votre espace affilié privé — liens, commissions et paiements
             <button type="button" class="ad-btn ad-btn-light" id="goToPayout">${phrase('Mande yon retrè', 'Demander un retrait')}</button>
           </article>
           <div class="ad-bal-side">
-            <article class="ad-mini"><span>${phrase('Komisyon k ap tann', 'Commissions en attente')}</span><strong>${formatCurrency(pendingCommission)}</strong><small>${phrase('Poko disponib pou retrè.', 'Pas encore disponibles au retrait.')}</small></article>
-            <article class="ad-mini"><span>${phrase('Retrè an pwosesis', 'Retraits en cours')}</span><strong>${formatCurrency(pendingWithdrawal)}</strong><small>${phrase('Demann ki deja voye yo.', 'Demandes déjà envoyées.')}</small></article>
+            <article class="ad-mini ad-overview-mini"><span>${phrase('Komisyon k ap tann', 'Commissions en attente')}</span><strong>${formatCurrency(pendingCommission)}</strong><small>${phrase('Poko disponib pou retrè.', 'Pas encore disponibles au retrait.')}</small></article>
+            <article class="ad-mini ad-overview-mini"><span>${phrase('Retrè an pwosesis', 'Retraits en cours')}</span><strong>${formatCurrency(pendingWithdrawal)}</strong><small>${phrase('Demann ki deja voye yo.', 'Demandes déjà envoyées.')}</small></article>
           </div>
         </div>
 
+        <div class="ad-overview-metrics-head">
+          <div><span class="ad-overview-kicker">${phrase('Rezime', 'Résumé')}</span><h3>${phrase('Rezilta ak aktivite', 'Résultats et activité')}</h3></div>
+          <p>${phrase('Swiv pwogrè lyen afilye ou yo.', 'Suivez les résultats de vos liens affiliés.')}</p>
+        </div>
         <div class="ad-stats">
-          <div class="ad-stat"><span class="ad-stat-ico" aria-hidden="true">${ICONS.sales}</span><span>${phrase('Vant pwodwi', 'Ventes de produits')}</span><strong>${Number(finance.sales || 0).toLocaleString('fr-FR')}</strong></div>
-          <div class="ad-stat"><span class="ad-stat-ico" aria-hidden="true">${ICONS.visitors}</span><span>${phrase('Vizitè inik', 'Visiteurs uniques')}</span><strong>${uniqueVisitors}</strong></div>
-          <div class="ad-stat"><span class="ad-stat-ico" aria-hidden="true">${ICONS.commission}</span><span>${phrase('Komisyon total', 'Commissions totales')}</span><strong>${formatCurrency(totalCommission)}</strong></div>
-          <div class="ad-stat"><span class="ad-stat-ico" aria-hidden="true">${ICONS.paid}</span><span>${phrase('Machann apwouve refere', 'Vendeurs recommandés approuvés')}</span><strong>${Number(finance.vendor_referrals || 0).toLocaleString('fr-FR')}</strong></div>
-          <div class="ad-stat"><span class="ad-stat-ico" aria-hidden="true">${ICONS.paid}</span><span>${phrase('Ou deja resevwa', 'Déjà reçu')}</span><strong>${formatCurrency(totalPaidOut)}</strong></div>
+          <div class="ad-stat ad-stat-sales"><span class="ad-stat-ico" aria-hidden="true">${ICONS.sales}</span><span>${phrase('Vant pwodwi', 'Ventes de produits')}</span><strong>${Number(finance.sales || 0).toLocaleString('fr-FR')}</strong></div>
+          <div class="ad-stat ad-stat-visitors"><span class="ad-stat-ico" aria-hidden="true">${ICONS.visitors}</span><span>${phrase('Vizitè inik', 'Visiteurs uniques')}</span><strong>${uniqueVisitors}</strong></div>
+          <div class="ad-stat ad-stat-commission"><span class="ad-stat-ico" aria-hidden="true">${ICONS.commission}</span><span>${phrase('Komisyon total', 'Commissions totales')}</span><strong>${formatCurrency(totalCommission)}</strong></div>
+          <div class="ad-stat ad-stat-vendors"><span class="ad-stat-ico" aria-hidden="true">${ICONS.vendors}</span><span>${phrase('Machann apwouve refere', 'Vendeurs recommandés approuvés')}</span><strong>${Number(finance.vendor_referrals || 0).toLocaleString('fr-FR')}</strong></div>
+          <div class="ad-stat ad-stat-paid"><span class="ad-stat-ico" aria-hidden="true">${ICONS.paid}</span><span>${phrase('Ou deja resevwa', 'Déjà reçu')}</span><strong>${formatCurrency(totalPaidOut)}</strong></div>
         </div>
 
-        <div class="ad-grid">
-          <article class="ad-card">
+        <div class="ad-grid ad-overview-grid">
+          <article class="ad-card ad-overview-referral">
             <h3>${phrase('Lyen envitasyon machann', 'Lien d’invitation vendeur')}</h3>
             <p class="ad-sub">${phrase('Pataje lyen sa a ak yon nouvo machann. Frè enskripsyon 1,000 HTG la peye yon sèl fwa pou ouvri boutik li; sou montan an, 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Ou touche komisyon an apre peman verifye ak aplikasyon apwouve.', 'Partagez ce lien avec un nouveau vendeur. Les frais d’inscription de 1 000 HTG sont payés une seule fois pour ouvrir sa boutique; sur ce montant, 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. La commission est versée après vérification du paiement et approbation du dossier.')}</p>
             <div class="ad-link-box">
@@ -404,21 +549,60 @@ description: Votre espace affilié privé — liens, commissions et paiements
             </div>
             <span class="ad-code">${phrase('Kòd referans', 'Code de parrainage')}: ${escapeHtml(affiliate.referral_code)}</span>
           </article>
-          <article class="ad-card">
+          <article class="ad-card ad-overview-commission">
             <h3>${phrase('Kijan komisyon yo mache', 'Comment fonctionnent les commissions')}</h3>
             <ul class="ad-tips">
-              <li>${ICONS.check}<span>${phrase('Lyen pwodwi: touche 10% sou montan pwodwi a pou chak lòd peye epi livre.', 'Lien produit : recevez 10 % du prix du produit pour chaque commande payée et livrée.')}</span></li>
+              <li>${ICONS.check}<span>${phrase('Lyen pwodwi: touche 30% sou pri pwodwi a pou chak lòd peye epi livre. Sou lavant sa a, 15% rete platfòm nan epi machann nan resevwa 55%.', 'Lien produit : recevez 30 % du prix du produit pour chaque commande payée et livrée. Sur cette vente, 15 % restent à la plateforme et le vendeur reçoit 55 %.')}</span></li>
               <li>${ICONS.check}<span>${phrase('Lyen machann: esplike frè yon sèl fwa 1,000 HTG la pèmèt li ouvri boutik li; 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Komisyon an vini apre verifikasyon ak apwobasyon.', 'Lien vendeur : expliquez que les frais uniques de 1 000 HTG lui permettent d’ouvrir sa boutique; 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. La commission est versée après vérification et approbation.')}</span></li>
               <li>${ICONS.check}<span>${phrase('Komisyon pwodwi yo rete an atant jiskaske livrezon ak peryòd ranbousman an pase.', 'Les commissions produit restent en attente jusqu’à la livraison et la fin du délai de remboursement.')}</span></li>
             </ul>
           </article>
         </div>
+
+        <article class="ad-card ad-promo">
+          <div class="ad-promo-head">
+            <a class="ad-promo-logo" href="/assets/images/logo.png" download="boutique-piyay-logo.png" aria-label="${phrase('Telechaje logo Boutique Piyay la', 'Télécharger le logo Boutique Piyay')}">
+              <img src="/assets/images/logo.png" alt="${phrase('Logo Boutique Piyay', 'Logo Boutique Piyay')}" loading="lazy">
+            </a>
+            <div class="ad-promo-head-copy">
+              <h3>${phrase('Ti gid videyo pou envite machann', 'Guide vidéo pour inviter des vendeurs')}</h3>
+              <p>${phrase('Fè yon videyo kout, natirèl, epi pataje lyen pa w la pou moun ka kòmanse enskripsyon an dirèkteman.', 'Créez une courte vidéo naturelle et partagez votre lien personnel pour que les vendeurs puissent commencer leur inscription.')}</p>
+            </div>
+          </div>
+
+          <div class="ad-video-grid">
+            <div>
+              <ol class="ad-video-steps">
+                <li><span><strong>${phrase('Kòmanse ak yon kestyon', 'Commencez par une question')}</strong>${phrase('Egzanp: “Ou vann pwodwi? Ou ta renmen plis moun dekouvri boutik ou?”', 'Exemple : « Vous vendez des produits ? Vous aimeriez faire découvrir votre boutique à plus de personnes ? »')}</span></li>
+                <li><span><strong>${phrase('Montre sa k ap pase toutbon', 'Montrez le fonctionnement réel')}</strong>${phrase('Pale kout sou platfòm nan; montre paj la oswa kijan machann nan ka soumèt enfòmasyon boutik li.', 'Présentez brièvement la plateforme et montrez la page ou les informations que le vendeur doit soumettre.')}</span></li>
+                <li><span><strong>${phrase('Bay kondisyon yo klè', 'Présentez clairement les conditions')}</strong>${phrase('Di frè enskripsyon an se 1,000 HTG yon sèl fwa. Aplikasyon an ak peman an dwe verifye anvan aktivasyon.', 'Précisez que les frais d’inscription sont de 1 000 HTG une seule fois. La demande et le paiement doivent être vérifiés avant l’activation.')}</span></li>
+                <li><span><strong>${phrase('Fini ak aksyon an', 'Terminez par un appel à l’action')}</strong>${phrase('Mande moun nan klike lyen afilye pèsonèl ou a nan deskripsyon an oswa biyografi w la.', 'Invitez la personne à cliquer sur votre lien affilié personnel dans la description ou votre bio.')}</span></li>
+              </ol>
+              <div class="ad-video-notes">
+                <p>${phrase('Fòma: 20–40 segonn, videyo vètikal 9:16, limyè ak son klè; mete soutit pou moun ki gade san son.', 'Format : 20 à 40 secondes, vidéo verticale 9:16, image lumineuse et son clair; ajoute des sous-titres pour les personnes qui regardent sans le son.')}</p>
+                <p>${phrase('Mete logo a kòm ti siyati nan yon kwen, sou yon fon ki fè l vizib. Pa kouvri figi, pwodwi oswa soutit yo. Pa modifye koulè oswa fòm logo a.', 'Placez le logo comme signature discrète dans un coin, sur un fond où il reste lisible. Ne cachez ni visages, ni produits, ni sous-titres. Ne modifiez pas ses couleurs ou sa forme.')}</p>
+                <p>${phrase('Rete transparan: pa pwomèt lavant oswa lajan garanti. Si w ka touche 375 HTG pou referans lan, di komisyon sa a vini sèlman apre peman verifye ak aplikasyon apwouve.', 'Soyez transparent : ne promettez ni ventes ni revenus garantis. Si vous pouvez recevoir 375 HTG pour le parrainage, précisez que cette commission dépend du paiement vérifié et de l’approbation de la demande.')}</p>
+              </div>
+            </div>
+
+            <div class="ad-script">
+              <label class="ad-field" for="sellerVideoScript">${phrase('Egzanp pawòl ou ka adapte', 'Exemple de texte à adapter')}</label>
+              <textarea id="sellerVideoScript" readonly aria-label="${phrase('Egzanp tèks pou videyo a', 'Exemple de texte pour la vidéo')}"></textarea>
+              <p class="ad-muted">${phrase('Pale ak pwòp pawòl pa w; pa li l tankou yon piblisite fòse.', 'Adaptez le texte à votre façon de parler; ne le récitez pas comme une publicité forcée.')}</p>
+            </div>
+          </div>
+
+          <div class="ad-promo-actions">
+            <a class="ad-btn ad-btn-ghost ad-btn-small" href="/assets/images/logo.png" download="boutique-piyay-logo.png">${phrase('Telechaje logo a', 'Télécharger le logo')}</a>
+            <button type="button" class="ad-btn ad-btn-small" id="copySellerVideoScript">${phrase('Kopye egzanp videyo a', 'Copier le texte vidéo')}</button>
+          </div>
+        </article>
       </section>
 
       <section class="ad-panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>
         <h2>${phrase('Chwazi pwodwi pou pataje', 'Choisir des produits à partager')}</h2>
         <p class="ad-intro">${phrase('Kopye lyen yon pwodwi. Lè kliyan an achte atravè lyen sa a, kòd afilye a swiv nan kòmand lan.', 'Copiez le lien d’un produit. Si le client achète via ce lien, votre code affilié est transmis à la commande.')}</p>
-        <p class="ad-help">${phrase('Sou lavant ak lyen afilye, 20% total la divize an 10% pou afilye a ak 10% pou platfòm nan; vandè a resevwa 80%.', 'Sur une vente issue d’un lien affilié, les 20 % de commission totale sont répartis entre 10 % pour l’affilié et 10 % pour la plateforme; le vendeur reçoit 80 %.')}</p>
+        <p class="ad-help">${phrase('Sou lavant ak lyen afilye, komisyon total la se 45%: afilye a resevwa 30% sou pri pwodwi a, platfòm nan kenbe 15%, epi vandè a resevwa 55%.', 'Sur une vente issue d’un lien affilié, la commission totale est de 45 % : l’affilié reçoit 30 % du prix du produit, la plateforme conserve 15 % et le vendeur reçoit 55 %.')}</p>
         <label class="ad-field" for="productLinkSearch">${phrase('Chèche pwodwi', 'Rechercher un produit')}
           <input type="search" id="productLinkSearch" placeholder="${phrase('Ekri non pwodwi a', 'Saisissez le nom du produit')}">
         </label>
@@ -428,10 +612,14 @@ description: Votre espace affilié privé — liens, commissions et paiements
       <section class="ad-panel" id="panel-payout" role="tabpanel" aria-labelledby="tab-payout" hidden>
         <h2>${phrase('Retrè ak peman', 'Retraits et paiements')}</h2>
         <p class="ad-intro">${phrase('Sove kote ou vle resevwa peman an epi mande retrè lè balans ou rive nan minimòm lan.', 'Enregistrez votre moyen de paiement et demandez un retrait lorsque votre solde atteint le minimum.')}</p>
-        <div class="ad-grid ad-grid-even">
-          <article class="ad-card">
-            <h3>${phrase('Mande yon retrè', 'Demander un retrait')}</h3>
+        <div class="ad-grid ad-grid-even ad-payout-layout">
+          <article class="ad-card ad-payout-card ad-payout-request">
+            <div class="ad-payout-heading">
+              <span class="ad-payout-icon" aria-hidden="true">${ICONS.paid}</span>
+              <div><span class="ad-payout-kicker">${phrase('Peman afilye', 'Paiement affilié')}</span><h3>${phrase('Mande yon retrè', 'Demander un retrait')}</h3></div>
+            </div>
             <p class="ad-sub">${phrase('Minimòm', 'Minimum')}: ${formatCurrency(minimumPayout)} · ${phrase('Disponib', 'Disponible')}: ${formatCurrency(availableBalance)}</p>
+            <p class="ad-sub">${phrase('Pou kounye a, n ap trete retrè yo sou MonCash sèlman. Si w te sove yon lòt metòd anvan, antre enfòmasyon MonCash ou.', 'Pour le moment, les retraits sont traités uniquement par MonCash. Si vous aviez enregistré un autre moyen, saisissez vos coordonnées MonCash.')}</p>
             <form id="withdrawalForm" class="ad-form">
               <label class="ad-field" for="withdrawalAmount">${phrase('Montan (HTG)', 'Montant (HTG)')}
                 <span class="ad-amount">
@@ -442,24 +630,29 @@ description: Votre espace affilié privé — liens, commissions et paiements
               <label class="ad-field" for="withdrawalMethod">${phrase('Metòd peman', 'Moyen de paiement')}
                 <select id="withdrawalMethod">
                   <option value="moncash">MonCash</option>
-                  <option value="natcash">NatCash</option>
-                  <option value="bank">${phrase('Kont labank', 'Compte bancaire')}</option>
                 </select>
               </label>
-              <label class="ad-field" for="withdrawalAccountName">${phrase('Non ki sou kont lan', 'Nom associé au compte')}
+              <label class="ad-field" for="withdrawalAccountName">${phrase('Non ki sou kont MonCash lan', 'Nom associé au compte MonCash')}
                 <input type="text" id="withdrawalAccountName" maxlength="120" required>
               </label>
-              <label class="ad-field" for="withdrawalNumber"><span id="withdrawalDestinationLabel">${phrase('Nimewo MonCash', 'Numéro MonCash')}</span>
-                <input type="text" id="withdrawalNumber" maxlength="120" placeholder="509XXXXXXXX" required>
+              <label class="ad-field" for="withdrawalNumber"><span id="withdrawalDestinationLabel">${phrase('Nimewo telefòn MonCash', 'Numéro de téléphone MonCash')}</span>
+                <input type="tel" id="withdrawalNumber" maxlength="120" inputmode="tel" autocomplete="tel" placeholder="509XXXXXXXX" required>
               </label>
               <button type="submit" class="ad-btn" id="withdrawalSubmit" ${canWithdraw ? '' : 'disabled'}>${phrase('Mande retrè', 'Demander le retrait')}</button>
               <p id="withdrawalMessage" class="ad-message" role="status" aria-live="polite">${canWithdraw ? '' : phrase(`Ou ka mande retrè lè balans ou rive ${formatCurrency(minimumPayout)}.`, `Vous pourrez demander un retrait lorsque votre solde atteindra ${formatCurrency(minimumPayout)}.`)}</p>
             </form>
           </article>
-          <article class="ad-card">
-            <h3>${phrase('Balans ak detay', 'Solde et détails')}</h3>
+          <article class="ad-card ad-payout-card ad-payout-ledger">
+            <div class="ad-payout-heading">
+              <span class="ad-payout-icon" aria-hidden="true">${ICONS.commission}</span>
+              <div><span class="ad-payout-kicker">${phrase('Rezime kont', 'Résumé du compte')}</span><h3>${phrase('Balans ak detay', 'Solde et détails')}</h3></div>
+            </div>
+            <div class="ad-payout-balance">
+              <span>${phrase('Disponib pou retrè', 'Disponible au retrait')}</span>
+              <strong>${formatCurrency(availableBalance)}</strong>
+              <small>${phrase(`Minimòm retrè: ${formatCurrency(minimumPayout)}`, `Retrait minimum : ${formatCurrency(minimumPayout)}`)}</small>
+            </div>
             <dl class="ad-details">
-              <div><dt>${phrase('Balans disponib', 'Solde disponible')}</dt><dd>${formatCurrency(availableBalance)}</dd></div>
               <div><dt>${phrase('Komisyon k ap tann', 'Commissions en attente')}</dt><dd>${formatCurrency(pendingCommission)}</dd></div>
               <div><dt>${phrase('Retrè an pwosesis', 'Retraits en cours')}</dt><dd>${formatCurrency(pendingWithdrawal)}</dd></div>
               <div><dt>${phrase('Total ou deja resevwa', 'Total déjà reçu')}</dt><dd>${formatCurrency(totalPaidOut)}</dd></div>
@@ -480,19 +673,26 @@ description: Votre espace affilié privé — liens, commissions et paiements
     `;
 
     document.getElementById('affiliateReferralLink').textContent = referralLink;
+    document.getElementById('sellerVideoScript').value = sellerVideoScript;
     document.getElementById('shareWhatsapp').href =
       `https://wa.me/?text=${encodeURIComponent(phrase(
         `Envite yon machann sou Boutique Piyay. Frè enskripsyon an se 1,000 HTG yon sèl fwa pou ouvri boutik li; 375 HTG se komisyon pa w epi 625 HTG ede peye piblisite ak fonksyònman platfòm nan. Ou touche apre verifikasyon peman ak apwobasyon aplikasyon an: ${referralLink}`,
         `Invitez un vendeur sur Boutique Piyay. Les frais d’inscription sont de 1 000 HTG une seule fois pour ouvrir sa boutique; 375 HTG constituent votre commission et 625 HTG contribuent à la publicité et au fonctionnement de la plateforme. Vous recevez la commission après vérification du paiement et approbation du dossier : ${referralLink}`
       ))}`;
-    document.getElementById('withdrawalMethod').value = finance.payout_settings?.method || 'moncash';
-    document.getElementById('withdrawalAccountName').value =
-      finance.payout_settings?.account_name || session.user.user_metadata?.full_name || '';
-    document.getElementById('withdrawalNumber').value = finance.payout_settings?.account_number || '';
+    const payoutSettings = finance.payout_settings;
+    const hasMonCashSettings = payoutSettings?.method === 'moncash';
+    document.getElementById('withdrawalMethod').value = 'moncash';
+    document.getElementById('withdrawalAccountName').value = hasMonCashSettings
+      ? payoutSettings.account_name || ''
+      : session.user.user_metadata?.full_name || '';
+    document.getElementById('withdrawalNumber').value = hasMonCashSettings
+      ? payoutSettings.account_number || ''
+      : '';
     updateAffiliateDestinationLabel();
     initializeAffiliateTabs();
     activateAffiliateTab(activeAffiliateTab);
     document.getElementById('copyReferralButton').addEventListener('click', copyReferralLink);
+    document.getElementById('copySellerVideoScript').addEventListener('click', () => copyVideoScript(sellerVideoScript));
     const productSearch = document.getElementById('productLinkSearch');
     const productList = document.getElementById('affiliateProductList');
     const products = finance.products || [];
@@ -513,7 +713,6 @@ description: Votre espace affilié privé — liens, commissions et paiements
     document.getElementById('withdrawAll').addEventListener('click', () => {
       document.getElementById('withdrawalAmount').value = Math.floor(availableBalance);
     });
-    document.getElementById('withdrawalMethod').addEventListener('change', updateAffiliateDestinationLabel);
     document.getElementById('withdrawalForm').addEventListener('submit', (event) => {
       event.preventDefault();
       submitWithdrawal();
@@ -591,6 +790,16 @@ description: Votre espace affilié privé — liens, commissions et paiements
     }
   }
 
+  async function copyVideoScript(script) {
+    try {
+      await navigator.clipboard.writeText(script);
+      showToast(phrase('Egzanp pawòl videyo a kopye.', 'Texte vidéo copié.'), 'success');
+    } catch (error) {
+      console.error('Unable to copy affiliate video script:', error);
+      window.prompt(phrase('Kopye egzanp pawòl videyo a:', 'Copiez le texte vidéo :'), script);
+    }
+  }
+
   function showToast(text, state) {
     const toast = document.getElementById('adToast');
     if (!toast) return;
@@ -602,14 +811,11 @@ description: Votre espace affilié privé — liens, commissions et paiements
   }
 
   function updateAffiliateDestinationLabel() {
-    const method = document.getElementById('withdrawalMethod')?.value;
     const label = document.getElementById('withdrawalDestinationLabel');
     const input = document.getElementById('withdrawalNumber');
     if (!label || !input) return;
-    label.textContent = method === 'bank'
-      ? phrase('Nimewo kont labank', 'Numéro de compte bancaire')
-      : `${phrase('Nimewo', 'Numéro')} ${method === 'natcash' ? 'NatCash' : 'MonCash'}`;
-    input.placeholder = method === 'bank' ? phrase('Antre nimewo kont labank ou', 'Saisissez votre numéro de compte') : '509XXXXXXXX';
+    label.textContent = phrase('Nimewo telefòn MonCash', 'Numéro de téléphone MonCash');
+    input.placeholder = '509XXXXXXXX';
   }
 
   function statusBadge(status) {

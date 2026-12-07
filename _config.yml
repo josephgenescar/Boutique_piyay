@@ -25,12 +25,6 @@ theme: minima
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
-exclude:
-  - Gemfile
-  - Gemfile.lock
-  - node_modules
-  - vendor
-
 # Konfigirasyon Koleksyon yo
 collections:
   products:
@@ -60,4 +54,5 @@ exclude:
   - node_modules/
   - vendor/
   - .netlify/
+  - supabase-*.sql
 

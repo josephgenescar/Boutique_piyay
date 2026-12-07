@@ -156,14 +156,22 @@ async function sendAIMessage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: msg, lang: currentLang === 'fr' ? 'fr' : 'ht' })
         });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'AI support request failed');
+        let data;
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(`Piyay AI endpoint returned non-JSON response (HTTP ${response.status})`);
+        }
+        if (!response.ok) {
+            throw new Error(`Piyay AI endpoint returned HTTP ${response.status}: ${data.error || 'request failed'}`);
+        }
         if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('AI reply was empty');
         addAIMessage('assistant', data.reply, data.products);
-    } catch {
+    } catch (error) {
+        console.error('Piyay AI request failed:', error);
         const fallback = currentLang === 'fr'
-            ? 'Je ne peux pas vérifier cette information pour le moment. Contactez Boutique Piyay sur WhatsApp au +509 4886-8964.'
-            : 'Mwen pa ka verifye enfòmasyon sa a kounye a. Kontakte Boutique Piyay sou WhatsApp nan +509 4886-8964.';
+            ? 'L’assistant rencontre un problème de connexion pour le moment. Contactez Boutique Piyay sur WhatsApp au +509 4886-8964.'
+            : 'Asistan an pa ka konekte pou reponn kounye a. Kontakte Boutique Piyay sou WhatsApp nan +509 4886-8964.';
         addAIMessage('assistant', fallback);
     } finally {
         typing.remove();

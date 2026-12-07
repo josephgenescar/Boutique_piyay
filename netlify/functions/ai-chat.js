@@ -263,18 +263,16 @@ function getSupportReply(message, language) {
 }
 
 async function askGroq(message, language) {
-  const apiKey = process.env.GROQ_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
-    return language === 'fr'
-      ? 'Je n’ai pas assez d’informations pour répondre avec certitude. Contactez Boutique Piyay au +509 4886-8964.'
-      : 'Mwen pa gen ase enfòmasyon pou m reponn avèk sètitid. Kontakte Boutique Piyay nan +509 4886-8964.';
+    throw new Error('GROQ_API_KEY is not configured');
   }
 
   const languageInstruction = language === 'fr' ? 'Réponds en français.' : 'Reponn an kreyòl ayisyen.';
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey.trim()}`,
+      Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
     },
     signal: AbortSignal.timeout(15_000),
@@ -324,3 +322,4 @@ exports.searchCatalog = searchCatalog;
 exports.hasProductIntent = hasProductIntent;
 exports.getSupportReply = getSupportReply;
 exports.loadSystemPrompt = loadSystemPrompt;
+exports.askGroq = askGroq;

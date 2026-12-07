@@ -4,10 +4,10 @@
 <style>
 /* FOOTER DESIGN */
 .main-footer {
-    background: #020617;
+    background: radial-gradient(520px 320px at 90% 10%, rgba(35, 75, 120, .25), transparent 70%), linear-gradient(135deg, #071426, #0b172a 58%, #101a2d);
     color: #cbd5e1;
-    padding: 80px 0 40px;
-    margin-top: 80px;
+    padding: 68px 0 30px;
+    margin-top: 64px;
     position: relative;
     overflow: hidden;
 }
@@ -32,53 +32,142 @@
 
 .footer-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 50px;
+    grid-template-columns: minmax(230px, 1.35fr) repeat(3, minmax(150px, 1fr));
+    gap: clamp(24px, 4vw, 48px);
+    align-items: start;
+    position: relative;
+    z-index: 1;
 }
 
+.footer-col { min-width: 0; }
 .footer-col h2 {
     color: #fff;
-    font-size: 22px;
-    margin-bottom: 25px;
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: .09em;
+    margin: 0 0 20px;
     font-family: 'Sora', sans-serif;
     font-weight: 800;
     text-transform: uppercase;
-    text-shadow: 0 0 10px rgba(255, 71, 71, 0.8);
 }
-
-.footer-links-list { list-style: none; padding: 0; }
-.footer-links-list li { margin-bottom: 15px; }
-.footer-links-list a {
-    color: #cbd5e1;
-    text-decoration: none;
-    transition: 0.3s;
+.footer-brand-lockup {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-bottom: 18px;
+}
+.footer-brand-lockup img {
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 12px;
+    object-fit: cover;
+}
+.footer-col .footer-brand-name {
+    margin: 0;
+    font-size: 19px;
+    letter-spacing: -.02em;
+    text-transform: none;
+}
+.footer-col > p {
+    margin: 0;
+    color: #aab8ca;
+    font-size: 14px;
+    line-height: 1.75;
 }
 
-.footer-links-list a:hover { color: #fff; transform: translateX(8px); }
+.footer-links-list { list-style: none; padding: 0; }
+.footer-links-list li { margin-bottom: 12px; }
+.footer-links-list a {
+    color: #b9c6d6;
+    text-decoration: none;
+    transition: color .2s ease, transform .2s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
 
-.newsletter-form { display: grid; gap: 12px; }
-.newsletter-form label { color: #e2e8f0; font-size: 13px; font-weight: 700; }
+.footer-links-list a i { width: 17px; color: #fb7185; text-align: center; }
+.footer-links-list a:hover { color: #fff; transform: translateX(3px); }
+.footer-links-list a:focus-visible,
+.footer-social-link:focus-visible,
+.newsletter-form a:focus-visible,
+.newsletter-submit:focus-visible { outline: 3px solid #fb7185; outline-offset: 3px; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.footer-social-link {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px;
+    color: #dce5f0;
+    background: rgba(255,255,255,.06);
+    text-decoration: none;
+    transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.footer-social-link:hover {
+    transform: translateY(-2px);
+    border-color: rgba(251,113,133,.6);
+    color: #fff;
+    background: rgba(251,113,133,.16);
+}
+
+.newsletter-form {
+    display: grid;
+    gap: 12px;
+    padding: 17px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    background: rgba(255,255,255,.045);
+}
+.newsletter-form label { color: #e2e8f0; font-size: 13px; font-weight: 700; line-height: 1.5; }
 .newsletter-email {
     width: 100%; min-height: 44px; padding: 10px 12px;
-    border: 1px solid #475569; border-radius: 10px;
-    color: #0f172a; background: #fff; font: inherit;
+    border: 1px solid #52647a; border-radius: 10px;
+    color: #0f172a; background: #f8fafc; font: inherit;
 }
 .newsletter-consent { display: flex; align-items: flex-start; gap: 9px; color: #cbd5e1 !important; font-size: 12px !important; font-weight: 500 !important; line-height: 1.5; }
 .newsletter-consent input { flex: 0 0 auto; margin: 3px 0 0; accent-color: #ff4747; }
 .newsletter-submit {
     min-height: 44px; padding: 10px 14px; border: 0; border-radius: 10px;
-    color: #fff; background: #ff4747; font: inherit; font-weight: 800; cursor: pointer;
+    color: #fff; background: linear-gradient(110deg, #ef4444, #fb7185); font: inherit; font-weight: 800; cursor: pointer;
+    transition: filter .2s ease, transform .2s ease;
 }
-.newsletter-submit:hover { background: #e23e43; }
+.newsletter-submit:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .newsletter-submit:disabled { opacity: .65; cursor: wait; }
 .newsletter-status { min-height: 1.3em; margin: 0; color: #bbf7d0; font-size: 12px; line-height: 1.5; }
 .newsletter-status[data-state="error"] { color: #fecaca; }
 .newsletter-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.newsletter-privacy { color: #cbd5e1; font-size: 12px; }
-.newsletter-privacy a { color: #fff; }
+.newsletter-privacy { margin: 0; color: #aab8ca; font-size: 12px; line-height: 1.5; }
+.newsletter-privacy a { color: #e2e8f0; text-underline-offset: 3px; }
+.footer-bottom {
+    position: relative;
+    z-index: 1;
+    margin-top: 42px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255,255,255,.12);
+    text-align: center;
+}
+.footer-bottom p { margin: 0; color: #aab8ca; font-size: 13px; }
+.footer-bottom .footer-attribution { margin-top: 7px; color: #73839a; font-size: 11px; }
+@media (max-width: 900px) {
+    .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .footer-col-newsletter { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+    .main-footer { margin-top: 46px; padding: 48px 0 25px; }
+    .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+    .footer-col-newsletter { grid-column: auto; }
+    .footer-col h2 { margin-bottom: 14px; }
+    .footer-bottom { margin-top: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .main-footer::before { animation: none; background-position: 50% 50%; }
+    .footer-links-list a, .footer-social-link, .newsletter-submit { transition: none; }
+}
 
 /* AI ASSISTANT STYLES */
 #ai-chat-launcher {
@@ -132,16 +221,16 @@
     <div class="container">
         <div class="footer-grid">
             <div class="footer-col">
-                <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px;">
-                    <img src="/assets/images/logo.png" alt="Logo Boutique Piyay" width="42" height="42" style="border-radius: 10px;">
-                    <h2 style="margin: 0;">Boutique Piyay</h2>
+                <div class="footer-brand-lockup">
+                    <img src="/assets/images/logo.png" alt="Logo Boutique Piyay" width="42" height="42">
+                    <h2 class="footer-brand-name">Boutique Piyay</h2>
                 </div>
                 <p data-i18n="footer.description">Pi bon kote pou jwenn tout sa w bezwen ak pi bon pri. Livraison rapid nan tout Ayiti.</p>
-                <div style="display:flex; gap:15px; margin-top:20px;">
-                    <a href="https://facebook.com/joseph.genescar" target="_blank" style="color:white; font-size:20px;"><i class="fab fa-facebook-f"></i></a>
-                    <a href="https://instagram.com/joseph" target="_blank" style="color:white; font-size:20px;"><i class="fab fa-instagram"></i></a>
-                    <a href="youtube.com" target="_blank" style="color:white; font-size:20px;"><i class="fab fa-youtube"></i></a>
-                    <a href="https://wa.me/50948868964" target="_blank" style="color:white; font-size:20px;"><i class="fab fa-whatsapp"></i></a>
+                <div class="footer-socials">
+                    <a class="footer-social-link" href="https://facebook.com/joseph.genescar" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+                    <a class="footer-social-link" href="https://instagram.com/joseph" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
+                    <a class="footer-social-link" href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fab fa-youtube" aria-hidden="true"></i></a>
+                    <a class="footer-social-link" href="https://wa.me/50948868964" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="fab fa-whatsapp" aria-hidden="true"></i></a>
                 </div>
             </div>
             <div class="footer-col">
@@ -157,13 +246,10 @@
             <div class="footer-col">
                 <h2 data-i18n="footer.legal">Legal</h2>
                 <ul class="footer-links-list">
-                    <li><a href="/regleman.html"><i class="fas fa-file-alt"></i> <span data-i18n="nav.rules">Regleman</span></a></li>
-                    <li><a href="/conditions.html"><i class="fas fa-file-contract"></i> <span data-i18n="footer.conditions">Kondisyon</span></a></li>
-                    <li><a href="/politique.html"><i class="fas fa-shield-alt"></i> <span data-i18n="footer.privacy_policy">Privasite</span></a></li>
-                    <li><a href="/retours.html"><i class="fas fa-undo"></i> <span data-i18n="footer.return_policy">Règleman Retou</span></a></li>
+                    <li><a href="/politique.html#regleman"><i class="fas fa-file-alt"></i> <span data-i18n="footer.policy_center">Règleman ak politik</span></a></li>
                 </ul>
             </div>
-            <div class="footer-col">
+            <div class="footer-col footer-col-newsletter">
                 <h2 data-i18n="footer.newsletter_title">Rete konekte ak Boutique Piyay</h2>
                 <p data-i18n="footer.newsletter_description">Resevwa nouvèl sou nouvo pwodwi ak òf nan imel ou.</p>
                 <form id="newsletter-subscribe-form" class="newsletter-form" method="post" action="/.netlify/functions/newsletter-subscribe">
@@ -179,18 +265,16 @@
                     </div>
                     <button id="newsletter-submit" class="newsletter-submit" type="submit" data-i18n="footer.newsletter_submit">Abòne ak imel</button>
                     <p id="newsletter-status" class="newsletter-status" role="status" aria-live="polite"></p>
-                    <p class="newsletter-privacy"><a href="/politique.html" data-i18n="footer.newsletter_privacy">Li politik konfidansyalite nou an.</a></p>
+                    <p class="newsletter-privacy"><a href="/politique.html#confidentialite" data-i18n="footer.newsletter_privacy">Li politik konfidansyalite nou an.</a></p>
                 </form>
             </div>
         </div>
-        <div style="text-align:center; margin-top:50px; border-top:1px solid rgba(255,255,255,0.1); padding-top:20px;">
+        <div class="footer-bottom">
             <p>&copy; {{ "now" | date: "%Y" }} Boutique Piyay. <span data-i18n="footer.rights">Tout dwa rezève.</span></p>
-            <p style="font-size:12px; color:rgba(255,255,255,0.3); margin-top:5px;" data-i18n="footer.powered_by">Powered by Rivayo-tech Entreprise</p>
+            <p class="footer-attribution" data-i18n="footer.powered_by">Powered by Rivayo-tech Entreprise</p>
         </div>
     </div>
 </footer>
-
-<script src="/assets/js/newsletter-subscribe.js"></script>
 
 <!-- AI CHAT UI -->
 <button id="ai-chat-launcher" type="button" onclick="toggleAIChat()" aria-label="Louvri Piyay AI pou èd sou kont, vann oswa afilyasyon" aria-controls="ai-chat-box" aria-expanded="false" data-i18n-attr="aria-label:footer.ai_launcher_aria">
@@ -216,3 +300,4 @@
 </div>
 
 <script src="/assets/js/ai-assistant.js"></script>
+<script src="/assets/js/newsletter-subscribe.js"></script>

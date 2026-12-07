@@ -5,8 +5,9 @@
 ## Fonksyon dashboard la
 
 - Wè estatistik, itilizatè, vandè, pwodwi, kòmand ak notifikasyon.
+- Efase notifikasyon admin ki gen plis pase 30 jou (sa gen ladan notifikasyon ki poko li yo).
 - Revize aplikasyon machann ki an atant; apwouve/aktive oswa refize yo.
-- Ale nan zouti Peman & Ledger la, ki verifye wòl admin ankò sou sèvè.
+- Jere peman, retrè, swivi kòmand, ranbousman, paramèt ak rapò nan onglet **Peman & Ledger** la.
 - Dekonekte sou dashboard admin nan.
 
 Ansyen adrès `/admin`, `/admin/admin.html`, `/admin/login.html`, `/admin/products.html` ak `/admin/referral-codes.html` redirije sou `/admin-stats.html`.
@@ -19,6 +20,10 @@ Aplikasyon ki an atant parèt nan onglet **Aplikasyon Machann**. Aksyon apwobasy
 
 Si onglet lan montre `permission denied for table vendor_registration_payments`, aplike `supabase-migration-vendor-registration-payment-read.sql` nan Supabase SQL Editor. Migrasyon an bay wòl `authenticated` dwa `SELECT` sèlman, epi RLS limite rezilta yo pou kont administratè.
 
-## Zouti finans
+Pou aktive bouton netwayaj notifikasyon an, kouri `supabase-migration-admin-notification-cleanup.sql` nan Supabase SQL Editor. Fonksyon an efase sèlman notifikasyon ki gen plis pase 30 jou epi li verifye wòl admin sou sèvè.
 
-`/admin/finance.html` rete yon zouti operasyonèl apa pou peman ak ledger. Li valide kont admin nan sou sèvè; bouton **Retounen nan Dashboard Admin** mennen nan `/admin-stats.html`.
+## Peman ak finans
+
+Tout fonksyon finans yo andedan sèl dashboard la: konekte nan `/admin-stats.html`, epi chwazi onglet **Peman & Ledger**. Li sèvi ak menm sesyon Supabase la; API finans lan verifye wòl admin lan sou sèvè.
+
+Ansyen adrès `/admin/finance.html` redirije sou dashboard prensipal la epi ouvri onglet finans lan. Pa gen lòt kont oswa koneksyon admin pou finans.

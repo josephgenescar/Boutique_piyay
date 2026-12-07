@@ -170,8 +170,10 @@ async function notifyOrderSellers(orderGroupId) {
     });
   });
 
-  const configuredAdminEmails = (process.env.ADMIN_NOTIFICATION_EMAILS || '')
-    .split(',').map((email) => email.trim()).filter(Boolean);
+  const configuredAdminEmails = [
+    ...(process.env.ADMIN_NOTIFICATION_EMAILS || '').split(','),
+    process.env.ADMIN_EMAIL || '',
+  ].map((email) => email.trim()).filter(Boolean);
   const adminEmails = configuredAdminEmails.length
     ? configuredAdminEmails
     : (admins || []).map((admin) => admin.email).filter(Boolean);

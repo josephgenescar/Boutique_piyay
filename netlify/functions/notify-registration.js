@@ -41,15 +41,10 @@ exports.handler = async (event) => {
     'SUPABASE_SERVICE_ROLE_KEY',
     'BREVO_API_KEY',
     'BREVO_SENDER_EMAIL',
-    'ADMIN_EMAIL',
   ];
   const missingEnvironment = requiredEnvironment.filter((name) => !process.env[name]);
   if (missingEnvironment.length) {
     console.error('Registration email configuration is missing:', missingEnvironment.join(', '));
-    return respond(500, { error: 'Brevo email is not configured.' });
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.ADMIN_EMAIL.trim())) {
-    console.error('ADMIN_EMAIL is not a valid email address.');
     return respond(500, { error: 'Brevo email is not configured.' });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.BREVO_SENDER_EMAIL.trim())) {
@@ -62,6 +57,14 @@ exports.handler = async (event) => {
     process.env.SUPABASE_SERVICE_ROLE_KEY,
     { transport: ws }
   );
+
+  let adminRecipients;
+  try {
+    adminRecipients = await getAdminRecipients(supabase);
+  } catch (error) {
+    console.error('Unable to find an administrator email recipient:', error);
+    return respond(500, { error: 'No valid administrator email is configured.' });
+  }
 
   const { data: authResult, error: authError } = await supabase.auth.admin.getUserById(userId);
   const requestedRole = authResult?.user?.user_metadata?.role;
@@ -82,7 +85,7 @@ exports.handler = async (event) => {
   if (requestedRole === 'seller') {
     const { data, error } = await supabase
       .from('vendor_applications')
-      .select('email, full_name, shop_name, whatsapp_number, address, product_categories, product_description, status, created_at')
+      .select('email, full_name, shop_name, whatsapp_number, seller_zone, product_categories, product_description, status, created_at')
       .eq('user_id', userId)
       .maybeSingle();
     if (error) {
@@ -144,7 +147,7 @@ exports.handler = async (event) => {
       ['Imèl', email],
       ['Non boutik la', application.shop_name],
       ['WhatsApp', application.whatsapp_number],
-      ['Adrès', application.address],
+      ['Zòn/komin boutik la', application.seller_zone],
       ['Kategori pwodwi', application.product_categories],
       ['Deskripsyon pwopozisyon an', application.product_description],
       ['Dat demann lan', new Date(application.created_at).toLocaleString('fr-FR', { timeZone: 'UTC' })],
@@ -174,7 +177,7 @@ exports.handler = async (event) => {
           name: process.env.BREVO_SENDER_NAME?.trim() || 'Boutique Piyay',
           email: process.env.BREVO_SENDER_EMAIL.trim(),
         },
-        to: [{ email: process.env.ADMIN_EMAIL.trim() }],
+        to: adminRecipients.map((recipient) => ({ email: recipient })),
         subject: isSellerApplication
           ? `Nouvo demann machann: ${application.shop_name}`
           : `Nouvo enskripsyon afilye: ${name}`,
@@ -207,3 +210,34 @@ exports.handler = async (event) => {
     return respond(502, { error: 'Unable to send the registration email.' });
   }
 };
+
+async function getAdminRecipients(supabase, environment = process.env) {
+  const configuredRecipients = [
+    ...(environment.ADMIN_NOTIFICATION_EMAILS || '').split(','),
+    environment.ADMIN_EMAIL || '',
+  ].map((email) => email.trim()).filter(Boolean);
+  const uniqueConfiguredRecipients = [...new Set(configuredRecipients)];
+  const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  if (uniqueConfiguredRecipients.length) {
+    if (uniqueConfiguredRecipients.some((email) => !isValidEmail(email))) {
+      throw new Error('ADMIN_NOTIFICATION_EMAILS or ADMIN_EMAIL contains an invalid address.');
+    }
+    return uniqueConfiguredRecipients;
+  }
+
+  const { data: admins, error } = await supabase.from('profiles')
+    .select('email')
+    .eq('role', 'admin');
+  if (error) throw error;
+
+  const profileRecipients = [...new Set((admins || [])
+    .map((admin) => typeof admin.email === 'string' ? admin.email.trim() : '')
+    .filter(isValidEmail))];
+  if (!profileRecipients.length) {
+    throw new Error('No administrator profile has a valid email address.');
+  }
+  return profileRecipients;
+}
+
+exports.getAdminRecipients = getAdminRecipients;

@@ -424,13 +424,13 @@ title: Detay Pwodwi
         // Profil machann
         if (p.seller_id) {
           const { data: prof } = await window.loadPublicSellerProfiles(
-            client, 'id,shop_name,is_active_seller,address,whatsapp,whatsapp_number', p.seller_id
+            client, 'id,shop_name,is_active_seller,seller_zone,whatsapp,whatsapp_number', p.seller_id
           );
 
           if (prof) {
             const name = prof.shop_name || "Boutique Piyay";
             document.getElementById('seller').innerText = "🏪 " + name;
-            document.getElementById('loc').innerText    = "📍 " + (prof.address || "Ayiti");
+            document.getElementById('loc').innerText    = "📍 Zòn: " + (prof.seller_zone || "Zòn pa endike");
 
             // Avatar inisyal
             document.getElementById('seller-avatar').innerText = name.charAt(0).toUpperCase();

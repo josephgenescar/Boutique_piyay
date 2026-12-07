@@ -85,7 +85,7 @@ Copiez tous les fichiers fournis dans votre pwojè Jekyll existant:
 votre-projet/
 ├── admin/
 │   ├── admin.html          # Dashboard admin Supabase
-│   ├── finance.html        # Paiements et ledger
+│   ├── finance.html        # Module intégré à l'onglet Peman & Ledger du dashboard
 │   └── login.html          # Connexion admin
 ├── _layouts/
 │   └── product.html        # Layout produit amélioré
@@ -126,8 +126,8 @@ defaults:
 Les fonctions d'administration utilisent les comptes et rôles Supabase existants:
 
 - Dashboard/connexion admin (Supabase, wòl admin obligatwa): `/admin-stats.html`
-- Paiements, retraits et ledger: `/admin/finance.html`
-- Gestion utilisateurs, vendeurs, applications, produits et commandes: `/admin-stats.html`
+- Utilisateurs, vendeurs, demandes, commandes et toutes les fonctions paiement/ledger: `/admin-stats.html` → onglet **Peman & Ledger**
+- L’ancien lien `/admin/finance.html` redirige vers cet onglet (même connexion admin Supabase)
 
 ---
 
@@ -182,7 +182,7 @@ Configuration globale:
 ```
 admin/
   admin.html          → Dashboard Supabase
-  finance.html        → Paiements, retraits et ledger
+  finance.html        → Module financier intégré au dashboard admin
   login.html          → Connexion admin
 
 _layouts/

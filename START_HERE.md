@@ -4,7 +4,8 @@
 
 - `admin-stats.html` — sèl dashboard/koneksyon admin, wòl Supabase `admin` obligatwa
 - `admin/admin.html`, `admin/login.html` ak `admin/products.html` — ansyen adrès ki redirije sou dashboard admin lan
-- `admin/finance.html` — peman, retrè ak ledger
+- Onglet **Peman & Ledger** nan `admin-stats.html` — peman, retrè ak ledger (menm koneksyon admin)
+- Ansyen adrès `admin/finance.html` redirije sou onglet sa a
 - Jesyon pwodwi ak aplikasyon vandè disponib nan `admin-stats.html`
 
 ### 3️⃣ **_layouts/product.html** - Template Pwodwi Amelyore

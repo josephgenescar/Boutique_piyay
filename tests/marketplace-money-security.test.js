@@ -5,7 +5,10 @@ const {
   getQuotedProductPrice,
   saveSellerOrderNotifications
 } = require('../netlify/functions/create-order');
-const { readProof } = require('../netlify/functions/marketplace-payments');
+const {
+  getAffiliateAccount,
+  readProof
+} = require('../netlify/functions/marketplace-payments');
 
 test('checkout accepts product IDs and quantities, discarding client money fields', () => {
   const result = normalizeItems([{
@@ -99,4 +102,57 @@ test('delivery proof accepts image signatures and rejects unsupported or oversiz
   assert.equal(readProof(`data:image/jpeg;base64,${jpeg}`).extension, 'jpg');
   assert.match(readProof(`data:image/png;base64,${Buffer.from('not an image').toString('base64')}`).error, /Only valid/);
   assert.match(readProof(`data:image/png;base64,${'A'.repeat(6 * 1024 * 1024)}`).error, /too large|4 MB/i);
+});
+
+test('affiliate dashboard distinguishes missing profiles, wrong roles, and missing referral records', async () => {
+  const userId = '123e4567-e89b-12d3-a456-426614174000';
+  const databaseFor = (profileResult, affiliateResult) => ({
+    from(table) {
+      return {
+        select() {
+          return {
+            eq() {
+              return {
+                maybeSingle: async () => table === 'profiles' ? profileResult : affiliateResult
+              };
+            }
+          };
+        }
+      };
+    }
+  });
+
+  assert.deepEqual(await getAffiliateAccount(databaseFor(
+    { data: null, error: null },
+    { data: null, error: null }
+  ), userId), {
+    statusCode: 404,
+    error: 'No profile was found for the signed-in account.'
+  });
+
+  assert.deepEqual(await getAffiliateAccount(databaseFor(
+    { data: { role: 'client' }, error: null },
+    { data: null, error: null }
+  ), userId), {
+    statusCode: 403,
+    error: 'The signed-in profile is not an affiliate account.'
+  });
+
+  assert.deepEqual(await getAffiliateAccount(databaseFor(
+    { data: { role: 'affiliate' }, error: null },
+    { data: null, error: null }
+  ), userId), {
+    statusCode: 409,
+    error: 'Your affiliate referral record is missing. Run the affiliate dashboard provisioning migration in Supabase.'
+  });
+
+  await assert.rejects(() => getAffiliateAccount(databaseFor(
+    { data: null, error: { message: 'permission denied' } },
+    { data: null, error: null }
+  ), userId), /Unable to verify affiliate profile: permission denied/);
+
+  await assert.rejects(() => getAffiliateAccount(databaseFor(
+    { data: { role: 'affiliate' }, error: null },
+    { data: null, error: { message: 'affiliate table unavailable' } }
+  ), userId), /Unable to load affiliate referral record: affiliate table unavailable/);
 });

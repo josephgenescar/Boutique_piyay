@@ -242,8 +242,10 @@ exports.handler = async (event) => {
 
     return respond(400, { error: 'Unknown action' }, headers);
   } catch (error) {
-    console.error('Marketplace payment request failed:', error.message || error);
-    return respond(400, { error: error.message || 'Unable to process request' }, headers);
+    console.error('Marketplace payment request failed:', error);
+    return respond(event.httpMethod === 'GET' ? 500 : 400, {
+      error: error.message || 'Unable to process request'
+    }, headers);
   }
 };
 
@@ -271,17 +273,31 @@ async function getRequest(event, headers) {
     return respond(200, { balance: balance || { pending_balance: 0, available_balance: 0, total_paid_out: 0 }, payout_settings: payoutSettings, payouts: payouts || [], sales: sales || [], minimum_payout: Number(paymentSettings?.minimum_payout || 100) }, headers);
   }
   if (params.view === 'affiliate') {
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', identity.user.id).maybeSingle();
-    if (profile?.role !== 'affiliate') return respond(403, { error: 'Affiliate account required' }, headers);
-    const { data: affiliate } = await supabase.from('affiliates').select('id,referral_code').eq('user_id', identity.user.id).maybeSingle();
-    if (!affiliate) return respond(403, { error: 'Affiliate account required' }, headers);
-    const [{ data: balance }, { data: payoutSettings }, { data: payouts }, { count: clickCount, error: clickError }, { data: paymentSettings }] = await Promise.all([
+    const account = await getAffiliateAccount(supabase, identity.user.id);
+    if (account.error) return respond(account.statusCode, { error: account.error }, headers);
+    const affiliate = account.affiliate;
+    const [
+      { data: balance, error: balanceError },
+      { data: payoutSettings, error: payoutSettingsError },
+      { data: payouts, error: payoutsError },
+      { count: clickCount, error: clickError },
+      { data: paymentSettings, error: paymentSettingsError }
+    ] = await Promise.all([
       supabase.from('affiliate_balances').select('*').eq('affiliate_id', affiliate.id).maybeSingle(),
       supabase.from('affiliate_payout_settings').select('method,account_name,account_number').eq('affiliate_id', affiliate.id).maybeSingle(),
       supabase.from('payout_requests').select('*').eq('affiliate_id', affiliate.id).order('requested_at', { ascending: false }).limit(50),
       supabase.from('affiliate_click_visitors').select('affiliate_id', { count: 'exact', head: true }).eq('affiliate_id', affiliate.id),
       supabase.from('payment_settings').select('minimum_payout').eq('id', true).single()
     ]);
+    const dashboardQueryError = [
+      ['affiliate balance', balanceError],
+      ['affiliate payout settings', payoutSettingsError],
+      ['affiliate payouts', payoutsError],
+      ['payment settings', paymentSettingsError]
+    ].find(([, error]) => error);
+    if (dashboardQueryError) {
+      throw new Error(`Unable to load ${dashboardQueryError[0]}: ${dashboardQueryError[1].message}`);
+    }
     if (clickError) console.error('Affiliate visit count unavailable:', clickError.message);
     const [transactions, referredOrders, eligibleProducts, vendorReferralsResult] = await Promise.all([
       fetchAllRows((offset, end) => supabase.from('ledger_reporting')
@@ -335,18 +351,64 @@ async function getRequest(event, headers) {
   if (!await isAdmin(identity.user.id)) return respond(403, { error: 'Admin access required' }, headers);
   if (params.view === 'order-tracking') return await getAdminOrderTracking(params, headers);
   if (params.view === 'admin') {
-    const [{ data: payments, error: paymentError }, { data: settings }, { data: payoutHistory, error: historyError }, supplierBalanceRows, affiliateBalanceRows] = await Promise.all([
+    const fourPochSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const [
+      { data: payments, error: paymentError },
+      { data: settings },
+      { data: payoutHistory, error: historyError },
+      supplierBalanceRows,
+      affiliateBalanceRows,
+      { data: fourPochPayments, error: fourPochPaymentsError },
+      { data: registrationPayments, error: registrationPaymentsError }
+    ] = await Promise.all([
       supabase.from('marketplace_payments').select('*').or('payment_status.eq.pending_verification,and(payment_status.eq.pending_payment,payment_method.eq.cash)').order('created_at', { ascending: true }).limit(100),
       supabase.from('payment_settings').select('*').eq('id', true).single(),
       supabase.from('payout_requests').select('*').in('status', ['paid', 'rejected']).order('requested_at', { ascending: false }).limit(100),
       fetchAllRows((offset, end) => supabase.from('supplier_balances').select('supplier_id,pending_balance,available_balance,total_paid_out').order('supplier_id').range(offset, end)),
-      fetchAllRows((offset, end) => supabase.from('affiliate_balances').select('affiliate_id,pending_balance,available_balance,total_paid_out').order('affiliate_id').range(offset, end))
+      fetchAllRows((offset, end) => supabase.from('affiliate_balances').select('affiliate_id,pending_balance,available_balance,total_paid_out').order('affiliate_id').range(offset, end)),
+      supabase.from('marketplace_payments')
+        .select('order_group_id,payment_reference,payment_method,expected_amount,currency,payment_status,provider_transaction_id,provider_checkout_url,customer_name,customer_phone,paid_at,created_at')
+        .not('provider_checkout_url', 'is', null).eq('payment_status', 'paid')
+        .gte('paid_at', fourPochSince).order('paid_at', { ascending: false }).limit(30),
+      supabase.from('vendor_registration_payments')
+        .select('id,application_id,user_id,order_id,expected_amount,currency,status,provider_transaction_id,created_at,paid_at,refund_reference')
+        .order('created_at', { ascending: false }).limit(30)
     ]);
     if (paymentError) throw paymentError;
     if (historyError) throw historyError;
 
     const payouts = await fetchAllRows((offset, end) => supabase.from('payout_requests')
       .select('*').in('status', ['requested', 'approved']).order('requested_at', { ascending: true }).order('id').range(offset, end));
+    const paymentGroupIds = [...new Set([
+      ...(payments || []),
+      ...(fourPochPayments || [])
+    ].map((payment) => payment.order_group_id).filter(Boolean))];
+    let attributionByGroup = new Map();
+    let attributionError = null;
+    try {
+      attributionByGroup = await getMarketplacePaymentAttribution(supabase, paymentGroupIds);
+    } catch (error) {
+      attributionError = error.message || 'Pa kapab chaje detay machann/afilye yo.';
+    }
+
+    let detailedFourPochPayments = [];
+    if (!fourPochPaymentsError) {
+      detailedFourPochPayments = (fourPochPayments || []).map((payment) => ({
+        ...payment,
+        provider: '4Poch',
+        ...(attributionByGroup.get(payment.order_group_id) || {})
+      }));
+    }
+
+    let detailedRegistrationPayments = [];
+    let registrationPaymentsErrorMessage = registrationPaymentsError?.message || null;
+    if (!registrationPaymentsError) {
+      try {
+        detailedRegistrationPayments = await getVendorRegistrationPaymentDetails(supabase, registrationPayments || []);
+      } catch (error) {
+        registrationPaymentsErrorMessage = error.message || 'Pa kapab chaje detay nouvo machann yo.';
+      }
+    }
     const supplierIds = [...new Set([...payouts, ...(payoutHistory || [])].map((payout) => payout.supplier_id).filter(Boolean))];
     const affiliateIds = [...new Set([...payouts, ...(payoutHistory || [])].map((payout) => payout.affiliate_id).filter(Boolean))];
     const [supplierProfilesResult, affiliateAccountsResult] = await Promise.all([
@@ -420,11 +482,22 @@ async function getRequest(event, headers) {
     }
 
     const rows = await Promise.all((payments || []).map(async (payment) => {
-      if (!payment.payment_proof_path) return { ...payment, proof_url: null };
+      if (!payment.payment_proof_path) return { ...payment, ...(attributionByGroup.get(payment.order_group_id) || {}), proof_url: null };
       const { data } = await supabase.storage.from('payment-proofs').createSignedUrl(payment.payment_proof_path, 300);
-      return { ...payment, proof_url: data?.signedUrl || null };
+      return { ...payment, ...(attributionByGroup.get(payment.order_group_id) || {}), proof_url: data?.signedUrl || null };
     }));
-    return respond(200, { payments: rows, payouts: detailedPayouts, payout_history: detailedPayoutHistory, payout_totals: payoutTotals, settings }, headers);
+    return respond(200, {
+      payments: rows,
+      fourpoch_payments: detailedFourPochPayments,
+      fourpoch_payments_error: fourPochPaymentsError?.message || null,
+      payment_attribution_error: attributionError,
+      vendor_registration_payments: detailedRegistrationPayments,
+      vendor_registration_payments_error: registrationPaymentsErrorMessage,
+      payouts: detailedPayouts,
+      payout_history: detailedPayoutHistory,
+      payout_totals: payoutTotals,
+      settings
+    }, headers);
   }
   if (params.view === 'report') return await getReport(params, headers);
   return respond(400, { error: 'Unknown view' }, headers);
@@ -773,6 +846,169 @@ function normalizeWhatsAppNumber(value) {
   return /^\d{10,15}$/.test(normalized) ? normalized : null;
 }
 
+async function getMarketplacePaymentAttribution(database, orderGroupIds) {
+  if (!orderGroupIds.length) return new Map();
+  const [{ data: orders, error: ordersError }, { data: items, error: itemsError }] = await Promise.all([
+    database.from('orders').select('id,order_group_id,seller_id,customer_name,customer_phone').in('order_group_id', orderGroupIds),
+    database.from('order_items')
+      .select('id,order_id,order_group_id,product_id,supplier_id,quantity,line_total,supplier_net,affiliate_id,affiliate_amount')
+      .in('order_group_id', orderGroupIds)
+  ]);
+  if (ordersError) throw new Error(`Pa kapab idantifye machann kòmand yo: ${ordersError.message}`);
+  if (itemsError) throw new Error(`Pa kapab idantifye pwodwi ak afilyasyon kòmand yo: ${itemsError.message}`);
+
+  const sellerIds = [...new Set([
+    ...(orders || []).map((order) => order.seller_id),
+    ...(items || []).map((item) => item.supplier_id)
+  ].filter(Boolean))];
+  const affiliateIds = [...new Set((items || []).map((item) => item.affiliate_id).filter(Boolean))];
+  const productIds = [...new Set((items || []).map((item) => item.product_id).filter(Boolean))];
+  const [sellerProfilesResult, affiliateAccountsResult, productsResult] = await Promise.all([
+    sellerIds.length
+      ? database.from('profiles').select('id,full_name,shop_name').in('id', sellerIds)
+      : Promise.resolve({ data: [], error: null }),
+    affiliateIds.length
+      ? database.from('affiliates').select('id,user_id,referral_code').in('id', affiliateIds)
+      : Promise.resolve({ data: [], error: null }),
+    productIds.length
+      ? database.from('user_products').select('id,title').in('id', productIds)
+      : Promise.resolve({ data: [], error: null })
+  ]);
+  if (sellerProfilesResult.error) throw new Error(`Pa kapab chaje non boutik yo: ${sellerProfilesResult.error.message}`);
+  if (affiliateAccountsResult.error) throw new Error(`Pa kapab chaje kòd afilye yo: ${affiliateAccountsResult.error.message}`);
+  if (productsResult.error) throw new Error(`Pa kapab chaje non pwodwi yo: ${productsResult.error.message}`);
+
+  const affiliateAccounts = affiliateAccountsResult.data || [];
+  const affiliateUserIds = [...new Set(affiliateAccounts.map((affiliate) => affiliate.user_id).filter(Boolean))];
+  const affiliateProfilesResult = affiliateUserIds.length
+    ? await database.from('profiles').select('id,full_name,email').in('id', affiliateUserIds)
+    : { data: [], error: null };
+  if (affiliateProfilesResult.error) {
+    throw new Error(`Pa kapab chaje non afilye yo: ${affiliateProfilesResult.error.message}`);
+  }
+
+  const orderById = new Map((orders || []).map((order) => [order.id, order]));
+  const sellerById = new Map((sellerProfilesResult.data || []).map((profile) => [profile.id, profile]));
+  const affiliateById = new Map(affiliateAccounts.map((affiliate) => [affiliate.id, affiliate]));
+  const affiliateProfileById = new Map((affiliateProfilesResult.data || []).map((profile) => [profile.id, profile]));
+  const productById = new Map((productsResult.data || []).map((product) => [product.id, product]));
+  const grouped = new Map(orderGroupIds.map((id) => [id, {
+    customer_name: null,
+    customer_phone: null,
+    sellers: new Map(),
+    affiliates: new Map()
+  }]));
+  for (const order of orders || []) {
+    const group = grouped.get(order.order_group_id);
+    if (group && !group.customer_name) {
+      group.customer_name = order.customer_name || null;
+      group.customer_phone = order.customer_phone || null;
+    }
+  }
+
+  for (const item of items || []) {
+    const sellerId = item.supplier_id || orderById.get(item.order_id)?.seller_id;
+    const seller = sellerById.get(sellerId);
+    const product = productById.get(item.product_id);
+    const title = product?.title || 'Pwodwi san non';
+    const group = grouped.get(item.order_group_id);
+    if (!group) continue;
+
+    if (sellerId) {
+      if (!group.sellers.has(sellerId)) {
+        group.sellers.set(sellerId, {
+          name: seller?.shop_name || seller?.full_name || 'Boutik san non',
+          supplier_net: 0,
+          products: []
+        });
+      }
+      const sellerDetail = group.sellers.get(sellerId);
+      sellerDetail.supplier_net += Number(item.supplier_net || 0);
+      sellerDetail.products.push({
+        title,
+        quantity: Number(item.quantity || 0),
+        supplier_net: Number(item.supplier_net || 0)
+      });
+    }
+
+    if (item.affiliate_id) {
+      const affiliate = affiliateById.get(item.affiliate_id);
+      const affiliateProfile = affiliateProfileById.get(affiliate?.user_id);
+      if (!group.affiliates.has(item.affiliate_id)) {
+        group.affiliates.set(item.affiliate_id, {
+          name: affiliateProfile?.full_name || affiliateProfile?.email || 'Afilye san non',
+          referral_code: affiliate?.referral_code || null,
+          commission: 0,
+          products: []
+        });
+      }
+      const affiliateDetail = group.affiliates.get(item.affiliate_id);
+      affiliateDetail.commission += Number(item.affiliate_amount || 0);
+      affiliateDetail.products.push({
+        title,
+        product_id: item.product_id,
+        quantity: Number(item.quantity || 0),
+        commission: Number(item.affiliate_amount || 0)
+      });
+    }
+  }
+
+  return new Map([...grouped].map(([groupId, details]) => [groupId, {
+    customer_name: details.customer_name,
+    customer_phone: details.customer_phone,
+    sellers: [...details.sellers.values()],
+    affiliates: [...details.affiliates.values()]
+  }]));
+}
+
+async function getVendorRegistrationPaymentDetails(database, payments) {
+  if (!payments.length) return [];
+  const applicationIds = [...new Set(payments.map((payment) => payment.application_id).filter(Boolean))];
+  const { data: applications, error: applicationsError } = await database.from('vendor_applications')
+    .select('id,user_id,full_name,shop_name,email,whatsapp_number,status,referred_by_affiliate_id')
+    .in('id', applicationIds);
+  if (applicationsError) {
+    throw new Error(`Pa kapab asosye peman ak aplikasyon machann yo: ${applicationsError.message}`);
+  }
+
+  const applicationById = new Map((applications || []).map((application) => [application.id, application]));
+  const affiliateIds = [...new Set((applications || []).map((application) => application.referred_by_affiliate_id).filter(Boolean))];
+  const { data: affiliates, error: affiliatesError } = affiliateIds.length
+    ? await database.from('affiliates').select('id,user_id,referral_code').in('id', affiliateIds)
+    : { data: [], error: null };
+  if (affiliatesError) throw new Error(`Pa kapab idantifye afilye ki refere machann yo: ${affiliatesError.message}`);
+
+  const affiliateAccounts = affiliates || [];
+  const userIds = [...new Set([
+    ...affiliateAccounts.map((affiliate) => affiliate.user_id),
+    ...(applications || []).map((application) => application.user_id)
+  ].filter(Boolean))];
+  const { data: profiles, error: profilesError } = userIds.length
+    ? await database.from('profiles').select('id,full_name,email,shop_name').in('id', userIds)
+    : { data: [], error: null };
+  if (profilesError) throw new Error(`Pa kapab chaje pwofil afilye/machann yo: ${profilesError.message}`);
+
+  const affiliateById = new Map(affiliateAccounts.map((affiliate) => [affiliate.id, affiliate]));
+  const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+  return payments.map((payment) => {
+    const application = applicationById.get(payment.application_id);
+    const affiliate = affiliateById.get(application?.referred_by_affiliate_id);
+    const affiliateProfile = profileById.get(affiliate?.user_id);
+    const applicantProfile = profileById.get(application?.user_id);
+    return {
+      ...payment,
+      applicant_name: application?.full_name || applicantProfile?.full_name || 'Non pa jwenn',
+      shop_name: application?.shop_name || applicantProfile?.shop_name || 'Boutik poko gen non',
+      applicant_email: application?.email || applicantProfile?.email || null,
+      applicant_phone: application?.whatsapp_number || null,
+      application_status: application?.status || 'application_missing',
+      referrer_name: affiliateProfile?.full_name || affiliateProfile?.email || null,
+      referral_code: affiliate?.referral_code || null,
+      application_found: Boolean(application)
+    };
+  });
+}
+
 async function fetchAllRows(buildQuery) {
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
@@ -783,6 +1019,30 @@ async function fetchAllRows(buildQuery) {
   }
 }
 
+async function getAffiliateAccount(database, userId) {
+  const { data: profile, error: profileError } = await database.from('profiles')
+    .select('role').eq('id', userId).maybeSingle();
+  if (profileError) throw new Error(`Unable to verify affiliate profile: ${profileError.message}`);
+  if (!profile) {
+    return { statusCode: 404, error: 'No profile was found for the signed-in account.' };
+  }
+  if (profile.role !== 'affiliate') {
+    return { statusCode: 403, error: 'The signed-in profile is not an affiliate account.' };
+  }
+
+  const { data: affiliate, error: affiliateError } = await database.from('affiliates')
+    .select('id,referral_code').eq('user_id', userId).maybeSingle();
+  if (affiliateError) throw new Error(`Unable to load affiliate referral record: ${affiliateError.message}`);
+  if (!affiliate) {
+    return {
+      statusCode: 409,
+      error: 'Your affiliate referral record is missing. Run the affiliate dashboard provisioning migration in Supabase.'
+    };
+  }
+  return { affiliate };
+}
+
 exports.normalizeWhatsAppNumber = normalizeWhatsAppNumber;
 exports.getHeaderValue = getHeaderValue;
 exports.readProof = readProof;
+exports.getAffiliateAccount = getAffiliateAccount;

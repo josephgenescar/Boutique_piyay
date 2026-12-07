@@ -1,49 +1,210 @@
 ---
 layout: default
-title: Politique de Confidentialité
+title: Règleman ak politik - Boutique Piyay
 ---
 
-<div class="container" style="padding: 40px 20px; max-width: 800px; margin: 0 auto; line-height: 1.6; font-family: 'Plus Jakarta Sans', sans-serif;">
-    <h1 style="color: #ff4747; font-weight: 900; margin-bottom: 30px;" data-i18n="pages.privacy.page_title">🛡️ Politique de Confidentialité</h1>
+<style>
+  .policy-center {
+    --policy-ink: #14243a;
+    --policy-muted: #607087;
+    --policy-line: #e2e8f0;
+    max-width: 1040px;
+    margin: 36px auto 72px;
+    padding: 0 20px;
+    color: var(--policy-ink);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  .policy-center *, .policy-center *::before, .policy-center *::after { box-sizing: border-box; }
+  .policy-hero {
+    display: flex; align-items: center; gap: 22px; overflow: hidden; position: relative;
+    margin-bottom: 22px; padding: clamp(24px, 5vw, 42px); border-radius: 28px;
+    background: radial-gradient(420px 220px at 100% 0%, #ed454566, transparent 70%), linear-gradient(130deg, #14243a, #1d3858);
+    color: #fff; box-shadow: 0 18px 42px rgba(20, 36, 58, .18);
+  }
+  .policy-hero-icon {
+    display: grid; flex: 0 0 64px; width: 64px; height: 64px; place-items: center;
+    border: 1px solid #ffffff3b; border-radius: 20px; background: #ffffff17; font-size: 30px;
+  }
+  .policy-eyebrow { margin: 0 0 6px; color: #ffb0a7; font-size: .73rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+  .policy-hero h1 { margin: 0; color: #fff; font-size: clamp(1.7rem, 4vw, 2.45rem); font-weight: 900; letter-spacing: -.04em; line-height: 1.15; }
+  .policy-hero-copy { max-width: 680px; margin: 9px 0 0; color: #d3deeb; font-size: .96rem; line-height: 1.7; }
+  .policy-tabs {
+    display: flex; gap: 7px; overflow-x: auto; margin: 0 0 20px; padding: 7px;
+    border: 1px solid var(--policy-line); border-radius: 18px; background: #f1f5f9; scrollbar-width: thin;
+  }
+  .policy-tab {
+    display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 10px 18px; border: 1px solid transparent; border-radius: 13px;
+    background: transparent; color: var(--policy-muted); font: inherit; font-size: .9rem; font-weight: 800;
+    white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease, box-shadow .16s ease;
+  }
+  .policy-tab:hover { color: var(--policy-ink); background: #fff9; }
+  .policy-tab[aria-selected="true"] { border-color: #f4d0cc; background: #fff; color: #b83232; box-shadow: 0 4px 12px rgba(20, 36, 58, .08); }
+  .policy-tab:focus-visible, .policy-center a:focus-visible { outline: 3px solid #ed454566; outline-offset: 3px; }
+  .policy-panel[hidden] { display: none !important; }
+  .policy-panel {
+    padding: clamp(20px, 4vw, 34px); border: 1px solid var(--policy-line); border-radius: 26px;
+    background: #fff; box-shadow: 0 12px 34px rgba(20, 36, 58, .06);
+  }
+  .policy-panel-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+  .policy-panel-icon {
+    display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center;
+    border: 1px solid #f4d5d1; border-radius: 15px; background: #fff2f0; font-size: 22px;
+  }
+  .policy-panel h2 { margin: 0 0 5px; font-size: clamp(1.25rem, 3vw, 1.65rem); font-weight: 900; letter-spacing: -.025em; }
+  .policy-panel-intro { margin: 0; color: var(--policy-muted); line-height: 1.7; }
+  .policy-cards { display: grid; gap: 14px; }
+  .policy-card {
+    padding: 19px 21px; border: 1px solid var(--policy-line); border-left: 4px solid #3974c6;
+    border-radius: 16px; background: linear-gradient(120deg, #f7faff, #fff 60%);
+  }
+  .policy-card[data-tone="red"] { border-left-color: #ed4545; background: linear-gradient(120deg, #fff7f6, #fff 60%); }
+  .policy-card[data-tone="green"] { border-left-color: #12a572; background: linear-gradient(120deg, #f2fbf6, #fff 60%); }
+  .policy-card[data-tone="amber"] { border-left-color: #d97706; background: linear-gradient(120deg, #fff9ef, #fff 60%); }
+  .policy-card h3 { margin: 0 0 7px; font-size: 1rem; font-weight: 850; }
+  .policy-card p { margin: 0; color: #45566d; line-height: 1.75; }
+  .policy-card p + p { margin-top: 9px; }
+  .policy-link { display: inline-flex; margin-top: 11px; color: #b83232; font-weight: 800; text-underline-offset: 3px; }
+  .policy-action {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; padding: 12px 17px;
+    border-radius: 12px; background: #17a34a; color: #fff; font-weight: 800; text-decoration: none;
+  }
+  .policy-action:hover { background: #12853c; }
+  .policy-updated { margin: 18px 0 0; color: #7b899b; font-size: .82rem; text-align: right; }
+  @media (max-width: 620px) {
+    .policy-center { margin: 18px auto 48px; padding: 0 12px; }
+    .policy-hero { align-items: flex-start; gap: 14px; border-radius: 21px; }
+    .policy-hero-icon { flex-basis: 48px; width: 48px; height: 48px; border-radius: 15px; font-size: 23px; }
+    .policy-tabs { gap: 4px; padding: 5px; }
+    .policy-tab { min-height: 44px; padding: 9px 13px; font-size: .84rem; }
+    .policy-panel { border-radius: 20px; }
+    .policy-card { padding: 16px; }
+    .policy-updated { text-align: left; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .policy-center *, .policy-center *::before, .policy-center *::after { transition-duration: .01ms !important; }
+  }
+</style>
+  <noscript>
+    <style>
+      .policy-center .policy-tabs { display: none; }
+      .policy-center .policy-panel[hidden] { display: block !important; }
+    </style>
+  </noscript>
 
-    <p data-i18n="pages.privacy.intro">Chez <strong>Boutique Piyay</strong>, la protection de vos données personnelles est une priorité. Cette page explique comment nous collectons et utilisons vos informations.</p>
-
-    <section style="margin-bottom: 25px;">
-        <h2 style="font-size: 1.2rem; font-weight: 800;" data-i18n="pages.privacy.section_1_title">1. Collecte des Informations</h2>
-        <p data-i18n="pages.privacy.section_1_text">Nous collectons les informations que vous nous fournissez lors d'une commande ou de la création d'un compte : nom, numéro de téléphone, adresse de livraison et adresse e-mail.</p>
-    </section>
-
-    <section style="margin-bottom: 25px;">
-        <h2 style="font-size: 1.2rem; font-weight: 800;" data-i18n="pages.privacy.section_2_title">2. Utilisation des Données</h2>
-        <p data-i18n="pages.privacy.section_2_text">Vos données sont utilisées exclusivement pour :
-            <ul>
-                <li>Traiter vos commandes et organiser la livraison.</li>
-                <li>Vous permettre de communiquer avec les vendeurs via WhatsApp.</li>
-                <li>Améliorer nos services et la sécurité du site.</li>
-            </ul>
-        </p>
-    </section>
-
-    <section style="margin-bottom: 25px;">
-        <h2 style="font-size: 1.2rem; font-weight: 800;" data-i18n="pages.privacy.section_3_title">3. Partage des Données</h2>
-        <p data-i18n="pages.privacy.section_3_text">Vos informations de livraison sont partagées uniquement avec le vendeur du produit commandé et le service de livraison. Nous ne vendons jamais vos données à des tiers.</p>
-    </section>
-
-    <section style="margin-bottom: 25px;">
-        <h2 style="font-size: 1.2rem; font-weight: 800;" data-i18n="pages.privacy.section_4_title">4. Sécurité</h2>
-        <p data-i18n="pages.privacy.section_4_text">Nous utilisons des technologies sécurisées (comme Supabase pour l'authentification) pour protéger vos informations contre tout accès non autorisé.</p>
-    </section>
-
-    <section style="margin-bottom: 25px;">
-        <h2 style="font-size: 1.2rem; font-weight: 800;" data-i18n="pages.privacy.section_5_title">5. Vos Droits</h2>
-        <p data-i18n="pages.privacy.section_5_text">Vous avez le droit de demander la suppression de votre compte et de vos données à tout moment en nous contactant.</p>
-    </section>
-
-    <div style="margin-top: 40px; padding: 20px; background: #f1f5f9; border-radius: 15px; font-size: 14px;">
-        <p data-i18n="pages.privacy.footer_note">Dernière mise à jour : 24 Mai 2024. Pour toute question, contactez-nous sur <strong>josephgenescar@gmail.com</strong>.</p>
+<div class="policy-center">
+  <header class="policy-hero">
+    <span class="policy-hero-icon" aria-hidden="true">🛡️</span>
+    <div>
+      <p class="policy-eyebrow" data-i18n="pages.policy_center.eyebrow">Enfòmasyon ofisyèl</p>
+      <h1 data-i18n="pages.policy_center.title">Règleman ak politik Boutique Piyay</h1>
+      <p class="policy-hero-copy" data-i18n="pages.policy_center.intro">Jwenn règ machann ak afilye yo, kondisyon itilizasyon, enfòmasyon sou done pèsonèl, ak detay sou retou yo nan menm espas la.</p>
     </div>
+  </header>
 
-    <div style="margin-top: 30px; text-align: center;">
-        <a href="/" class="btn-auth btn-signup" style="display: inline-block; text-decoration: none; padding: 12px 25px;">Retounen nan Magazen an</a>
+  <nav class="policy-tabs" role="tablist" aria-label="Règleman ak politik Boutique Piyay" data-i18n-attr="aria-label:pages.policy_center.title">
+    <button class="policy-tab" id="policy-tab-regleman" type="button" role="tab" aria-selected="false" aria-controls="policy-panel-regleman" tabindex="-1" data-policy-tab="regleman"><span aria-hidden="true">📜</span><span data-i18n="pages.policy_center.tab_rules">Regleman</span></button>
+    <button class="policy-tab" id="policy-tab-conditions" type="button" role="tab" aria-selected="false" aria-controls="policy-panel-conditions" tabindex="-1" data-policy-tab="conditions"><span aria-hidden="true">📝</span><span data-i18n="pages.policy_center.tab_terms">Kondisyon</span></button>
+    <button class="policy-tab" id="policy-tab-confidentialite" type="button" role="tab" aria-selected="true" aria-controls="policy-panel-confidentialite" tabindex="0" data-policy-tab="confidentialite"><span aria-hidden="true">🔐</span><span data-i18n="pages.policy_center.tab_privacy">Konfidansyalite</span></button>
+    <button class="policy-tab" id="policy-tab-retours" type="button" role="tab" aria-selected="false" aria-controls="policy-panel-retours" tabindex="-1" data-policy-tab="retours"><span aria-hidden="true">↩️</span><span data-i18n="pages.policy_center.tab_returns">Retou</span></button>
+  </nav>
+
+  <section class="policy-panel" id="policy-panel-regleman" role="tabpanel" aria-labelledby="policy-tab-regleman" data-policy-panel="regleman" hidden>
+    <header class="policy-panel-heading">
+      <span class="policy-panel-icon" aria-hidden="true">📜</span>
+      <div><h2 data-i18n="pages.rules.panel_title">Regleman ak prensip platfòm nan</h2><p class="policy-panel-intro" data-i18n="pages.rules.panel_intro">Règ aktyèl pou machann, afilye ak aktivite sou Boutique Piyay.</p></div>
+    </header>
+    <div class="policy-cards">
+      <article class="policy-card" data-tone="red"><h3 data-i18n="pages.rules.seller_title">Kondisyon pou vin machann</h3><p data-i18n="pages.rules.seller_text">Frè enskripsyon an se 1,000 HTG yon sèl fwa. Peman ak aplikasyon an dwe verifye anvan aktivasyon; peye frè a pa garanti apwobasyon. Bay bon enfòmasyon epi kenbe foto, pri ak stok pwodwi yo ajou.</p></article>
+      <article class="policy-card" data-tone="green"><h3 data-i18n="pages.rules.commission_title">Komisyon ak referans</h3><p data-i18n="pages.rules.commission_text">Komisyon total la se 45% pri pwodwi a. Lè kliyan an achte atravè yon lyen afilye, 30% ale pou afilye a epi 15% rete pou platfòm nan; machann nan resevwa 55%. San lyen afilye, platfòm nan resevwa 45% la.</p></article>
+      <article class="policy-card" data-tone="amber"><h3 data-i18n="pages.rules.payout_title">Balans ak retrè</h3><p data-i18n="pages.rules.payout_text">Komisyon pwodwi rete ann atant pandan verifikasyon kòmand, livrezon ak peryòd ranbousman ki aplikab la. Retrè fèt sou balans ki disponib; minimòm lan ka chanje epi demann yo bezwen revizyon ak pwosesis pa administrasyon an.</p></article>
+      <article class="policy-card"><h3 data-i18n="pages.rules.content_title">Anons ak konpòtman entèdi</h3><p data-i18n="pages.rules.content_text">Pa pibliye pwodwi ilegal, kontrefè, ki pa an stok, oswa foto ak deskripsyon ki twonpe. Selon gravite a, Boutique Piyay ka retire anons, mande plis enfòmasyon oswa limite aksè kont lan.</p></article>
     </div>
+  </section>
+
+  <section class="policy-panel" id="policy-panel-conditions" role="tabpanel" aria-labelledby="policy-tab-conditions" data-policy-panel="conditions" hidden>
+    <header class="policy-panel-heading">
+      <span class="policy-panel-icon" aria-hidden="true">📝</span>
+      <div><h2 data-i18n="pages.conditions.page_title">Kondisyon jeneral itilizasyon ak vant</h2><p class="policy-panel-intro" data-i18n="pages.conditions.section_1_text">Boutique Piyay konekte machann endepandan ak kliyan ann Ayiti.</p></div>
+    </header>
+    <div class="policy-cards">
+      <article class="policy-card"><h3 data-i18n="pages.conditions.section_2_title">Kòmand ak peman</h3><p data-i18n="pages.conditions.section_2_text">Sèvi ak mwayen peman checkout la ofri. Sistèm nan verifye peman 4Poch anvan li make kòmand lan peye; pa peye machann nan dirèkteman.</p></article>
+      <article class="policy-card" data-tone="green"><h3 data-i18n="pages.conditions.section_3_title">Livrezon</h3><p data-i18n="pages.conditions.section_3_text">Machann nan prepare kòmand lan. Delè ak frè yo ka varye selon pwodwi a ak kote li ye.</p></article>
+      <article class="policy-card" data-tone="amber"><h3 data-i18n="pages.conditions.section_4_title">Responsablite machann yo</h3><p data-i18n="pages.conditions.section_4_text">Machann yo responsab pou anons, stok, kalite pwodwi ak tretman kòmand yo. Boutique Piyay ka ede medyatè, men li pa garanti rezilta yon dispit.</p></article>
+      <article class="policy-card" data-tone="red"><h3 data-i18n="pages.conditions.section_5_title">Retou ak ranbousman</h3><p data-i18n="pages.conditions.section_5_text">Demann retou ak ranbousman suiv kritè ak delè politik retou a; yon kòmand peye pa kalifye otomatikman pou ranbousman.</p><a class="policy-link" href="/politique.html#retours" data-i18n="pages.conditions.return_policy_link">Li Règleman Retou ak Ranbousman an</a></article>
+    </div>
+  </section>
+
+  <section class="policy-panel" id="policy-panel-confidentialite" role="tabpanel" aria-labelledby="policy-tab-confidentialite" data-policy-panel="confidentialite">
+    <header class="policy-panel-heading">
+      <span class="policy-panel-icon" aria-hidden="true">🔐</span>
+      <div><h2 data-i18n="pages.privacy.page_title">Politik konfidansyalite</h2><p class="policy-panel-intro" data-i18n="pages.privacy.intro">Men kijan Boutique Piyay jere enfòmasyon pèsonèl ou.</p></div>
+    </header>
+    <div class="policy-cards">
+      <article class="policy-card"><h3 data-i18n="pages.privacy.section_1_title">Koleksyon enfòmasyon</h3><p data-i18n="pages.privacy.section_1_text">Nou ka kolekte enfòmasyon kont, kòmand, livrezon, machann, peman ak kontak ou bay sou sit la.</p></article>
+      <article class="policy-card" data-tone="green"><h3 data-i18n="pages.privacy.section_2_title">Itilizasyon enfòmasyon</h3><p data-i18n="pages.privacy.section_2_text">Nou itilize enfòmasyon yo pou jere kont ak kòmand, verifye peman, òganize livrezon, reponn sipò, sekirize sèvis yo epi voye imel maketing si ou bay konsantman.</p></article>
+      <article class="policy-card" data-tone="amber"><h3 data-i18n="pages.privacy.section_3_title">Pataje enfòmasyon</h3><p data-i18n="pages.privacy.section_3_text">Nou pataje sèlman detay ki nesesè pou machann ak sèvis livrezon an trete kòmand lan; founisè sèvis peman, kont ak imel yo ka trete done ki nesesè pou sèvis yo.</p></article>
+      <article class="policy-card"><h3 data-i18n="pages.privacy.section_4_title">Sekirite done yo</h3><p data-i18n="pages.privacy.section_4_text">Nou sèvi ak kontwòl aksè ak sèvis teknik pou pwoteje done yo. Pa pataje modpas ou, epi kontakte nou si w remake aktivite ki pa nòmal.</p></article>
+      <article class="policy-card" data-tone="red"><h3 data-i18n="pages.privacy.section_5_title">Dwa ak chwa ou</h3><p data-i18n="pages.privacy.section_5_text">Ou ka kontakte nou pou mande aksè, koreksyon oswa sipresyon done ou, selon obligasyon ki ka mande pou konsève dosye tranzaksyon. Ou ka dezabòne imel maketing nenpòt lè.</p></article>
+    </div>
+  </section>
+
+  <section class="policy-panel" id="policy-panel-retours" role="tabpanel" aria-labelledby="policy-tab-retours" data-policy-panel="retours" hidden>
+    <header class="policy-panel-heading">
+      <span class="policy-panel-icon" aria-hidden="true">↩️</span>
+      <div><h2 data-i18n="pages.returns.page_title">Règleman retou ak ranbousman</h2><p class="policy-panel-intro" data-i18n="pages.returns.intro">Kijan pou rapòte pwoblèm ak yon pwodwi oswa mande revizyon.</p></div>
+    </header>
+    <div class="policy-cards">
+      <article class="policy-card" data-tone="red"><h3 data-i18n="pages.returns.section_1_title">Kilè pou mande retou</h3><p data-i18n="pages.returns.section_1_text">Ou ka mande revizyon si pwodwi a pa koresponn ak kòmand lan, li gen domaj oswa li domaje pandan transpò.</p></article>
+      <article class="policy-card" data-tone="amber"><h3 data-i18n="pages.returns.section_2_title">Delè ak prèv</h3><p data-i18n="pages.returns.section_2_text">Verifye pwodwi a lè livrezon fèt epi kontakte ekip la pi vit posib, depreferans nan 24 èdtan. Bay nimewo kòmand lan ak foto oswa lòt prèv ki itil.</p></article>
+      <article class="policy-card"><h3 data-i18n="pages.returns.section_3_title">Kenbe pwodwi a</h3><p data-i18n="pages.returns.section_3_text">Kenbe pwodwi a, anbalaj li ak akseswa yo pandan demann lan ap revize. Pa voye pwodwi a tounen anvan ekip la ba ou enstriksyon.</p></article>
+      <article class="policy-card" data-tone="green"><h3 data-i18n="pages.returns.section_4_title">Desizyon ak ranbousman</h3><p data-i18n="pages.returns.section_4_text">Apre verifikasyon, ekip la ap fè w konnen si demann lan apwouve ak ki solisyon ki disponib. Ranbousman pa otomatik; delè a depann de verifikasyon ak mwayen peman an.</p></article>
+    </div>
+    <p class="policy-panel-intro" style="margin-top:16px" data-i18n="pages.returns.note_text">Frè livrezon yo evalye selon sa ki lakòz pwoblèm nan; yo pa ranbouse otomatikman.</p>
+    <a class="policy-action" href="https://wa.me/50948868964" target="_blank" rel="noopener noreferrer" data-i18n="pages.returns.action_button">Kontakte nou pou yon retou</a>
+  </section>
+
+  <p class="policy-updated" data-i18n="pages.policy_center.updated">Dènye mizajou: 6 desanm 2026</p>
 </div>
+
+<script>
+  (() => {
+    const tabs = [...document.querySelectorAll('[data-policy-tab]')];
+    const panels = [...document.querySelectorAll('[data-policy-panel]')];
+    const validTabs = new Set(tabs.map((tab) => tab.dataset.policyTab));
+    const defaultTab = 'confidentialite';
+
+    function activatePolicyTab(name, updateHash = false) {
+      const selectedTab = validTabs.has(name) ? name : defaultTab;
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.policyTab === selectedTab;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.policyPanel !== selectedTab;
+      });
+      if (updateHash && window.location.hash !== `#${selectedTab}`) {
+        window.history.replaceState(null, '', `#${selectedTab}`);
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activatePolicyTab(tab.dataset.policyTab, true));
+      tab.addEventListener('keydown', (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const nextIndex = event.key === 'Home' ? 0
+          : event.key === 'End' ? tabs.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        tabs[nextIndex].focus();
+        activatePolicyTab(tabs[nextIndex].dataset.policyTab, true);
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      activatePolicyTab(window.location.hash.slice(1));
+    });
+    activatePolicyTab(window.location.hash.slice(1));
+  })();
+</script>
