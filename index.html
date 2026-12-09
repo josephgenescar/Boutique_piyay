@@ -1098,73 +1098,117 @@ title: Akèy - Boutique Piyay
       .preview-img { border-radius: 10px; }
       .btn-visit { min-height: 48px; }
     }
-    .mkt-prod-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+    #user-market .section-hdr-bar { background: #d3a52c; }
+    #user-market .market-tab { color: #52657d; }
+    #user-market .market-tab:hover { color: #102a54; background: #f2f6fc; }
+    #user-market .market-tab.active { border-color: #d8e1ee; color: #174c9c; background: #edf4ff; }
+    #user-market .market-tab:focus-visible { outline: 3px solid rgba(29,78,216,.2); outline-offset: 3px; }
+    .home-products-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 18px; padding: 14px;
+      border: 1px solid #e3eaf4; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(15,42,84,.05);
+    }
+    .home-products-toolbar input[type="search"], .home-products-toolbar select {
+      min-width: 150px; min-height: 42px; padding: 9px 12px; border: 1px solid #d8e1ee; border-radius: 11px;
+      color: #102a54; background: #fff; font: inherit; font-size: 13px;
+    }
+    .home-products-toolbar input[type="search"] { flex: 1 1 220px; }
+    .home-products-toolbar input:focus, .home-products-toolbar select:focus { outline: 3px solid rgba(29,78,216,.14); border-color: #3972c8; }
+    .home-product-check { display: inline-flex; align-items: center; gap: 6px; color: #334b6f; font-size: 12px; font-weight: 750; white-space: nowrap; }
+    .home-product-check input { width: 16px; height: 16px; accent-color: #174c9c; }
+    #home-products-count { margin-left: auto; color: #64748b; font-size: 12px; font-weight: 750; }
+    .mkt-prod-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
     .mkt-prod-card {
+      position: relative;
       display: flex;
       min-width: 0;
       height: 100%;
       flex-direction: column;
-      padding: 10px;
-      border: 1px solid #e6ebf2;
-      border-radius: 18px;
+      padding: 13px;
+      border: 1px solid #e3eaf4;
+      border-radius: 20px;
       background: #fff;
-      box-shadow: 0 6px 20px rgba(15, 23, 42, .055);
+      box-shadow: 0 8px 24px rgba(15, 42, 84, .06);
       transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
     }
-    .mkt-prod-card:hover { transform: translateY(-3px); border-color: #ffd2ce; box-shadow: 0 14px 30px rgba(15, 23, 42, .1); }
-    .mkt-prod-card > a {
+    .mkt-prod-card:hover { transform: translateY(-4px); border-color: #c9d8ee; box-shadow: 0 16px 34px rgba(15, 42, 84, .12); }
+    .mkt-prod-image-wrap { position: relative; width: 100%; aspect-ratio: 1 / .88; overflow: hidden; border: 1px solid #e8eef6; border-radius: 15px; background: linear-gradient(145deg, #f8fbff, #eff4fa); }
+    .mkt-prod-image-wrap > a {
+      position: relative;
       display: flex;
       width: 100%;
-      height: 132px;
-      flex: 0 0 132px;
+      height: 100%;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       margin: 0 auto;
-      border: 1px solid #edf1f6;
-      border-radius: 13px;
-      background: linear-gradient(145deg, #f8fafc, #f1f5f9);
     }
-    .mkt-prod-img { display: block; width: 100%; height: 100%; padding: 7px; border-radius: 12px; object-fit: contain; }
+    .mkt-prod-img { display: block; width: 100%; height: 100%; padding: 0; border-radius: 14px; object-fit: cover; object-position: center; transition: transform .25s ease; }
+    .mkt-prod-card:hover .mkt-prod-img { transform: scale(1.035); }
+    .mkt-prod-badges { position: absolute; z-index: 1; top: 10px; left: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+    .mkt-prod-badge { padding: 5px 8px; border-radius: 999px; color: #102a54; background: #f4d36a; font-size: 10px; font-weight: 900; box-shadow: 0 3px 10px rgba(15,42,84,.1); }
+    .mkt-prod-badge.new { color: #fff; background: #174c9c; }
+    .mkt-prod-favorite { position: absolute; z-index: 2; top: 9px; right: 9px; display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #e0e7f0; border-radius: 50%; color: #52657d; background: rgba(255,255,255,.95); font-size: 19px; cursor: pointer; box-shadow: 0 4px 12px rgba(15,42,84,.1); }
+    .mkt-prod-favorite { transition: color .18s ease, background .18s ease, transform .18s ease; }
+    .mkt-prod-favorite:hover { transform: scale(1.08); }
+    .mkt-prod-favorite.active { color: #c02652; background: #fff0f3; }
     .mkt-prod-name {
       display: -webkit-box;
-      height: 38px;
-      flex: 0 0 38px;
+      min-height: 42px;
       margin: 10px 0 4px;
       overflow: hidden;
-      color: var(--dark);
-      font-size: 13px;
-      font-weight: 800;
+      color: #102a54;
+      font-size: 14px;
+      font-weight: 850;
       line-height: 1.4;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
     }
-    .mkt-prod-rating { min-height: 18px; margin-bottom: 4px; color: #e89a08; font-size: 11px; font-weight: 800; }
-    .mkt-prod-price { margin-top: auto; color: var(--primary); font-size: 17px; font-weight: 900; letter-spacing: -.02em; }
+    .mkt-prod-rating { min-height: 18px; margin-bottom: 4px; color: #a77600; font-size: 12px; font-weight: 800; }
+    .mkt-prod-rating.empty { color: #718198; font-size: 11px; font-weight: 650; }
+    .mkt-prod-stock { margin: 2px 0; color: #13744c; font-size: 11px; font-weight: 750; }
+    .mkt-prod-stock.out { color: #b42338; }
+    .mkt-prod-price-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; margin-top: auto; }
+    .mkt-prod-price { color: #174c9c; font-size: 17px; font-weight: 900; letter-spacing: -.02em; }
+    .mkt-prod-old-price { color: #8190a3; font-size: 11px; font-weight: 700; text-decoration: line-through; }
+    .mkt-prod-qty { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; color: #52657d; font-size: 11px; font-weight: 750; }
+    .mkt-prod-qty-control { display: inline-flex; align-items: center; border: 1px solid #d8e1ee; border-radius: 9px; overflow: hidden; background: #fff; }
+    .mkt-prod-qty-control button { width: 28px; height: 34px; border: 0; color: #174c9c; background: #f2f6fc; font-size: 16px; font-weight: 800; cursor: pointer; }
+    .mkt-prod-qty-control input { width: 38px; min-height: 34px; padding: 4px; border: 0; color: #102a54; background: #fff; text-align: center; font: inherit; font-weight: 800; appearance: textfield; }
+    .mkt-prod-qty-control input:disabled, .mkt-prod-qty-control button:disabled { color: #8190a3; background: #f1f5f9; cursor: not-allowed; }
     .btn-add-light {
       display: flex;
       width: 100%;
-      min-height: 42px;
+      min-height: 44px;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      margin-top: 10px;
-      padding: 9px;
+      margin-top: 9px;
+      padding: 10px;
       border: 0;
-      border-radius: 11px;
-      background: #172033;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1d5bb5, #123b7a);
       color: #fff;
       font-family: inherit;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 850;
       cursor: pointer;
       transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
     }
-    .btn-add-light:hover { transform: translateY(-1px); background: #e23e43; box-shadow: 0 8px 18px rgba(226, 62, 67, .2); }
-    .mkt-prod-card:focus-within { outline: 3px solid rgba(255, 71, 71, .28); outline-offset: 3px; }
+    .btn-add-light:hover { transform: translateY(-1px); background: #103a78; box-shadow: 0 8px 18px rgba(23,76,156,.22); }
+    .btn-add-light:disabled { background: #9aa8ba; cursor: not-allowed; transform: none; box-shadow: none; }
+    .mkt-prod-card:focus-within { outline: 3px solid rgba(29,78,216,.2); outline-offset: 3px; }
     @media (max-width: 1024px) { .mkt-prod-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (max-width: 800px) { .mkt-prod-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { .mkt-prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+    @media (max-width: 520px) {
+      .mkt-prod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .mkt-prod-card { padding: 9px; border-radius: 16px; }
+      .mkt-prod-name { font-size: 12px; min-height: 36px; }
+      .mkt-prod-price { font-size: 14px; }
+      .mkt-prod-favorite { width: 32px; height: 32px; top: 6px; right: 6px; }
+      .home-products-toolbar { padding: 10px; gap: 8px; }
+      .home-products-toolbar input[type="search"], .home-products-toolbar select { min-width: 0; flex: 1 1 100%; }
+      #home-products-count { margin-left: 0; }
+    }
     @media (max-width: 340px) { .mkt-prod-grid { grid-template-columns: 1fr; } }
 
     .empty-state { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--gray); }
@@ -1208,43 +1252,43 @@ title: Akèy - Boutique Piyay
       overflow: hidden;
       border-radius: 28px;
       color: #fff;
-      background: #092b28;
-      box-shadow: 0 24px 60px rgba(11, 48, 41, 0.18);
+      background: #0b2148;
+      box-shadow: 0 24px 60px rgba(11, 33, 72, 0.2);
     }
     .home-hero-copy { position: relative; z-index: 2; width: min(620px, 100%); }
-    .home-hero-eyebrow { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 17px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; color: #f0f7f4; background: rgba(4,31,28,0.38); box-shadow: 0 8px 24px rgba(0,0,0,0.12); font-size: 11px; font-weight: 800; letter-spacing: 0.055em; }
-    .home-hero-eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: #ff916b; box-shadow: 0 0 0 4px rgba(255,145,107,0.16); content: ''; }
+    .home-hero-eyebrow { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 17px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px; color: #f0f6ff; background: rgba(4,20,48,0.42); box-shadow: 0 8px 24px rgba(0,0,0,0.12); font-size: 11px; font-weight: 800; letter-spacing: 0.055em; }
+    .home-hero-eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: #f0c84b; box-shadow: 0 0 0 4px rgba(240,200,75,0.18); content: ''; }
     .home-hero h1 { margin: 0; max-width: 15ch; font-family: 'Sora', sans-serif; font-size: clamp(38px, 3.9vw, 50px); line-height: 1.04; font-weight: 800; letter-spacing: -0.045em; text-wrap: balance; text-shadow: 0 3px 24px rgba(0,0,0,0.16); }
-    .home-hero p { max-width: 480px; margin: 18px 0 24px; color: #e2eee9; font-size: 15px; line-height: 1.65; text-shadow: 0 2px 12px rgba(0,0,0,0.18); }
+    .home-hero p { max-width: 480px; margin: 18px 0 24px; color: #e2eaf7; font-size: 15px; line-height: 1.65; text-shadow: 0 2px 12px rgba(0,0,0,0.18); }
     .home-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-    .home-hero-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,0.8); border-radius: 11px; color: #103c34; background: #fff; box-shadow: 0 10px 26px rgba(0,0,0,0.16); text-decoration: none; font-size: 13px; font-weight: 800; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
-    .home-hero-actions a:last-child { border-color: #ff916b; color: #fff; background: #e96543; }
+    .home-hero-actions a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,0.8); border-radius: 11px; color: #123b7a; background: #fff; box-shadow: 0 10px 26px rgba(0,0,0,0.16); text-decoration: none; font-size: 13px; font-weight: 800; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+    .home-hero-actions a:last-child { border-color: #f0c84b; color: #102a54; background: #f0c84b; }
     .home-hero-actions a:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(0,0,0,0.22); }
-    .home-hero-actions a:last-child:hover { background: #d95535; }
+    .home-hero-actions a:last-child:hover { background: #e3b52f; }
     .home-hero-carousel { position: absolute; z-index: 0; inset: 0; overflow: hidden; border-radius: inherit; }
     .home-hero-track { position: absolute; inset: 0; }
     .home-hero-slide { position: absolute; z-index: 0; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 900ms cubic-bezier(0.22,0.61,0.36,1); }
     .home-hero-slide[aria-hidden="false"] { z-index: 1; opacity: 1; }
-    .home-hero-slide::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,35,32,0.9) 0%, rgba(5,35,32,0.72) 35%, rgba(5,35,32,0.3) 68%, rgba(5,35,32,0.12) 100%); content: ''; pointer-events: none; }
+    .home-hero-slide::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,22,52,0.92) 0%, rgba(5,22,52,0.72) 35%, rgba(5,22,52,0.3) 68%, rgba(5,22,52,0.12) 100%); content: ''; pointer-events: none; }
     .home-hero-slide img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-    .home-hero-control { position: absolute; z-index: 3; right: 18px; bottom: 18px; display: grid; width: 32px; height: 32px; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,0.48); border-radius: 50%; color: #fff; background: rgba(8,41,36,0.42); backdrop-filter: blur(8px); font: inherit; font-size: 21px; line-height: 1; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
-    .home-hero-control:hover { transform: translateY(-2px); background: rgba(8,41,36,0.72); }
+    .home-hero-control { position: absolute; z-index: 3; right: 18px; bottom: 18px; display: grid; width: 32px; height: 32px; padding: 0; place-items: center; border: 1px solid rgba(255,255,255,0.48); border-radius: 50%; color: #fff; background: rgba(8,31,69,0.5); backdrop-filter: blur(8px); font: inherit; font-size: 21px; line-height: 1; cursor: pointer; transition: background 0.2s ease, transform 0.2s ease; }
+    .home-hero-control:hover { transform: translateY(-2px); background: rgba(8,31,69,0.78); }
     .home-hero-previous { right: 56px; }
     .home-hero-dots { position: absolute; z-index: 3; right: 92px; bottom: 30px; display: flex; align-items: center; gap: 7px; }
     .home-hero-dot { width: 7px; height: 7px; padding: 0; border: 1px solid rgba(255,255,255,0.72); border-radius: 99px; background: rgba(255,255,255,0.4); cursor: pointer; transition: width 0.25s ease, background 0.25s ease; }
-    .home-hero-dot[aria-current="true"] { width: 20px; background: #f27b51; }
-    .home-hero-control:focus-visible, .home-hero-dot:focus-visible, .home-hero-actions a:focus-visible { outline: 3px solid #ffc08f; outline-offset: 3px; }
+    .home-hero-dot[aria-current="true"] { width: 20px; background: #f0c84b; }
+    .home-hero-control:focus-visible, .home-hero-dot:focus-visible, .home-hero-actions a:focus-visible { outline: 3px solid #f0c84b; outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
       .home-hero-slide, .home-hero-control, .home-hero-dot, .home-hero-actions a { transition: none; }
     }
-    .home-trust-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: 1000px; margin: 0 auto; padding: 16px 14px; border-bottom: 1px solid #dce5e2; color: #243b39; }
+    .home-trust-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; max-width: 1000px; margin: 0 auto; padding: 16px 14px; border-bottom: 1px solid #dce5e2; color: #29456d; }
     .home-trust-list span { font-size: 13px; font-weight: 750; }
-    .home-trust-list span::before { content: '✓'; margin-right: 7px; color: #16846d; font-weight: 900; }
+    .home-trust-list span::before { content: '✓'; margin-right: 7px; color: #bd8e18; font-weight: 900; }
     .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 990px; margin: 0 auto 20px; padding: 14px 10px; border-bottom: 1px solid #dce5e2; }
     .home-stat { padding: 4px 14px; text-align: center; border-right: 1px solid #dce5e2; }
     .home-stat:last-child { border-right: 0; }
-    .home-stat strong { display: block; color: #123c3a; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .home-stat span { display: block; margin-top: 4px; color: #536966; font-size: 12px; font-weight: 700; }
+    .home-stat strong { display: block; color: #123b7a; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .home-stat span { display: block; margin-top: 4px; color: #536986; font-size: 12px; font-weight: 700; }
     .first-visit-guide { width: min(780px, calc(100% - 32px)); max-width: none; max-height: min(78vh, 640px); padding: 0; overflow: auto; border: 0; border-radius: 8px; color: #172a2a; background: #f7faf8; box-shadow: 0 24px 80px rgba(6, 28, 26, 0.28); font-family: 'Plus Jakarta Sans', sans-serif; }
     .first-visit-guide::backdrop { background: rgba(10, 31, 30, 0.68); backdrop-filter: blur(4px); }
     .guide-content { padding: 34px; }
@@ -1647,7 +1691,7 @@ title: Akèy - Boutique Piyay
     <section id="user-market">
       <div class="section-hdr">
         <div class="section-hdr-left">
-          <h2 data-i18n="index.market_title">Marché 🚀</h2>
+          <h2 data-i18n="index.market_title">Marché 🛍️</h2>
           <div class="section-hdr-bar" style="width:60px;"></div>
         </div>
       </div>
@@ -1659,6 +1703,22 @@ title: Akèy - Boutique Piyay
         <div class="sellers-grid" id="sellers-grid-home"></div>
       </div>
       <div id="products-view" style="display:none;">
+        <div class="home-products-toolbar" role="search">
+          <label class="visually-hidden" for="home-product-search" data-i18n="market.search_label">Rechercher un produit</label>
+          <input id="home-product-search" type="search" placeholder="Rechercher un produit..." data-i18n-placeholder="market.search_placeholder" oninput="filterHomeProducts()">
+          <select id="home-product-category" aria-label="Filtrer par catégorie" data-i18n-attr="aria-label:market.category_heading" onchange="filterHomeProducts()">
+            <option value="" data-i18n="market.all_categories">Toutes les catégories</option>
+          </select>
+          <select id="home-product-sort" aria-label="Trier les produits" data-i18n-attr="aria-label:market.sort_label" onchange="filterHomeProducts()">
+            <option value="newest" data-i18n="market.sort_newest">Plus récents</option>
+            <option value="popular" data-i18n="market.sort_popular">Les mieux notés · avis</option>
+            <option value="price_asc" data-i18n="market.sort_price_low">Prix : croissant</option>
+            <option value="price_desc" data-i18n="market.sort_price_high">Prix : décroissant</option>
+          </select>
+          <label class="home-product-check"><input id="home-product-stock" type="checkbox" onchange="filterHomeProducts()"> <span data-i18n="market.filter_stock">En stock</span></label>
+          <label class="home-product-check"><input id="home-product-sale" type="checkbox" onchange="filterHomeProducts()"> <span data-i18n="market.filter_sale">En promotion</span></label>
+          <span id="home-products-count" aria-live="polite"></span>
+        </div>
         <div class="mkt-prod-grid" id="supabase-products-grid"></div>
       </div>
     </section>
@@ -1826,6 +1886,7 @@ title: Akèy - Boutique Piyay
   let allSellers  = [];
   let allProducts = [];
   let sellerMap   = {};
+  let homeFeedbackAvailable = true;
   let boostedIndex = 0;
   let boostedAutoplay = null;
   let boostedBannerAutoplay = null;
@@ -2047,7 +2108,8 @@ title: Akèy - Boutique Piyay
     try {
       const { data: prods }   = await supabaseHome
         .from('user_products')
-        .select('id,title,price,image_url,seller_id,category,is_flash_sale,old_price,is_boosted,created_at,flash_start_at,is_approved,boost_expires_at')
+        .select('id,title,price,old_price,image_url,seller_id,category,stock,is_flash_sale,is_boosted,created_at,flash_start_at,is_approved,boost_expires_at')
+        .eq('is_approved', true)
         .order('created_at', { ascending: false });
 
       const { data: sellers, error: sellersError } = await window.loadPublicSellerProfiles(
@@ -2060,12 +2122,15 @@ title: Akèy - Boutique Piyay
         .select('product_id, rating', { count: 'exact' })
         .gte('rating', 1)
         .lte('rating', 5);
-      if (feedbackError) console.error('Pa t ka chaje avis kliyan yo:', feedbackError);
+      if (feedbackError) {
+        homeFeedbackAvailable = false;
+        console.error('Pa t ka chaje avis kliyan yo:', feedbackError);
+      }
       const { count: orderCount } = await supabaseHome
         .from('orders')
         .select('id', { count: 'exact', head: true });
 
-      allProducts = (prods   || []).filter(p => p.image_url && p.title && p.price);
+      allProducts = (prods || []).filter(p => p.image_url && p.title && p.price !== null);
       allSellers  = (sellers || []).filter(s => s.is_active_seller === true);
       document.getElementById('home-stat-sellers').textContent = allSellers.length.toLocaleString();
       document.getElementById('home-stat-sellers').setAttribute('aria-busy', 'false');
@@ -2117,7 +2182,8 @@ title: Akèy - Boutique Piyay
       console.log('🚀 Pwodwi boost chaje:', activeBoosted.length, activeBoosted);
       renderBoostedInBanner(activeBoosted);
       renderSellers(allSellers);
-      renderProducts(allProducts);
+      renderHomeProductCategories();
+      filterHomeProducts();
 
       const flashProds = allProducts.filter(p => {
         if (p.is_flash_sale === true && p.flash_start_at) {
@@ -2383,37 +2449,186 @@ title: Akèy - Boutique Piyay
     }).join('');
   }
 
+  function homeMarketText(key, fallback) {
+    return typeof window.t === 'function' ? window.t(`market.${key}`, fallback) : fallback;
+  }
+
   function renderProducts(list) {
     const grid = document.getElementById('supabase-products-grid');
     if (!grid) return;
     if (list.length === 0) {
       grid.innerHTML = `<div class="empty-state"><div class="e-icon">📦</div><div class="e-title" data-i18n="market.no_products">Aucun produit pour le moment</div><div class="e-sub" data-i18n="market.products_soon">Les vendeurs ajouteront bientôt leurs produits !</div></div>`;
+      const count = document.getElementById('home-products-count');
+      if (count) count.textContent = `0 ${homeMarketText('products_count_unit', 'products')}`;
       return;
     }
+    if (!grid.dataset.controlsBound) {
+      grid.addEventListener('click', handleHomeProductGridClick);
+      grid.addEventListener('change', event => {
+        if (!event.target.matches('.mkt-prod-qty-input')) return;
+        const max = Number(event.target.max);
+        const value = Number(event.target.value);
+        event.target.value = String(Math.max(1, Math.min(
+          Number.isFinite(max) ? max : 1,
+          Number.isFinite(value) ? value : 1
+        )));
+      });
+      grid.dataset.controlsBound = 'true';
+    }
+
+    const count = document.getElementById('home-products-count');
+    if (count) count.textContent = `${list.length} ${homeMarketText('products_count_unit', 'products')}`;
     grid.innerHTML = list.map(p => {
-      const phone = ((sellerMap[p.seller_id]?.whatsapp_number) || '50948868964').replace(/[^0-9]/g,'');
-      const sellerName = (sellerMap[p.seller_id]?.shop_name || 'Boutique Piyay').replace(/'/g, "\\'");
-      
-      // Genere etoile rating
-      let ratingHTML = '<div class="mkt-prod-rating" aria-hidden="true"></div>';
-      if (p.avgRating > 0) {
-        ratingHTML = `<div class="mkt-prod-rating">⭐ ${p.avgRating.toFixed(1)} (${p.ratingCount})</div>`;
-      }
-      
+      const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+      const price = Number(p.price);
+      const oldPrice = Number(p.old_price);
+      const discounted = hasActiveHomeDiscount(p) && Number.isFinite(oldPrice);
+      const discount = discounted ? Math.round((oldPrice - price) / oldPrice * 100) : 0;
+      const stock = Number(p.stock);
+      const available = Number.isFinite(stock) && stock > 0;
+      const seller = sellerMap[p.seller_id] || {};
+      const sellerName = seller.shop_name || '';
+      const sellerPhone = String(seller.whatsapp_number || '').replace(/[^0-9]/g, '');
+      const average = Number(p.avgRating) || 0;
+      const reviewCount = Number(p.ratingCount) || 0;
+      const age = Date.now() - new Date(p.created_at).getTime();
+      const isNew = Number.isFinite(age) && age >= 0 && age <= 7 * 86400000;
+      const productId = escape(p.id);
+      const title = escape(p.title);
+      const image = escape(p.image_url);
+      const safeSellerName = escape(sellerName);
+      const safeSellerPhone = escape(sellerPhone);
+
       return `
-        <div class="mkt-prod-card">
-          <a href="/pwodwi-machann.html?id=${p.id}">
-            <img class="mkt-prod-img" src="${p.image_url}" alt="${p.title}"
-                 onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
-          </a>
-          <div class="mkt-prod-name">${p.title}</div>
-          ${ratingHTML}
-          <div class="mkt-prod-price">${p.price} HTG</div>
-          <button class="btn-add-light" onclick="if(window.orderProduct) orderProduct('${p.title.replace(/'/g,"\"")}','${p.price}','${p.id}','${p.image_url}','${p.seller_id}','${phone}','${sellerName}')">
-            🛒 <span data-i18n="cart.add">Ajouter</span>
+        <article class="mkt-prod-card" data-product-title="${title}">
+          <div class="mkt-prod-image-wrap">
+            <a href="/pwodwi-machann.html?id=${encodeURIComponent(p.id)}" aria-label="Gade ${title}">
+              <img class="mkt-prod-img" src="${image}" alt="${title}" loading="lazy">
+              <span class="mkt-prod-badges">
+                ${discounted ? `<span class="mkt-prod-badge">-${discount}%</span>` : ''}
+                ${isNew ? '<span class="mkt-prod-badge new" data-i18n="market.new_badge">Nouveau</span>' : ''}
+              </span>
+            </a>
+            <button class="mkt-prod-favorite" type="button" data-product-favorite data-product-id="${productId}" data-product-title="${title}" aria-label="${escape(homeMarketText('add_favorite', 'Add to favorites'))} ${title}" aria-pressed="false" title="${escape(homeMarketText('favorite', 'Favorite'))}" disabled>♡</button>
+          </div>
+          <div class="mkt-prod-name">${title}</div>
+          <div class="mkt-prod-rating${reviewCount ? '' : ' empty'}">${reviewCount
+            ? `★ ${average.toFixed(1)} <span>(${reviewCount} <span data-i18n="market.review_unit">avis</span>)</span>`
+            : `<span data-i18n="${homeFeedbackAvailable ? 'market.no_reviews' : 'market.reviews_unavailable'}">${homeMarketText(homeFeedbackAvailable ? 'no_reviews' : 'reviews_unavailable', homeFeedbackAvailable ? 'No reviews yet' : 'Reviews unavailable')}</span>`}</div>
+          <div class="mkt-prod-stock${available ? '' : ' out'}">${available ? `${stock} <span data-i18n="market.in_stock">in stock</span>` : `<span data-i18n="market.out_of_stock">Out of stock</span>`}</div>
+          <div class="mkt-prod-price-line">
+            <span class="mkt-prod-price">${new Intl.NumberFormat('fr-HT', { maximumFractionDigits: 2 }).format(price)} HTG</span>
+            ${discounted ? `<span class="mkt-prod-old-price">${new Intl.NumberFormat('fr-HT', { maximumFractionDigits: 2 }).format(oldPrice)} HTG</span>` : ''}
+          </div>
+          <div class="mkt-prod-qty">
+            <label for="home-quantity-${productId}" data-i18n="market.quantity">Quantity</label>
+            <div class="mkt-prod-qty-control">
+              <button type="button" data-qty-step="-1" aria-label="Diminuer la quantité" data-i18n-attr="aria-label:market.decrease_quantity" ${available ? '' : 'disabled'}>-</button>
+              <input id="home-quantity-${productId}" class="mkt-prod-qty-input" type="number" min="1" max="${available ? Math.min(stock, 99) : 1}" value="1" inputmode="numeric" aria-label="${escape(homeMarketText('quantity', 'Quantity'))} ${title}" ${available ? '' : 'disabled'}>
+              <button type="button" data-qty-step="1" aria-label="Augmenter la quantité" data-i18n-attr="aria-label:market.increase_quantity" ${available ? '' : 'disabled'}>+</button>
+            </div>
+          </div>
+          <button class="btn-add-light" type="button" data-add-product ${available ? '' : 'disabled'}>
+            🛒 <span data-i18n="product.add_to_cart">Ajouter au panier</span>
           </button>
-        </div>`;
+          <span hidden data-product-details data-product-id="${productId}" data-product-price="${price}" data-product-image="${image}" data-seller-id="${escape(p.seller_id)}" data-seller-name="${safeSellerName}" data-seller-phone="${safeSellerPhone}" data-product-stock="${stock}"></span>
+        </article>`;
     }).join('');
+    window.productFavorites?.sync();
+  }
+
+  function hasActiveHomeDiscount(product) {
+    const start = new Date(product.flash_start_at).getTime();
+    const age = Date.now() - start;
+    return product.is_flash_sale === true && Number.isFinite(start)
+      && age >= 0 && age < 24 * 60 * 60 * 1000
+      && Number(product.old_price) > Number(product.price);
+  }
+
+  function renderHomeProductCategories() {
+    const select = document.getElementById('home-product-category');
+    if (!select) return;
+    const categories = [...new Set(allProducts.map(product => String(product.category || '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    const escape = value => String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+    select.innerHTML = '<option value="" data-i18n="market.all_categories">Toutes les catégories</option>' + categories
+      .map(category => `<option value="${escape(category)}">${escape(category)}</option>`).join('');
+  }
+
+  function filterHomeProducts() {
+    const searchTerm = (document.getElementById('home-product-search')?.value || '').trim().toLocaleLowerCase();
+    const category = document.getElementById('home-product-category')?.value || '';
+    const inStockOnly = document.getElementById('home-product-stock')?.checked;
+    const saleOnly = document.getElementById('home-product-sale')?.checked;
+    const sortBy = document.getElementById('home-product-sort')?.value || 'newest';
+    const filtered = allProducts.filter(product => {
+      if (category && product.category !== category) return false;
+      if (inStockOnly && !(Number(product.stock) > 0)) return false;
+      if (saleOnly && !hasActiveHomeDiscount(product)) return false;
+      if (searchTerm) {
+        const sellerName = sellerMap[product.seller_id]?.shop_name || '';
+        const searchable = `${product.title || ''} ${product.category || ''} ${sellerName}`.toLocaleLowerCase();
+        if (!searchable.includes(searchTerm)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'price_asc') return Number(a.price) - Number(b.price);
+      if (sortBy === 'price_desc') return Number(b.price) - Number(a.price);
+      if (sortBy === 'popular') {
+        return (Number(b.ratingCount) || 0) - (Number(a.ratingCount) || 0)
+          || (Number(b.avgRating) || 0) - (Number(a.avgRating) || 0);
+      }
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
+    renderProducts(filtered);
+  }
+
+  window.addEventListener('bp:translations-loaded', () => {
+    if (allProducts.length) filterHomeProducts();
+  });
+
+  function handleHomeProductGridClick(event) {
+    const card = event.target.closest('.mkt-prod-card');
+    if (!card) return;
+    const quantityInput = card.querySelector('.mkt-prod-qty-input');
+    const stepButton = event.target.closest('[data-qty-step]');
+    if (stepButton && quantityInput) {
+      const max = Number(quantityInput.max);
+      const next = Number(quantityInput.value) + Number(stepButton.dataset.qtyStep);
+      quantityInput.value = String(Math.max(1, Math.min(max, next)));
+      return;
+    }
+
+    if (!event.target.closest('[data-add-product]')) return;
+    const details = card.querySelector('[data-product-details]');
+    const quantity = Number(quantityInput?.value);
+    const stock = Number(details?.dataset.productStock);
+    if (!details || !Number.isInteger(quantity) || quantity < 1 || quantity > Number(quantityInput.max)) {
+      quantityInput?.reportValidity();
+      return;
+    }
+    if (typeof window.orderProduct !== 'function') {
+      console.error('Fonksyon panier a pa disponib.');
+      return;
+    }
+    window.orderProduct(
+      card.dataset.productTitle,
+      details.dataset.productPrice,
+      details.dataset.productId,
+      details.dataset.productImage,
+      details.dataset.sellerId,
+      details.dataset.sellerPhone,
+      details.dataset.sellerName,
+      quantity,
+      event,
+      stock
+    );
   }
 
   function renderFlashSlider(list) {

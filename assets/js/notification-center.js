@@ -1,0 +1,329 @@
+(function () {
+  const SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
+
+  let client = null;
+  let channel = null;
+  let user = null;
+  let notifications = [];
+  let offset = 0;
+  let soundEnabled = true;
+  let audioContext = null;
+  const seenIds = new Set();
+  let initialized = false;
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+  }
+
+  function addStyles() {
+    if (document.getElementById("notification-center-styles")) return;
+    const style = document.createElement("style");
+    style.id = "notification-center-styles";
+    style.textContent = `
+      .notification-panel{position:absolute;right:15px;top:calc(100% + 8px);width:min(420px,calc(100vw - 30px));max-height:min(620px,calc(100vh - 110px));background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 20px 55px rgba(15,23,42,.22);z-index:9998;display:none;overflow:hidden;color:#0f172a}
+      .notification-panel.open{display:flex;flex-direction:column}
+      .notification-panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #eef2f7}
+      .notification-panel-header strong{font-size:16px}.notification-panel-actions{display:flex;gap:8px}
+      .notification-panel button{border:0;cursor:pointer;font-weight:800}
+      .notification-settings-button,.notification-mark-all{background:#f1f5f9;color:#334155;border-radius:999px;padding:8px 10px;font-size:11px}
+      .notification-list{overflow-y:auto;max-height:430px}
+      .notification-item-center{display:grid;grid-template-columns:42px 1fr auto;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:inherit;background:#fff}
+      .notification-item-center.unread{background:#eff6ff}.notification-icon-center{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#fff3f3;font-size:20px}
+      .notification-title-center{font-size:13px;font-weight:900;margin-bottom:3px}.notification-message-center{font-size:12px;line-height:1.45;color:#475569}.notification-time-center{font-size:10px;color:#64748b;margin-top:5px}
+      .notification-read-button{align-self:start;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid #cbd5e1!important;color:#64748b}
+      .notification-empty{padding:38px 20px;text-align:center;color:#64748b}.notification-empty div{font-size:36px;margin-bottom:8px}
+      .notification-settings{display:none;padding:12px 16px;border-top:1px solid #e2e8f0;background:#f8fafc}.notification-settings.open{display:grid;gap:9px}
+      .notification-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}.notification-setting-row button{border-radius:999px;padding:8px 11px;background:#e2e8f0;color:#334155}.notification-setting-row button.on{background:#176a59;color:#fff}
+      .notification-load-more{display:block;width:calc(100% - 28px);margin:10px 14px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155}
+      @media(max-width:520px){.notification-panel{position:fixed;left:10px;right:10px;top:78px;width:auto;max-height:calc(100vh - 88px)}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function createPanel() {
+    let bell = document.getElementById("notif-bell-btn");
+    if (!bell) {
+      bell = document.createElement("button");
+      bell.id = "notif-bell-btn";
+      bell.type = "button";
+      bell.setAttribute("aria-label", "Louvri notifikasyon");
+      bell.style.cssText = "position:fixed;right:18px;top:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#0f172a;box-shadow:0 8px 24px rgba(15,23,42,.18);z-index:9997;font-size:20px";
+      bell.innerHTML = '<span id="bell-icon" aria-hidden="true">🔔</span><span id="notif-count" style="display:none;position:absolute;right:-3px;top:-3px;background:#ef4444;color:#fff;border-radius:999px;padding:2px 6px;font-size:10px">0</span>';
+      document.body.appendChild(bell);
+    }
+    if (document.getElementById("notification-panel")) return;
+    const panel = document.createElement("div");
+    panel.id = "notification-panel";
+    panel.className = "notification-panel";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", "Notifikasyon");
+    panel.innerHTML = `
+      <div class="notification-panel-header">
+        <strong>Notifikasyon</strong>
+        <div class="notification-panel-actions">
+          <button type="button" class="notification-settings-button" id="notification-settings-button">Paramèt</button>
+          <button type="button" class="notification-mark-all" id="notification-mark-all">Tout kòm li</button>
+        </div>
+      </div>
+      <div class="notification-list" id="notification-list"></div>
+      <button type="button" class="notification-load-more" id="notification-load-more" hidden>Pli vye notifikasyon</button>
+      <div class="notification-settings" id="notification-settings">
+        <div class="notification-setting-row"><span>Son notifikasyon</span><button type="button" id="notification-sound-toggle">Son: sou</button></div>
+        <div class="notification-setting-row"><span>Teste son an</span><button type="button" id="notification-sound-test">Teste</button></div>
+        <div class="notification-setting-row"><span>Push sou aparèy sa a</span><button type="button" id="notification-push-toggle">Aktive</button></div>
+      </div>`;
+    bell.parentElement.appendChild(panel);
+    if (bell.parentElement === document.body) {
+      panel.style.position = "fixed";
+      panel.style.top = "70px";
+      panel.style.right = "18px";
+    }
+  }
+
+  function iconFor(type) {
+    if (/order|delivery|livr/.test(type || "")) return "📦";
+    if (/payment|peman/.test(type || "")) return "💳";
+    if (/product|pwodwi/.test(type || "")) return "🛍️";
+    if (/message|chat/.test(type || "")) return "💬";
+    if (/account|registration|seller|vendor/.test(type || "")) return "👤";
+    return "🔔";
+  }
+
+  async function init() {
+    addStyles();
+    createPanel();
+    if (!window.supabase || !window.supabase.createClient) return;
+    client = window.supabaseMain || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const { data: sessionData } = await client.auth.getSession();
+    user = sessionData?.session?.user || null;
+    if (!user) {
+      document.getElementById("notification-panel")?.remove();
+      return;
+    }
+
+    await loadPreferences();
+    await loadNotifications(true);
+    subscribeRealtime();
+    bindEvents();
+    initialized = true;
+  }
+
+  async function loadPreferences() {
+    const { data, error } = await client
+      .from("notification_preferences")
+      .select("sound_enabled,push_enabled,email_enabled")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!error && data) soundEnabled = data.sound_enabled !== false;
+    else soundEnabled = localStorage.getItem("piyay_sound_enabled") !== "off";
+    updateSettings();
+  }
+
+  async function loadNotifications(reset) {
+    if (reset) {
+      notifications = [];
+      offset = 0;
+    }
+    const { data, error } = await client
+      .from("notifications")
+      .select("id,user_id,seller_id,type,title,message,body,action_url,order_id,product_id,is_read,read,created_at,metadata")
+      .or(`user_id.eq.${user.id},seller_id.eq.${user.id}`)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + 39);
+    if (error) {
+      console.error("Could not load notifications:", error);
+      render();
+      return;
+    }
+    const page = data || [];
+    if (reset) {
+      page.forEach((item) => seenIds.add(item.id));
+    }
+    notifications = reset ? page : notifications.concat(page);
+    offset += page.length;
+    render();
+  }
+
+  function subscribeRealtime() {
+    if (channel) client.removeChannel(channel);
+    channel = client.channel(`notification-center:${user.id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: `user_id=eq.${user.id}`
+      }, handleRealtimeInsert)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: `seller_id=eq.${user.id}`
+      }, handleRealtimeInsert)
+      .subscribe();
+  }
+
+  function handleRealtimeInsert(payload) {
+    const item = payload.new;
+    if (!item || seenIds.has(item.id)) return;
+    seenIds.add(item.id);
+    notifications.unshift(item);
+    render();
+    if (soundEnabled) playSound();
+  }
+
+  function render() {
+    const badge = document.getElementById("notif-count");
+    const unread = notifications.filter((item) => !(item.is_read || item.read)).length;
+    if (badge) {
+      badge.textContent = unread > 99 ? "99+" : String(unread);
+      badge.style.display = unread ? "flex" : "none";
+    }
+    const list = document.getElementById("notification-list");
+    if (!list) return;
+    if (!notifications.length) {
+      list.innerHTML = '<div class="notification-empty"><div>🔔</div><strong>Pa gen notifikasyon</strong><br><small>Nouvèl ou yo ap parèt isit la.</small></div>';
+    } else {
+      list.innerHTML = notifications.map((item) => {
+        const unread = !(item.is_read || item.read);
+        const date = new Date(item.created_at);
+        const time = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fr-FR", {
+          day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
+        });
+        const url = item.action_url || (item.order_id ? "/dashboard.html" : item.product_id ? "/shop/" : "/");
+        return `
+          <article class="notification-item-center ${unread ? "unread" : ""}" data-notification-id="${escapeHtml(item.id)}">
+            <div class="notification-icon-center">${iconFor(item.type)}</div>
+            <a href="${escapeHtml(url)}" style="text-decoration:none;color:inherit" data-open-notification="${escapeHtml(item.id)}">
+              <div class="notification-title-center">${escapeHtml(item.title || "Notifikasyon")}</div>
+              <div class="notification-message-center">${escapeHtml(item.message || item.body || "")}</div>
+              <div class="notification-time-center">${escapeHtml(time)} · ${escapeHtml(item.type || "generale")}</div>
+            </a>
+            ${unread ? `<button type="button" class="notification-read-button" data-read-notification="${escapeHtml(item.id)}" title="Make kòm li" aria-label="Make kòm li">✓</button>` : ""}
+          </article>`;
+      }).join("");
+    }
+
+    const loadMore = document.getElementById("notification-load-more");
+    if (loadMore) loadMore.hidden = notifications.length === 0 || notifications.length < offset;
+  }
+
+  function bindEvents() {
+    const bell = document.getElementById("notif-bell-btn");
+    const panel = document.getElementById("notification-panel");
+    bell?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      panel?.classList.toggle("open");
+      document.getElementById("notification-settings")?.classList.remove("open");
+      initializeAudio();
+    });
+    panel?.addEventListener("click", (event) => event.stopPropagation());
+    document.addEventListener("click", () => panel?.classList.remove("open"));
+    document.getElementById("notification-settings-button")?.addEventListener("click", () => {
+      document.getElementById("notification-settings")?.classList.toggle("open");
+    });
+    document.getElementById("notification-mark-all")?.addEventListener("click", markAllRead);
+    document.getElementById("notification-load-more")?.addEventListener("click", () => loadNotifications(false));
+    document.getElementById("notification-sound-toggle")?.addEventListener("click", toggleSound);
+    document.getElementById("notification-sound-test")?.addEventListener("click", () => {
+      initializeAudio().then(playSound);
+    });
+    document.getElementById("notification-push-toggle")?.addEventListener("click", () => {
+      if (window.PiyayPush?.toggle) window.PiyayPush.toggle();
+    });
+    document.getElementById("notification-list")?.addEventListener("click", async (event) => {
+      const readButton = event.target.closest("[data-read-notification]");
+      if (readButton) {
+        event.preventDefault();
+        await markRead(readButton.dataset.readNotification);
+        return;
+      }
+      const openLink = event.target.closest("[data-open-notification]");
+      if (openLink) await markRead(openLink.dataset.openNotification);
+    });
+  }
+
+  async function markRead(id) {
+    const { data, error } = await client.rpc("mark_notification_read", { p_notification_id: id });
+    if (error) {
+      console.error("Could not mark notification as read:", error);
+      return;
+    }
+    if (data) {
+      notifications = notifications.map((item) => item.id === id
+        ? { ...item, is_read: true, read: true, read_at: new Date().toISOString() }
+        : item);
+      render();
+    }
+  }
+
+  async function markAllRead() {
+    const { error } = await client.rpc("mark_all_notifications_read");
+    if (error) {
+      console.error("Could not mark all notifications as read:", error);
+      return;
+    }
+    notifications = notifications.map((item) => ({ ...item, is_read: true, read: true }));
+    render();
+  }
+
+  async function toggleSound() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("piyay_sound_enabled", soundEnabled ? "on" : "off");
+    await client.from("notification_preferences").upsert({
+      user_id: user.id,
+      sound_enabled: soundEnabled,
+      updated_at: new Date().toISOString()
+    }, { onConflict: "user_id" });
+    updateSettings();
+  }
+
+  function updateSettings() {
+    const button = document.getElementById("notification-sound-toggle");
+    if (button) {
+      button.textContent = soundEnabled ? "Son: sou" : "Son: fèmen";
+      button.classList.toggle("on", soundEnabled);
+    }
+  }
+
+  async function initializeAudio() {
+    if (!audioContext) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioContext = new AudioContext();
+    }
+    if (audioContext?.state === "suspended") await audioContext.resume();
+  }
+
+  function playSound() {
+    if (!soundEnabled || !audioContext) return;
+    try {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.18);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + 0.19);
+    } catch (error) {
+      console.warn("Notification sound blocked:", error);
+    }
+  }
+
+  window.PiyayNotifications = {
+    refresh: () => loadNotifications(true),
+    initializeAudio,
+    playSound
+  };
+
+  window.addEventListener("load", () => {
+    init().catch((error) => console.error("Notification center initialization failed:", error));
+  });
+  window.addEventListener("beforeunload", () => {
+    if (channel) client?.removeChannel(channel);
+  });
+})();

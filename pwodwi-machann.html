@@ -598,18 +598,21 @@ title: Detay Pwodwi
               </html>
             `;
             
+            const { data: { session } } = await client.auth.getSession();
+            if (!session?.access_token) throw new Error('Sesyon an fini. Tanpri konekte ankò.');
             await fetch('https://letyferfjpxmstohvgcj.supabase.co/functions/v1/send-email', {
               method: 'POST',
               headers: {
                 'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzAzMDI2NjYsImV4cCI6MjA0NTg4ODY2Nn0.M3M3ZjBjNjYxZGZlNjE2ZjE2ZjE2ZjE2ZjE2ZjE2',
                 'Content-Type': 'application/json',
+                'x-user-access-token': session.access_token,
               },
               body: JSON.stringify({
                 type: 'new_review',
                 to: sellerEmail,
                 subject: '🎉 Nouvo Avis - Yon kliyan kite yon avis',
                 html: html,
-                data: { seller_id: sellerId, user_id: user.id },
+                data: { seller_id: sellerId, user_id: user.id, product_id: currentProdId },
               }),
             });
           }

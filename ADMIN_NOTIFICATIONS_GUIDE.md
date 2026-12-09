@@ -1,6 +1,6 @@
 # Guide d'Installation - Système de Notifications Admin pour Boutique Piyay
 
-Ce guide explique comment configurer le système de notifications email automatiques pour l'admin de Boutique Piyay.
+Ce guide décrit l'ancien système de notifications admin. Le flux actuel écrit d'abord les notifications dans `notifications`; l'Edge Function `notification-delivery` traite la file email avec Resend ou Brevo, et la fonction Netlify `process-notification-delivery` traite uniquement les notifications push.
 
 ## Vue d'ensemble
 

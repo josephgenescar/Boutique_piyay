@@ -1,415 +1,214 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-internal-secret",
+};
 
-const ADMIN_EMAIL = 'genescarmike@gmail.com'
+type JsonObject = Record<string, unknown>;
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  if (request.method !== "POST") {
+    return json({ error: "Method not allowed" }, 405);
   }
 
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) {
+    return json({ error: "Supabase environment is incomplete" }, 500);
+  }
+
+  const serviceSecret = Deno.env.get("INTERNAL_NOTIFICATION_SECRET")
+    ?? Deno.env.get("INTERNAL_SECRET")
+    ?? "";
+  const authorization = request.headers.get("Authorization") ?? "";
+  const suppliedSecret = request.headers.get("x-internal-secret") ?? "";
+  const isServiceRoleRequest = authorization === `Bearer ${serviceRoleKey}`;
+  const isInternalRequest = Boolean(serviceSecret && suppliedSecret === serviceSecret);
+  const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+  if (!isServiceRoleRequest && !isInternalRequest) {
+    const token = authorization.replace(/^Bearer\s+/i, "").trim();
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!token || !anonKey) {
+      return json({ error: "Admin authentication required" }, 401);
+    }
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userResult, error: authError } = await authClient.auth.getUser();
+    if (authError || !userResult.user) {
+      return json({ error: "Invalid login session" }, 401);
+    }
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userResult.user.id)
+      .maybeSingle();
+    if (profileError) {
+      console.error("Could not verify admin role:", profileError.message);
+      return json({ error: "Could not verify account permissions" }, 500);
+    }
+    if (profile?.role !== "admin") {
+      return json({ error: "Administrator access required" }, 403);
+    }
+  }
+
+  let payload: JsonObject;
   try {
-    const { type, data, to } = await req.json()
-
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
-
-    let subject = ''
-    let html = ''
-    let recipientEmail = to || ADMIN_EMAIL
-
-    switch (type) {
-      case 'new_order':
-        subject = `🛒 Nouvo Komann - ${data.customer_name || 'Kliyan'}`
-        html = generateNewOrderEmail(data)
-        break
-
-      case 'new_seller':
-        subject = `🏪 Nouvo Vandè - ${data.full_name || data.shop_name || 'Vandè'}`
-        html = generateNewSellerEmail(data)
-        break
-
-      case 'new_product':
-        subject = `📦 Nouvo Pwodwi - ${data.title || 'Pwodwi'}`
-        html = generateNewProductEmail(data)
-        break
-
-      case 'product_approval_request':
-        subject = `✋ Demann Aprobasyon Pwodwi - ${data.title || 'Pwodwi'}`
-        html = generateProductApprovalEmail(data)
-        break
-
-      case 'withdrawal_request':
-        subject = `💰 Demann Retra - ${data.seller_name || 'Vandè'}`
-        html = generateWithdrawalEmail(data)
-        break
-
-      case 'subscription_payment':
-        subject = `💳 Peman Abònman - ${data.seller_name || 'Vandè'}`
-        html = generateSubscriptionEmail(data)
-        break
-
-      default:
-        subject = `🔔 Nouvo Notifikasyon - Boutique Piyay`
-        html = generateGenericEmail(type, data)
-    }
-
-    // Send email via send-email function
-    const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-email`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        type: 'admin_notification',
-        to: recipientEmail,
-        subject: subject,
-        html: html,
-        data: { type, ...data },
-      }),
-    })
-
-    if (!emailResponse.ok) {
-      const error = await emailResponse.text()
-      console.error('Email send error:', error)
-    }
-
-    // Store notification in database
-    await supabase.from('admin_notifications').insert({
-      type: type,
-      title: subject,
-      message: html,
-      data: data,
-      is_read: false,
-    })
-
-    return new Response(
-      JSON.stringify({ success: true, message: 'Admin notification sent' }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
-    console.error('Error:', error)
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
+    payload = await request.json();
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
   }
-})
 
-function generateNewOrderEmail(data: any): string {
-  const customerPhone = data.customer_phone || data.phone || 'N/A'
-  const totalAmount = data.total_amount ?? data.amount ?? '0'
-  const deliveryAddress = data.shipping_address || data.delivery_zone || 'N/A'
-  const items = Array.isArray(data.items) ? data.items : []
+  const type = typeof payload.type === "string" ? payload.type.trim().slice(0, 80) : "";
+  const data = isJsonObject(payload.data) ? payload.data : null;
+  if (!type || !data) {
+    return json({ error: "A notification type and data object are required" }, 400);
+  }
 
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #ff4747 0%, #ff6b6b 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #ff4747; }
-        .btn { background: #ff4747; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>🛒 Nouvo Komann</h1>
-        </div>
-        <div class="content">
-          <p>Yon nouvo komann te fè sou Boutique Piyay!</p>
-          
-          <div class="info-box">
-            <strong>Kliyan:</strong> ${data.customer_name || 'N/A'}<br>
-            <strong>Telefòn:</strong> ${customerPhone}<br>
-            <strong>Montan:</strong> ${totalAmount} HTG<br>
-            <strong>Metòd Peman:</strong> ${data.payment_method || 'N/A'}<br>
-            <strong>Adrès Livrezon:</strong> ${deliveryAddress}
-          </div>
+  const { title, message } = createCopy(type, data);
+  const eventId = firstString(data.event_id, data.order_id, data.product_id, data.user_id, data.id)
+    ?? crypto.randomUUID();
+  const eventKey = `admin-notification:${type}:${eventId}`;
 
-          ${items.length ? `
-          <h3>Atik yo:</h3>
-          <ul>
-            ${items.map((item: any) => `<li>${item.title} - ${item.quantity} x ${item.price} HTG</li>`).join('')}
-          </ul>
-          ` : ''}
+  const { data: admins, error: adminsError } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("role", "admin");
+  if (adminsError) {
+    console.error("Could not load admin recipients:", adminsError.message);
+    return json({ error: "Could not find administrator recipients" }, 500);
+  }
+  if (!admins?.length) {
+    return json({ error: "No administrator accounts are configured" }, 503);
+  }
 
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Wè Komann nan</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+  const { error: historyError } = await supabase.from("admin_notifications").insert({
+    type,
+    title,
+    message,
+    data: { ...data, event_key: eventKey },
+    event_key: eventKey,
+    is_read: false,
+  });
+  const duplicate = historyError?.code === "23505";
+  if (historyError && historyError.code !== "23505") {
+    console.error("Could not save admin notification history:", historyError.message);
+    return json({ error: "Could not save admin notification" }, 500);
+  }
+
+  let created = 0;
+  for (const admin of admins) {
+    const { data: row, error: notificationError } = await supabase
+      .from("notifications")
+      .insert({
+        user_id: admin.id,
+        recipient_role: "admin",
+        type,
+        title,
+        message,
+        action_url: "/admin-stats.html",
+        order_id: asUuid(data.order_id),
+        product_id: asUuid(data.product_id),
+        metadata: data,
+        data,
+        is_read: false,
+        read: false,
+        event_key: `${eventKey}:${admin.id}`,
+      })
+      .select("id")
+      .maybeSingle();
+
+    if (notificationError?.code === "23505") continue;
+    if (notificationError || !row) {
+      console.error("Could not save admin in-app notification:", notificationError?.message);
+      return json({ error: "Admin history saved, but an in-app notification could not be created" }, 500);
+    }
+
+    const { error: deliveryError } = await supabase.from("notification_delivery_logs").insert([
+      {
+        notification_id: row.id,
+        event_key: `${eventKey}:${admin.id}:in_app`,
+        channel: "in_app",
+        status: "sent",
+      },
+      {
+        notification_id: row.id,
+        event_key: `${eventKey}:${admin.id}:email`,
+        channel: "email",
+        status: "pending",
+      },
+      {
+        notification_id: row.id,
+        event_key: `${eventKey}:${admin.id}:push`,
+        channel: "push",
+        status: "pending",
+      },
+    ]);
+    if (deliveryError) {
+      console.error("Could not queue admin notification delivery:", deliveryError.message);
+      return json({ error: "In-app notification saved, but delivery could not be queued" }, 500);
+    }
+    created++;
+  }
+
+  return json({ success: true, duplicate, recipients: admins.length, created });
+});
+
+function createCopy(type: string, data: JsonObject) {
+  const subject = firstString(data.shop_name, data.customer_name, data.full_name, data.title, data.seller_name);
+  const titles: Record<string, string> = {
+    new_order: "Nouvo kòmand",
+    new_seller: "Nouvo vandè",
+    new_vendor_registration: "Nouvo enskripsyon machann",
+    new_customer_registration: "Nouvo enskripsyon kliyan",
+    new_product: "Nouvo pwodwi",
+    product_approval_request: "Pwodwi bezwen apwobasyon",
+    product_rejected: "Pwodwi rejte",
+    order_cancelled: "Kòmand anile",
+    withdrawal_request: "Demann retrè",
+    subscription_payment: "Peman abònman",
+  };
+  const title = titles[type] ?? "Nouvo notifikasyon administratè";
+  const identifiers = [
+    firstString(data.order_group_id, data.order_id) ? `Kòmand ${firstString(data.order_group_id, data.order_id)}` : "",
+    firstString(data.product_id) ? `Pwodwi ${firstString(data.product_id)}` : "",
+    subject ?? "",
+  ].filter(Boolean);
+  const message = identifiers.length
+    ? `${title}: ${identifiers.join(" — ")}`
+    : `${title} sou Boutique Piyay.`;
+  return { title, message };
 }
 
-function generateNewSellerEmail(data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #4CAF50; }
-        .btn { background: #4CAF50; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>🏪 Nouvo Vandè</h1>
-        </div>
-        <div class="content">
-          <p>Yon nouvo vandè te enskri sou Boutique Piyay!</p>
-          
-          <div class="info-box">
-            <strong>Non:</strong> ${data.full_name || 'N/A'}<br>
-            <strong>Non Boutik:</strong> ${data.shop_name || 'N/A'}<br>
-            <strong>Email:</strong> ${data.email || 'N/A'}<br>
-            <strong>Telefòn:</strong> ${data.whatsapp || 'N/A'}
-          </div>
-
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Aktive Vandè sa</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+function firstString(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim().slice(0, 500);
+    if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  }
+  return null;
 }
 
-function generateNewProductEmail(data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #2196F3 0%, #42A5F5 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #2196F3; }
-        .btn { background: #2196F3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>📦 Nouvo Pwodwi</h1>
-        </div>
-        <div class="content">
-          <p>Yon nouvo pwodwi te ajoute sou Boutique Piyay!</p>
-          
-          <div class="info-box">
-            <strong>Tit:</strong> ${data.title || 'N/A'}<br>
-            <strong>Kategori:</strong> ${data.category || 'N/A'}<br>
-            <strong>Pri:</strong> ${data.price || '0'} HTG<br>
-            <strong>Vandè:</strong> ${data.seller_name || 'N/A'}
-          </div>
-
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Aprove Pwodwi sa</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function generateProductApprovalEmail(data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #FF9800 0%, #FFB74D 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #FF9800; }
-        .btn { background: #FF9800; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>✋ Demann Aprobasyon</h1>
-        </div>
-        <div class="content">
-          <p>Yon pwodwi bezwen aprobasyon!</p>
-          
-          <div class="info-box">
-            <strong>Tit:</strong> ${data.title || 'N/A'}<br>
-            <strong>Kategori:</strong> ${data.category || 'N/A'}<br>
-            <strong>Pri:</strong> ${data.price || '0'} HTG<br>
-            <strong>Vandè:</strong> ${data.seller_name || 'N/A'}
-          </div>
-
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Aprove opi Rejte Pwodwi sa</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+function asUuid(value: unknown) {
+  if (typeof value !== "string") return null;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    ? value
+    : null;
 }
 
-function generateWithdrawalEmail(data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #9C27B0 0%, #BA68C8 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #9C27B0; }
-        .btn { background: #9C27B0; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>💰 Demann Retra</h1>
-        </div>
-        <div class="content">
-          <p>Yon vandè te mande retrè lajan!</p>
-          
-          <div class="info-box">
-            <strong>Vandè:</strong> ${data.seller_name || 'N/A'}<br>
-            <strong>Montan:</strong> ${data.amount || '0'} HTG<br>
-            <strong>Metò:</strong> ${data.method || 'N/A'}<br>
-            <strong>Nimewo:</strong> ${data.number || 'N/A'}
-          </div>
-
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Aprove opi Rejte Demann sa</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
-}
-
-function generateSubscriptionEmail(data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #00BCD4 0%, #26C6DA 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .info-box { background: white; padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #00BCD4; }
-        .btn { background: #00BCD4; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>💳 Peman Abònman</h1>
-        </div>
-        <div class="content">
-          <p>Yon vandè te peye abònman an!</p>
-          
-          <div class="info-box">
-            <strong>Vandè:</strong> ${data.seller_name || 'N/A'}<br>
-            <strong>Montan:</strong> ${data.amount || '0'} HTG<br>
-            <strong>Dati Fin:</strong> ${data.subscription_ends_at || 'N/A'}
-          </div>
-
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" class="btn">Wè Detay</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
-}
-
-function generateGenericEmail(type: string, data: any): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #607D8B 0%, #78909C 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .footer { text-align: center; margin-top: 20px; color: #999; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>🔔 Nouvo Notifikasyon</h1>
-        </div>
-        <div class="content">
-          <p>Tip: ${type}</p>
-          <pre>${JSON.stringify(data, null, 2)}</pre>
-          <p style="margin-top: 20px;">
-            <a href="https://boutique-piyay.netlify.app/admin-stats.html" style="background: #607D8B; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">Ale nan Dashboard</a>
-          </p>
-        </div>
-        <div class="footer">
-          <p>Boutique Piyay - © 2026</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 }

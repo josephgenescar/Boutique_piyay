@@ -143,6 +143,40 @@
 .newsletter-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .newsletter-privacy { margin: 0; color: #aab8ca; font-size: 12px; line-height: 1.5; }
 .newsletter-privacy a { color: #e2e8f0; text-underline-offset: 3px; }
+.newsletter-prompt {
+    width: min(460px, calc(100vw - 28px));
+    max-width: none;
+    max-height: min(92vh, 760px);
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 22px;
+    color: #0f172a;
+    background: #fff;
+    box-shadow: 0 28px 90px rgba(2, 6, 23, .38);
+}
+.newsletter-prompt::backdrop { background: rgba(2, 6, 23, .68); backdrop-filter: blur(3px); }
+.newsletter-prompt-card { position: relative; padding: 32px; }
+.newsletter-prompt-close {
+    position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+    width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1f5f9;
+    color: #334155; font-size: 22px; cursor: pointer;
+}
+.newsletter-prompt-mark { font-size: 34px; margin-bottom: 10px; }
+.newsletter-prompt h2 { margin: 0 42px 8px 0; color: #14213d; font-size: 24px; line-height: 1.2; }
+.newsletter-prompt-description { margin: 0 0 20px; color: #64748b; font-size: 14px; line-height: 1.55; }
+.newsletter-prompt .newsletter-form { padding: 0; border: 0; background: transparent; }
+.newsletter-prompt .newsletter-form label { color: #334155; }
+.newsletter-prompt .newsletter-consent { color: #475569 !important; }
+.newsletter-prompt .newsletter-status { color: #166534; }
+.newsletter-prompt .newsletter-status[data-state="error"] { color: #b91c1c; }
+.newsletter-prompt .newsletter-privacy { color: #64748b; }
+.newsletter-prompt .newsletter-privacy a { color: #176a59; }
+.newsletter-prompt-later {
+    width: 100%; margin-top: 8px; padding: 10px; border: 0; background: transparent;
+    color: #64748b; font: inherit; font-size: 13px; cursor: pointer;
+}
+.newsletter-prompt-later:hover { color: #0f172a; text-decoration: underline; }
 .footer-bottom {
     position: relative;
     z-index: 1;
@@ -252,7 +286,7 @@
             <div class="footer-col footer-col-newsletter">
                 <h2 data-i18n="footer.newsletter_title">Rete konekte ak Boutique Piyay</h2>
                 <p data-i18n="footer.newsletter_description">Resevwa nouvèl sou nouvo pwodwi ak òf nan imel ou.</p>
-                <form id="newsletter-subscribe-form" class="newsletter-form" method="post" action="/.netlify/functions/newsletter-subscribe">
+                <form id="newsletter-subscribe-form" class="newsletter-form newsletter-signup-form" method="post" action="/.netlify/functions/newsletter-subscribe">
                     <label for="newsletter-email" data-i18n="footer.newsletter_email_label">Adrès imel ou</label>
                     <input id="newsletter-email" class="newsletter-email" type="email" name="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="egzanp@email.com" data-i18n-placeholder="footer.newsletter_email_placeholder" required>
                     <label class="newsletter-consent" for="newsletter-consent">
@@ -264,7 +298,7 @@
                         <input id="newsletter-website" type="text" name="website" tabindex="-1" autocomplete="off">
                     </div>
                     <button id="newsletter-submit" class="newsletter-submit" type="submit" data-i18n="footer.newsletter_submit">Abòne ak imel</button>
-                    <p id="newsletter-status" class="newsletter-status" role="status" aria-live="polite"></p>
+                    <p id="newsletter-status" class="newsletter-status" data-newsletter-status role="status" aria-live="polite"></p>
                     <p class="newsletter-privacy"><a href="/politique.html#confidentialite" data-i18n="footer.newsletter_privacy">Li politik konfidansyalite nou an.</a></p>
                 </form>
             </div>
@@ -275,6 +309,31 @@
         </div>
     </div>
 </footer>
+
+<dialog id="newsletter-prompt" class="newsletter-prompt" aria-labelledby="newsletter-prompt-title" aria-describedby="newsletter-prompt-description">
+    <section class="newsletter-prompt-card">
+        <button class="newsletter-prompt-close" type="button" data-newsletter-prompt-close aria-label="Fèmen" data-i18n-attr="aria-label:footer.newsletter_prompt_close">&times;</button>
+        <div class="newsletter-prompt-mark" aria-hidden="true">✉️</div>
+        <h2 id="newsletter-prompt-title" data-i18n="footer.newsletter_title">Rete konekte ak Boutique Piyay</h2>
+        <p id="newsletter-prompt-description" class="newsletter-prompt-description" data-i18n="footer.newsletter_description">Resevwa nouvèl sou nouvo pwodwi ak òf nan imel ou.</p>
+        <form id="newsletter-prompt-form" class="newsletter-form newsletter-signup-form" method="post" action="/.netlify/functions/newsletter-subscribe" data-newsletter-prompt="true">
+            <label for="newsletter-prompt-email" data-i18n="footer.newsletter_email_label">Adrès imel ou</label>
+            <input id="newsletter-prompt-email" class="newsletter-email" type="email" name="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="egzanp@email.com" data-i18n-placeholder="footer.newsletter_email_placeholder" required>
+            <label class="newsletter-consent" for="newsletter-prompt-consent">
+                <input id="newsletter-prompt-consent" type="checkbox" name="consent" required>
+                <span data-i18n="footer.newsletter_consent">Mwen dakò resevwa imel sou nouvo pwodwi ak òf Boutique Piyay. Mwen ka dezabòne nenpòt lè.</span>
+            </label>
+            <div class="newsletter-honeypot" aria-hidden="true">
+                <label for="newsletter-prompt-website">Leave this field empty</label>
+                <input id="newsletter-prompt-website" type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+            <button class="newsletter-submit" type="submit" data-i18n="footer.newsletter_submit">Abòne ak imel</button>
+            <p class="newsletter-status" data-newsletter-status role="status" aria-live="polite"></p>
+            <p class="newsletter-privacy"><a href="/politique.html#confidentialite" data-i18n="footer.newsletter_privacy">Li politik konfidansyalite nou an.</a></p>
+            <button class="newsletter-prompt-later" type="button" data-newsletter-prompt-close data-i18n="footer.newsletter_prompt_later">Petèt pita</button>
+        </form>
+    </section>
+</dialog>
 
 <!-- AI CHAT UI -->
 <button id="ai-chat-launcher" type="button" onclick="toggleAIChat()" aria-label="Louvri Piyay AI pou èd sou kont, vann oswa afilyasyon" aria-controls="ai-chat-box" aria-expanded="false" data-i18n-attr="aria-label:footer.ai_launcher_aria">

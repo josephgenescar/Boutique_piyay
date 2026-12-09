@@ -43,19 +43,40 @@ function updateCartUI() {
     }
 }
 
-function orderProduct(title, price, id, image, seller_id = null, sellerPhone = null, sellerName = null) {
-    const existing = cartItems.find(i => i.id === id);
-    if (existing) { existing.quantity++; } else {
-        cartItems.push({ id, title, price: parseFloat(price), quantity: 1, image: image || '/assets/images/logo.png', sellerId: seller_id, sellerPhone: sellerPhone || null, sellerName: sellerName || null });
+function orderProduct(title, price, id, image, seller_id = null, sellerPhone = null, sellerName = null, quantity = 1, sourceEvent = null, stock = null) {
+    const requestedQuantity = Number(quantity);
+    if (!Number.isInteger(requestedQuantity) || requestedQuantity < 1 || requestedQuantity > 99) {
+        alert('Chwazi yon kantite ant 1 ak 99.');
+        return false;
+    }
+
+    const existing = cartItems.find(item => String(item.id) === String(id));
+    const existingQuantity = Number(existing?.quantity ?? existing?.qty) || 0;
+    const availableStock = stock === null ? null : Number(stock);
+    if (Number.isFinite(availableStock) && existingQuantity + requestedQuantity > availableStock) {
+        alert('Kantite a depase stok ki disponib la. Tanpri ajiste kantite a.');
+        return false;
+    }
+    if (existingQuantity + requestedQuantity > 99) {
+        alert('Ou pa ka mete plis pase 99 inite pou menm pwodwi a nan panier an.');
+        return false;
+    }
+
+    if (existing) {
+        existing.quantity = existingQuantity + requestedQuantity;
+        if ('qty' in existing) existing.qty = existing.quantity;
+    } else {
+        cartItems.push({ id, title, price: parseFloat(price), quantity: requestedQuantity, image: image || '/assets/images/logo.png', sellerId: seller_id, sellerPhone: sellerPhone || null, sellerName: sellerName || null });
     }
     saveCart(); updateCartUI();
-    const btn = event?.target?.closest('button');
+    const btn = sourceEvent?.target?.closest('button');
     if (btn) {
         const oldHTML = btn.innerHTML; btn.innerHTML = "✅ Ajoute"; btn.disabled = true;
         setTimeout(() => { btn.innerHTML = oldHTML; btn.disabled = false; }, 1500);
     }
     const modal = document.getElementById('order-modal');
     if (modal) { modal.style.display = 'flex'; renderCart(); }
+    return true;
 }
 
 function removeFromCart(index) { cartItems.splice(index, 1); saveCart(); updateCartUI(); renderCart(); }

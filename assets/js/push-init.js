@@ -137,4 +137,8 @@ window.addEventListener("load", () => {
     }, 0);
   });
 });
-document.getElementById("notif-bell-btn")?.addEventListener("click", togglePushNotifications);
+
+window.PiyayPush = {
+  toggle: togglePushNotifications,
+  refresh: refreshPushButton,
+};

@@ -1,12 +1,13 @@
 <style>
     /* ===== HEADER ===== */
     .main-header {
-        box-shadow:0 2px 15px rgba(0,0,0,0.1);
+        box-shadow:0 8px 26px rgba(11,31,68,0.09);
         position:sticky;
         top:0;
         z-index:1000;
         width: 100%;
         background: #fff;
+        border-bottom: 1px solid #e6edf7;
         transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
         transform: translateY(0);
         will-change: transform;
@@ -18,26 +19,25 @@
     }
     .header-main {
         padding:10px 0;
-        background: linear-gradient(90deg, #ffffff, #fff1f1, #e0f2fe, #fff1f1, #ffffff);
-        background-size: 200% 100%;
-        animation: move-right 10s linear infinite;
-        border-bottom: 1px solid #eee;
+        background: linear-gradient(90deg, #ffffff, #f8fbff 52%, #fffdf5);
+        border-bottom: 1px solid #e8eef7;
     }
-    @keyframes move-right { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
     .header-main .container { max-width: 1200px; display:flex; align-items:center; justify-content: space-between; padding: 0 15px; gap: 10px; }
 
     .logo { display:flex; align-items:center; gap:8px; text-decoration:none; flex-shrink:0; }
     .logo img { height:34px; width:auto; }
     .logo span { font-size:18px; font-weight:900; font-family:'Sora', sans-serif;
-      background:linear-gradient(135deg,#ff4747,#ff8c42);
+      background:linear-gradient(135deg,#123b7a 15%,#1d4ed8 62%,#d29d1e);
       -webkit-background-clip:text; -webkit-text-fill-color:transparent; white-space:nowrap; }
 
     /* ── SEARCH ── */
     .search-wrap { flex:1; max-width:550px; position:relative; margin: 0 15px; }
-    .search-form { display:flex; border:2px solid #eee; border-radius:50px; overflow:hidden; background: #fff; height: 42px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .search-form { display:flex; border:1px solid #d5dfed; border-radius:50px; overflow:hidden; background: #fff; height: 44px; box-shadow: 0 4px 15px rgba(11,31,68,0.06); transition: border-color .2s ease, box-shadow .2s ease; }
+    .search-form:focus-within { border-color:#3972c8; box-shadow:0 0 0 4px rgba(29,78,216,.1); }
     .search-form input { flex:1; padding:0 15px; border:none; outline:none; font-size:13px; background: transparent; font-family: inherit; }
-    .search-form button { padding:0 20px; background:#ff4747; border:none; color:white; font-weight:700; cursor:pointer; font-size: 13px; border-radius: 0 50px 50px 0; }
+    .search-form button { padding:0 22px; background:#174c9c; border:none; color:white; font-weight:800; cursor:pointer; font-size: 13px; border-radius: 0 50px 50px 0; transition: background .2s ease; }
+    .search-form button:hover { background:#103a78; }
 
     /* Search Results Style */
     #search-results {
@@ -62,12 +62,12 @@
     #lang-selector { min-width: 120px; font-size: 12px; padding: 9px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #f8fafc; color: #111827; font-weight: 700; cursor: pointer; transition: all 0.2s ease; }
     #lang-selector:hover { border-color: #cbd5e1; background: #ffffff; }
     .btn-auth { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; text-decoration: none; padding: 9px 16px; border-radius: 50px; transition: all 0.3s ease; text-transform: uppercase; }
-    .btn-login { background: #0f172a; color: white; box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2); }
-    .btn-signup { background: linear-gradient(135deg, #ff4747, #ff8c42); color: white; box-shadow: 0 4px 12px rgba(255, 71, 71, 0.3); }
-    .btn-logout { min-height: 36px; padding: 9px 12px; border: 0; color: #fff; background: #475569; cursor: pointer; font-family: inherit; font-size: 11px; text-transform: none; white-space: nowrap; }
-    .btn-logout:hover { background: #334155; }
+    .btn-login { background: #123b7a; color: white; box-shadow: 0 4px 10px rgba(18, 59, 122, 0.18); }
+    .btn-signup { background: linear-gradient(135deg, #f0c84b, #d9a926); color: #102a54; box-shadow: 0 4px 12px rgba(210, 157, 30, 0.23); }
+    .btn-logout { min-height: 36px; padding: 9px 12px; border: 0; color: #fff; background: #244b7f; cursor: pointer; font-family: inherit; font-size: 11px; text-transform: none; white-space: nowrap; }
+    .btn-logout:hover { background: #123b7a; }
 
-    .site-nav { display: flex; background: linear-gradient(270deg, #ffffff, #f0f9ff, #e5e7eb, #f0f9ff, #ffffff); background-size: 200% 100%; animation: move-left 10s linear infinite; border-bottom: 1px solid #eee; position: relative; }
+    .site-nav { display: flex; background: #fff; border-bottom: 1px solid #e8eef7; position: relative; }
     .site-nav + .cat-preview-container {
       margin-top: 0;
       padding: 0 15px 14px;
@@ -79,7 +79,7 @@
       padding: 10px 16px;
       border-radius: 999px;
       border: none;
-      background: #0f172a;
+      background: #123b7a;
       color: white;
       font-weight: 800;
       cursor: pointer;
@@ -91,7 +91,8 @@
     .header-menu-button:hover,
     .header-menu-button.open {
       transform: translateY(-1px);
-      background: #ff4747;
+      background: #d29d1e;
+      color: #102a54;
       box-shadow: 0 10px 24px rgba(15,23,42,0.16);
     }
     #header-menu-dropdown {
@@ -204,13 +205,14 @@
       font-size: 12px;
     }
     .nav-scroll { display:flex; gap:18px; padding:12px 15px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; align-items: center; }
-    .nav-lnk { text-decoration: none; color: #475569; font-size: 13px; font-weight: 700; transition: 0.3s; }
-    .nav-lnk:hover { color: #ff4747; transform: translateY(-2px); }
+    .nav-lnk { text-decoration: none; color: #334b6f; font-size: 13px; font-weight: 750; transition: color .2s ease, transform .2s ease; }
+    .nav-lnk:hover { color: #174c9c; transform: translateY(-2px); }
 
-    .act-btn { display:flex; flex-direction:column; align-items:center; background:none; border:none; cursor:pointer; color:#333; position:relative; padding: 0; }
+    .act-btn { display:flex; flex-direction:column; align-items:center; background:none; border:none; cursor:pointer; color:#123b7a; position:relative; padding: 5px 8px; border-radius:12px; transition:background .2s ease, color .2s ease; }
+    .act-btn:hover { background:#eef4fd; color:#0e3471; }
     .act-btn[hidden] { display: none; }
     .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-    .cart-badge { position:absolute; top:-7px; right:-7px; background:#ff4747; color:white; border-radius:50%; width:18px; height:18px; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border: 2px solid white; }
+    .cart-badge { position:absolute; top:-3px; right:0; background:#e2b536; color:#102a54; border-radius:50%; width:19px; height:19px; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center; border: 2px solid white; }
 
     .cat-preview-container {
       display: none;
@@ -313,7 +315,7 @@
                     <a href="/signup.html" class="btn-auth btn-signup"><span data-i18n="nav.signup">✨ Enskri</span></a>
                 </div>
                 <div id="userInfo" style="display: none; gap: 8px;">
-                    <a id="btn-merchant-dash" href="/dashboard.html" class="btn-auth btn-login" style="background:#ff4747; display:none;">📊 Dashboard</a>
+                    <a id="btn-merchant-dash" href="/dashboard.html" class="btn-auth btn-login" style="background:#174c9c; display:none;">📊 Dashboard</a>
                     <button type="button" onclick="handleHeaderLogout()" class="btn-auth btn-logout" data-i18n="nav.logout">Dekonekte</button>
                 </div>
                 <button class="act-btn" id="notif-bell-btn" type="button" aria-label="Aktive notifikasyon sou aparèy sa a" title="Aktive notifikasyon sou aparèy sa a" aria-pressed="false">
@@ -352,9 +354,9 @@
     <nav class="site-nav">
         <div class="nav-scroll">
             <a href="/" class="nav-lnk" data-i18n="nav.all_products">Tout Pwodwi</a>
-            <a href="/shop/" class="nav-lnk" style="color:#ff4747; font-weight:900;" data-i18n="nav.shop">🛍️ BOUTIK</a>
-            <a id="nav-sell-link" href="/vendre.html" class="nav-lnk" style="color:#2563eb; font-weight:900; display:none;" data-i18n="nav.sell">🚀 Vann pa w</a>
-            <a href="/affiliate.html" class="nav-lnk" style="color:#10b981; font-weight:900;" data-i18n="nav.affiliate">💸 Afilyasyon</a>
+            <a href="/shop/" class="nav-lnk" data-i18n="nav.shop">🛍️ BOUTIK</a>
+            <a id="nav-sell-link" href="/vendre.html" class="nav-lnk" style="display:none;" data-i18n="nav.sell">🚀 Vann pa w</a>
+            <a href="/affiliate.html" class="nav-lnk" data-i18n="nav.affiliate">💸 Afilyasyon</a>
             {% for cat in site.categories %}
             <a href="{{ cat.url }}" class="nav-lnk"
                data-cat-slug="{{ cat.title | escape }}"

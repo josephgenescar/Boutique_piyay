@@ -118,7 +118,7 @@ serve(async (req) => {
       `
 
       // Send email via send-email function
-      await fetch(`${supabaseUrl}/functions/v1/send-email`, {
+      const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-email`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${supabaseKey}`,
@@ -132,6 +132,11 @@ serve(async (req) => {
           data: { seller_id: seller.id },
         }),
       })
+      if (!emailResponse.ok) {
+        const errorDetails = (await emailResponse.text()).slice(0, 1000)
+        console.error(`Weekly report email failed for seller ${seller.id}:`, errorDetails)
+        throw new Error(`Could not send weekly report email to seller ${seller.id}`)
+      }
 
       // Store notification
       await supabase.from('notifications').insert({
