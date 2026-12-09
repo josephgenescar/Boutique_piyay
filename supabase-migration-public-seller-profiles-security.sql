@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS public.public_seller_profiles (
   is_active_seller boolean NOT NULL DEFAULT true CHECK (is_active_seller IS TRUE),
   whatsapp text,
   whatsapp_number text,
+  seller_zone text,
   address text,
   avatar_url text,
   facebook_url text
@@ -50,17 +51,18 @@ BEGIN
   IF NEW.is_active_seller IS TRUE THEN
     INSERT INTO public.public_seller_profiles (
       id, shop_name, is_active_seller, whatsapp, whatsapp_number,
-      address, avatar_url, facebook_url
+      seller_zone, address, avatar_url, facebook_url
     )
     VALUES (
       NEW.id, NEW.shop_name, NEW.is_active_seller, NEW.whatsapp,
-      NEW.whatsapp_number, NEW.address, NEW.avatar_url, NEW.facebook_url
+      NEW.whatsapp_number, NEW.seller_zone, NEW.address, NEW.avatar_url, NEW.facebook_url
     )
     ON CONFLICT (id) DO UPDATE SET
       shop_name = EXCLUDED.shop_name,
       is_active_seller = EXCLUDED.is_active_seller,
       whatsapp = EXCLUDED.whatsapp,
       whatsapp_number = EXCLUDED.whatsapp_number,
+      seller_zone = EXCLUDED.seller_zone,
       address = EXCLUDED.address,
       avatar_url = EXCLUDED.avatar_url,
       facebook_url = EXCLUDED.facebook_url;
@@ -83,11 +85,11 @@ EXECUTE FUNCTION public.sync_public_seller_profile();
 
 INSERT INTO public.public_seller_profiles (
   id, shop_name, is_active_seller, whatsapp, whatsapp_number,
-  address, avatar_url, facebook_url
+  seller_zone, address, avatar_url, facebook_url
 )
 SELECT
   id, shop_name, is_active_seller, whatsapp, whatsapp_number,
-  address, avatar_url, facebook_url
+  seller_zone, address, avatar_url, facebook_url
 FROM public.profiles
 WHERE is_active_seller IS TRUE
 ON CONFLICT (id) DO UPDATE SET
@@ -95,6 +97,7 @@ ON CONFLICT (id) DO UPDATE SET
   is_active_seller = EXCLUDED.is_active_seller,
   whatsapp = EXCLUDED.whatsapp,
   whatsapp_number = EXCLUDED.whatsapp_number,
+  seller_zone = EXCLUDED.seller_zone,
   address = EXCLUDED.address,
   avatar_url = EXCLUDED.avatar_url,
   facebook_url = EXCLUDED.facebook_url;

@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   points integer DEFAULT 0,
   whatsapp text,
   whatsapp_number text,
+  seller_zone text,
   address text,
   avatar_url text,
   facebook_url text,
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS profiles (
 -- Migration for existing profiles table: add seller/shop fields if missing
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS shop_name text;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS whatsapp_number text;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS seller_zone text;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS address text;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS avatar_url text;
 ALTER TABLE profiles ADD COLUMN IF NOT EXISTS facebook_url text;
@@ -45,6 +47,8 @@ WHERE auth_user.id = profile.id
 
 CREATE INDEX IF NOT EXISTS idx_profiles_is_active_seller ON profiles(is_active_seller);
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON profiles(role);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_profiles_single_admin
+  ON profiles(role) WHERE role = 'admin';
 
 -- 2) Affiliates / referral program
 CREATE TABLE IF NOT EXISTS affiliates (

@@ -19,7 +19,7 @@ CREATE POLICY "Deny anonymous profile reads" ON public.profiles
 CREATE OR REPLACE VIEW public.public_seller_profiles
 WITH (security_barrier = true) AS
 SELECT id, shop_name, is_active_seller, whatsapp, whatsapp_number,
-       address, avatar_url, facebook_url
+       address, avatar_url, facebook_url, seller_zone
 FROM public.profiles
 WHERE is_active_seller = true;
 ALTER VIEW public.public_seller_profiles OWNER TO postgres;

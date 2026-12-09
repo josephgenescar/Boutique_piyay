@@ -7,7 +7,11 @@ const {
 } = require('../netlify/functions/create-order');
 const {
   getAffiliateAccount,
-  readProof
+  readProof,
+  calculateLedgerAccountBalances,
+  calculateAccountBalance,
+  sumPlatformCommission,
+  calculateVendorRegistrationRetained
 } = require('../netlify/functions/marketplace-payments');
 
 test('checkout accepts product IDs and quantities, discarding client money fields', () => {
@@ -155,4 +159,67 @@ test('affiliate dashboard distinguishes missing profiles, wrong roles, and missi
     { data: { role: 'affiliate' }, error: null },
     { data: null, error: { message: 'affiliate table unavailable' } }
   ), userId), /Unable to load affiliate referral record: affiliate table unavailable/);
+});
+
+test('admin account balances separate pending, available, requested, paid, and earned funds', () => {
+  assert.deepEqual(calculateAccountBalance({
+    pending_balance: '20.00',
+    available_balance: '40.00',
+    total_paid_out: '30.00'
+  }, [
+    { status: 'requested', amount: '10.00' },
+    { status: 'approved', amount: '5.00' }
+  ]), {
+    pending_balance: 20,
+    available_balance: 40,
+    requested_payouts: 10,
+    approved_payouts: 5,
+    open_payouts: 15,
+    total_owed: 75,
+    total_paid_out: 30,
+    total_earned: 105
+  });
+});
+
+test('platform income excludes seller balances and subtracts commission refunds', () => {
+  assert.equal(sumPlatformCommission([
+    { id: 'commission-1', entry_type: 'commission', amount: '200.00' },
+    { entry_type: 'sale', amount: '-1000.00' },
+    { id: 'refund-commission-1', entry_type: 'refund', reversal_of: 'commission-1', amount: '-25.00' },
+    { entry_type: 'refund', reverses_entry_type: 'supplier_credit', amount: '-800.00' }
+  ]), 175);
+});
+
+test('system registration income excludes unapproved fees and subtracts affiliate referral credits', () => {
+  assert.equal(calculateVendorRegistrationRetained([
+    { application_id: 'approved-referral', status: 'paid', expected_amount: '1000.00' },
+    { application_id: 'approved-direct', status: 'paid', expected_amount: '1000.00' },
+    { application_id: 'pending', status: 'paid', expected_amount: '1000.00' },
+    { application_id: 'approved-referral', status: 'refunded', expected_amount: '1000.00' }
+  ], new Set(['approved-referral', 'approved-direct']), [
+    { id: 'referral-1', account_type: 'affiliate', entry_type: 'vendor_referral_commission', amount: '375.00' }
+  ]), 1625);
+});
+
+test('Netlify calculates account balances from ledger entries and their latest events', () => {
+  const balances = calculateLedgerAccountBalances([
+    { id: 'pending-sale', account_type: 'supplier', account_id: 'seller-1', entry_type: 'supplier_credit', amount: '100.00', status: 'pending' },
+    { id: 'released-sale', account_type: 'supplier', account_id: 'seller-1', entry_type: 'supplier_credit', amount: '50.00', status: 'pending' },
+    { id: 'paid-out', account_type: 'supplier', account_id: 'seller-1', entry_type: 'payout', amount: '-20.00', status: 'available' },
+    { id: 'affiliate-commission', account_type: 'affiliate', account_id: 'affiliate-1', entry_type: 'affiliate_commission', amount: '30.00', status: 'available' }
+  ], [
+    { id: 'event-1', ledger_entry_id: 'released-sale', status: 'available', created_at: '2026-01-01T00:00:00Z' },
+    { id: 'event-2', ledger_entry_id: 'paid-out', status: 'paid', created_at: '2026-01-02T00:00:00Z' }
+  ]);
+
+  assert.deepEqual(balances.get('supplier:seller-1'), {
+    pending_balance: 100,
+    available_balance: 30,
+    total_paid_out: 20
+  });
+  assert.deepEqual(balances.get('affiliate:affiliate-1'), {
+    pending_balance: 0,
+    available_balance: 30,
+    total_paid_out: 0
+  });
 });

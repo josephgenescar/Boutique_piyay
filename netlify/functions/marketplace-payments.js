@@ -356,16 +356,30 @@ async function getRequest(event, headers) {
       { data: payments, error: paymentError },
       { data: settings },
       { data: payoutHistory, error: historyError },
-      supplierBalanceRows,
-      affiliateBalanceRows,
+      ledgerEntries,
+      ledgerEvents,
+      paidRegistrationRows,
+      allSellerProfiles,
+      allAffiliateAccounts,
       { data: fourPochPayments, error: fourPochPaymentsError },
       { data: registrationPayments, error: registrationPaymentsError }
     ] = await Promise.all([
       supabase.from('marketplace_payments').select('*').or('payment_status.eq.pending_verification,and(payment_status.eq.pending_payment,payment_method.eq.cash)').order('created_at', { ascending: true }).limit(100),
       supabase.from('payment_settings').select('*').eq('id', true).single(),
       supabase.from('payout_requests').select('*').in('status', ['paid', 'rejected']).order('requested_at', { ascending: false }).limit(100),
-      fetchAllRows((offset, end) => supabase.from('supplier_balances').select('supplier_id,pending_balance,available_balance,total_paid_out').order('supplier_id').range(offset, end)),
-      fetchAllRows((offset, end) => supabase.from('affiliate_balances').select('affiliate_id,pending_balance,available_balance,total_paid_out').order('affiliate_id').range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('ledger_entries')
+        .select('id,account_type,account_id,entry_type,amount,status,reversal_of')
+        .in('account_type', ['platform', 'supplier', 'affiliate']).order('id').range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('ledger_entry_events')
+        .select('id,ledger_entry_id,status,created_at').order('created_at').order('id').range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('vendor_registration_payments')
+        .select('application_id,expected_amount,status').eq('status', 'paid')
+        .order('created_at').range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('profiles')
+        .select('id,full_name,email,shop_name').or('role.eq.seller,is_active_seller.eq.true')
+        .order('id').range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('affiliates')
+        .select('id,user_id,referral_code').order('id').range(offset, end)),
       supabase.from('marketplace_payments')
         .select('order_group_id,payment_reference,payment_method,expected_amount,currency,payment_status,provider_transaction_id,provider_checkout_url,customer_name,customer_phone,paid_at,created_at')
         .not('provider_checkout_url', 'is', null).eq('payment_status', 'paid')
@@ -376,6 +390,17 @@ async function getRequest(event, headers) {
     ]);
     if (paymentError) throw paymentError;
     if (historyError) throw historyError;
+
+    const approvedApplicationIds = new Set(await fetchAllRows((offset, end) => supabase.from('vendor_applications')
+      .select('id').eq('status', 'approved').order('id').range(offset, end))
+      .then((applications) => applications.map((application) => application.id)));
+    const accountBalancesByKey = calculateLedgerAccountBalances(ledgerEntries, ledgerEvents);
+    const platformCommissionTotal = sumPlatformCommission(ledgerEntries);
+    const vendorRegistrationRetained = calculateVendorRegistrationRetained(
+      paidRegistrationRows,
+      approvedApplicationIds,
+      ledgerEntries
+    );
 
     const payouts = await fetchAllRows((offset, end) => supabase.from('payout_requests')
       .select('*').in('status', ['requested', 'approved']).order('requested_at', { ascending: true }).order('id').range(offset, end));
@@ -409,44 +434,54 @@ async function getRequest(event, headers) {
         registrationPaymentsErrorMessage = error.message || 'Pa kapab chaje detay nouvo machann yo.';
       }
     }
-    const supplierIds = [...new Set([...payouts, ...(payoutHistory || [])].map((payout) => payout.supplier_id).filter(Boolean))];
-    const affiliateIds = [...new Set([...payouts, ...(payoutHistory || [])].map((payout) => payout.affiliate_id).filter(Boolean))];
-    const [supplierProfilesResult, affiliateAccountsResult] = await Promise.all([
-      supplierIds.length
-        ? supabase.from('profiles').select('id,full_name,email,shop_name').in('id', supplierIds)
-        : Promise.resolve({ data: [], error: null }),
-      affiliateIds.length
-        ? supabase.from('affiliates').select('id,user_id').in('id', affiliateIds)
-        : Promise.resolve({ data: [], error: null })
-    ]);
-    if (supplierProfilesResult.error) throw supplierProfilesResult.error;
-    if (affiliateAccountsResult.error) throw affiliateAccountsResult.error;
-
-    const affiliateAccounts = affiliateAccountsResult.data || [];
+    const supplierIds = [...new Set([
+      ...(allSellerProfiles || []).map((profile) => profile.id),
+      ...(ledgerEntries || []).filter((entry) => entry.account_type === 'supplier').map((entry) => entry.account_id),
+      ...[...payouts, ...(payoutHistory || [])].map((payout) => payout.supplier_id)
+    ].filter(Boolean))];
+    const sellerProfileIds = new Set((allSellerProfiles || []).map((profile) => profile.id));
+    const missingSupplierProfileIds = supplierIds.filter((id) => !sellerProfileIds.has(id));
+    const missingSupplierProfiles = missingSupplierProfileIds.length
+      ? await fetchAllRows((offset, end) => supabase.from('profiles')
+        .select('id,full_name,email,shop_name').in('id', missingSupplierProfileIds)
+        .order('id').range(offset, end))
+      : [];
+    const supplierProfiles = [...(allSellerProfiles || []), ...missingSupplierProfiles];
+    const supplierProfilesById = new Map(supplierProfiles.map((profile) => [profile.id, profile]));
+    const affiliateIds = [...new Set([
+      ...(allAffiliateAccounts || []).map((affiliate) => affiliate.id),
+      ...(ledgerEntries || []).filter((entry) => entry.account_type === 'affiliate').map((entry) => entry.account_id),
+      ...[...payouts, ...(payoutHistory || [])].map((payout) => payout.affiliate_id)
+    ].filter(Boolean))];
+    const affiliateAccountsById = new Map((allAffiliateAccounts || []).map((affiliate) => [affiliate.id, affiliate]));
+    const missingAffiliateIds = affiliateIds.filter((id) => !affiliateAccountsById.has(id));
+    const missingAffiliateAccounts = missingAffiliateIds.length
+      ? await fetchAllRows((offset, end) => supabase.from('affiliates')
+        .select('id,user_id,referral_code').in('id', missingAffiliateIds)
+        .order('id').range(offset, end))
+      : [];
+    missingAffiliateAccounts.forEach((affiliate) => affiliateAccountsById.set(affiliate.id, affiliate));
+    const affiliateAccounts = [...affiliateAccountsById.values()];
     const affiliateUserIds = [...new Set(affiliateAccounts.map((affiliate) => affiliate.user_id).filter(Boolean))];
     const affiliateProfilesResult = affiliateUserIds.length
       ? await supabase.from('profiles').select('id,full_name,email').in('id', affiliateUserIds)
       : { data: [], error: null };
     if (affiliateProfilesResult.error) throw affiliateProfilesResult.error;
 
-    const supplierProfilesById = new Map((supplierProfilesResult.data || []).map((profile) => [profile.id, profile]));
-    const affiliateAccountsById = new Map(affiliateAccounts.map((affiliate) => [affiliate.id, affiliate]));
     const affiliateProfilesById = new Map((affiliateProfilesResult.data || []).map((profile) => [profile.id, profile]));
-    const supplierBalancesById = new Map((supplierBalanceRows || []).map((balance) => [balance.supplier_id, balance]));
-    const affiliateBalancesById = new Map((affiliateBalanceRows || []).map((balance) => [balance.affiliate_id, balance]));
+    const getAccountBalance = (accountType, accountId) => accountBalancesByKey.get(`${accountType}:${accountId}`)
+      || { pending_balance: 0, available_balance: 0, total_paid_out: 0 };
     const payoutTotals = {
       supplier: { pending_balance: 0, available_balance: 0, total_paid_out: 0, requested_payouts: 0, approved_payouts: 0, open_payouts: 0, total_owed: 0 },
       affiliate: { pending_balance: 0, available_balance: 0, total_paid_out: 0, requested_payouts: 0, approved_payouts: 0, open_payouts: 0, total_owed: 0 }
     };
-    for (const balance of supplierBalanceRows || []) {
-      payoutTotals.supplier.pending_balance += Number(balance.pending_balance || 0);
-      payoutTotals.supplier.available_balance += Number(balance.available_balance || 0);
-      payoutTotals.supplier.total_paid_out += Number(balance.total_paid_out || 0);
-    }
-    for (const balance of affiliateBalanceRows || []) {
-      payoutTotals.affiliate.pending_balance += Number(balance.pending_balance || 0);
-      payoutTotals.affiliate.available_balance += Number(balance.available_balance || 0);
-      payoutTotals.affiliate.total_paid_out += Number(balance.total_paid_out || 0);
+    for (const [key, balance] of accountBalancesByKey) {
+      const accountType = key.slice(0, key.indexOf(':'));
+      const totals = payoutTotals[accountType];
+      if (!totals) continue;
+      totals.pending_balance += balance.pending_balance;
+      totals.available_balance += balance.available_balance;
+      totals.total_paid_out += balance.total_paid_out;
     }
     const enrichPayout = (payout) => {
       const isAffiliate = payout.account_type === 'affiliate';
@@ -454,9 +489,7 @@ async function getRequest(event, headers) {
       const profile = isAffiliate
         ? affiliateProfilesById.get(affiliate?.user_id)
         : supplierProfilesById.get(payout.supplier_id);
-      const balance = isAffiliate
-        ? affiliateBalancesById.get(payout.affiliate_id)
-        : supplierBalancesById.get(payout.supplier_id);
+      const balance = getAccountBalance(isAffiliate ? 'affiliate' : 'supplier', isAffiliate ? payout.affiliate_id : payout.supplier_id);
       return {
         ...payout,
         owner_name: profile?.full_name || profile?.shop_name || profile?.email || null,
@@ -480,6 +513,28 @@ async function getRequest(event, headers) {
     for (const totals of Object.values(payoutTotals)) {
       totals.total_owed = totals.pending_balance + totals.available_balance + totals.open_payouts;
     }
+    const supplierAccounts = supplierProfiles.map((profile) => ({
+      supplier_id: profile.id,
+      shop_name: profile.shop_name || profile.full_name || 'Boutik san non',
+      email: profile.email || '',
+      ...calculateAccountBalance(
+        getAccountBalance('supplier', profile.id),
+        detailedPayouts.filter((payout) => payout.account_type === 'supplier' && payout.supplier_id === profile.id)
+      )
+    })).sort((a, b) => b.total_owed - a.total_owed || a.shop_name.localeCompare(b.shop_name));
+    const affiliateAccountsWithBalances = affiliateAccounts.map((affiliate) => {
+      const profile = affiliateProfilesById.get(affiliate.user_id);
+      return {
+        affiliate_id: affiliate.id,
+        referral_code: affiliate.referral_code || '',
+        owner_name: profile?.full_name || profile?.email || 'Afilye san non',
+        email: profile?.email || '',
+        ...calculateAccountBalance(
+          getAccountBalance('affiliate', affiliate.id),
+          detailedPayouts.filter((payout) => payout.account_type === 'affiliate' && payout.affiliate_id === affiliate.id)
+        )
+      };
+    }).sort((a, b) => b.total_owed - a.total_owed || a.owner_name.localeCompare(b.owner_name));
 
     const rows = await Promise.all((payments || []).map(async (payment) => {
       if (!payment.payment_proof_path) return { ...payment, ...(attributionByGroup.get(payment.order_group_id) || {}), proof_url: null };
@@ -496,6 +551,13 @@ async function getRequest(event, headers) {
       payouts: detailedPayouts,
       payout_history: detailedPayoutHistory,
       payout_totals: payoutTotals,
+      supplier_accounts: supplierAccounts,
+      affiliate_accounts: affiliateAccountsWithBalances,
+      platform_money: {
+        marketplace_commission: platformCommissionTotal,
+        vendor_registration_retained: vendorRegistrationRetained,
+        total_earned: platformCommissionTotal + vendorRegistrationRetained
+      },
       settings
     }, headers);
   }
@@ -1019,6 +1081,105 @@ async function fetchAllRows(buildQuery) {
   }
 }
 
+function moneyToCents(value, field) {
+  const amount = Number(value ?? 0);
+  if (!Number.isFinite(amount)) throw new TypeError(`Invalid financial amount: ${field}`);
+  const cents = Math.round(amount * 100);
+  if (!Number.isSafeInteger(cents)) throw new RangeError(`Financial amount is out of range: ${field}`);
+  return cents;
+}
+
+function calculateLedgerAccountBalances(entries = [], events = []) {
+  const latestStatusByEntryId = new Map();
+  for (const event of events) {
+    const current = latestStatusByEntryId.get(event.ledger_entry_id);
+    const eventTime = Date.parse(event.created_at);
+    const currentTime = current ? Date.parse(current.created_at) : -Infinity;
+    if (!current || eventTime > currentTime || (eventTime === currentTime && event.id.localeCompare(current.id) > 0)) {
+      latestStatusByEntryId.set(event.ledger_entry_id, event);
+    }
+  }
+
+  const balances = new Map();
+  for (const entry of entries) {
+    if (!['supplier', 'affiliate'].includes(entry.account_type) || !entry.account_id) continue;
+    const status = latestStatusByEntryId.get(entry.id)?.status || entry.status;
+    const key = `${entry.account_type}:${entry.account_id}`;
+    const balance = balances.get(key) || { pendingCents: 0, availableCents: 0, paidOutCents: 0 };
+    const amount = moneyToCents(entry.amount, 'ledger_entry');
+    if (status === 'pending') balance.pendingCents += amount;
+    if (status === 'available' || (entry.entry_type === 'payout' && status === 'paid')) {
+      balance.availableCents += amount;
+    }
+    if (entry.entry_type === 'payout' && status === 'paid') balance.paidOutCents -= amount;
+    balances.set(key, balance);
+  }
+
+  return new Map([...balances].map(([key, balance]) => [key, {
+    pending_balance: balance.pendingCents / 100,
+    available_balance: balance.availableCents / 100,
+    total_paid_out: balance.paidOutCents / 100
+  }]));
+}
+
+function calculateAccountBalance(balance, openPayouts = []) {
+  const pending = moneyToCents(balance?.pending_balance, 'pending_balance');
+  const available = moneyToCents(balance?.available_balance, 'available_balance');
+  const paidOut = moneyToCents(balance?.total_paid_out, 'total_paid_out');
+  const requested = openPayouts
+    .filter((payout) => payout.status === 'requested')
+    .reduce((sum, payout) => sum + moneyToCents(payout.amount, 'requested_payout'), 0);
+  const approved = openPayouts
+    .filter((payout) => payout.status === 'approved')
+    .reduce((sum, payout) => sum + moneyToCents(payout.amount, 'approved_payout'), 0);
+  const open = requested + approved;
+  const owed = pending + available + open;
+
+  return {
+    pending_balance: pending / 100,
+    available_balance: available / 100,
+    requested_payouts: requested / 100,
+    approved_payouts: approved / 100,
+    open_payouts: open / 100,
+    total_owed: owed / 100,
+    total_paid_out: paidOut / 100,
+    total_earned: (owed + paidOut) / 100
+  };
+}
+
+function sumPlatformCommission(entries = []) {
+  const entryTypesById = new Map(entries.map((entry) => [entry.id, entry.entry_type]));
+  const cents = entries.reduce((sum, entry) => {
+    if (entry.entry_type === 'commission') return sum + moneyToCents(entry.amount, 'platform_commission');
+    if (entry.entry_type === 'refund'
+      && (entry.reverses_entry_type || entryTypesById.get(entry.reversal_of)) === 'commission') {
+      return sum + moneyToCents(entry.amount, 'platform_commission_refund');
+    }
+    return sum;
+  }, 0);
+  return cents / 100;
+}
+
+function calculateVendorRegistrationRetained(payments = [], approvedApplicationIds = new Set(), affiliateEntries = []) {
+  const registrationGross = payments.reduce((sum, payment) => {
+    if (payment.status !== 'paid' || !approvedApplicationIds.has(payment.application_id)) return sum;
+    return sum + moneyToCents(payment.expected_amount, 'vendor_registration_payment');
+  }, 0);
+  const affiliateEntryTypesById = new Map(affiliateEntries.map((entry) => [entry.id, entry.entry_type]));
+  const affiliateReferralCents = affiliateEntries.reduce((sum, entry) => {
+    if (entry.account_type && entry.account_type !== 'affiliate') return sum;
+    if (entry.entry_type === 'vendor_referral_commission') {
+      return sum + moneyToCents(entry.amount, 'vendor_referral_commission');
+    }
+    if (entry.entry_type === 'refund'
+      && (entry.reverses_entry_type || affiliateEntryTypesById.get(entry.reversal_of)) === 'vendor_referral_commission') {
+      return sum + moneyToCents(entry.amount, 'vendor_referral_refund');
+    }
+    return sum;
+  }, 0);
+  return (registrationGross - affiliateReferralCents) / 100;
+}
+
 async function getAffiliateAccount(database, userId) {
   const { data: profile, error: profileError } = await database.from('profiles')
     .select('role').eq('id', userId).maybeSingle();
@@ -1046,3 +1207,7 @@ exports.normalizeWhatsAppNumber = normalizeWhatsAppNumber;
 exports.getHeaderValue = getHeaderValue;
 exports.readProof = readProof;
 exports.getAffiliateAccount = getAffiliateAccount;
+exports.calculateLedgerAccountBalances = calculateLedgerAccountBalances;
+exports.calculateAccountBalance = calculateAccountBalance;
+exports.sumPlatformCommission = sumPlatformCommission;
+exports.calculateVendorRegistrationRetained = calculateVendorRegistrationRetained;

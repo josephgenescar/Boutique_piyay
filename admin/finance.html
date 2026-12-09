@@ -153,6 +153,22 @@
     .payout-group h3 { margin:0 0 3px; color:var(--finance-ink); font-size:15px; }
     .payout-group > p { margin:0 0 12px; color:var(--finance-muted); font-size:11px; }
     .payout-group .grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .platform-money-summary { margin:14px 0 20px; padding:17px; border:1px solid #cfe0d5; border-left:5px solid #24664f; border-radius:14px; background:#f1f8f3; }
+    .platform-money-summary h3 { margin:0 0 5px; color:#204e3a; font-size:16px; }
+    .platform-money-summary p { margin:0 0 12px; color:#52655c; font-size:12px; }
+    .platform-money-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .platform-money-values > div { padding:11px; border:1px solid #dce9df; border-radius:10px; background:#fff; }
+    .platform-money-values span { display:block; color:#52655c; font-size:10px; font-weight:700; }
+    .platform-money-values strong { display:block; margin-top:5px; color:#1e4537; font-size:17px; overflow-wrap:anywhere; }
+    .account-balance-panel { margin:16px 0; padding:15px; border:1px solid var(--finance-line); border-radius:14px; background:#fff; }
+    .account-balance-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+    .account-balance-heading h3 { margin:0; color:var(--finance-ink); font-size:15px; }
+    .account-balance-heading p { margin:3px 0 0; color:var(--finance-muted); font-size:11px; }
+    .account-balance-search { width:min(100%,290px); }
+    .account-balance-table { min-width:920px; }
+    .account-balance-table td:not(:first-child), .account-balance-table th:not(:first-child) { text-align:right; white-space:nowrap; }
+    .account-balance-table td:first-child strong, .account-balance-table td:first-child small { display:block; }
+    .account-balance-table td:first-child small { color:var(--finance-muted); font-size:10px; }
     .payout-group .metric { min-width:0; min-height:88px; padding:10px; border:1px solid #e5ece8; border-left:3px solid #729884; border-radius:10px; background:#fff; }
     .payout-group .metric[data-tone="available"] { border-left-color:#31805b; background:#f1f8f3; }
     .payout-group .metric[data-tone="pending"] { border-left-color:#d89a36; background:#fff9ed; }
@@ -174,7 +190,7 @@
     #reportMetrics .metric strong { color:#245441; }
     #pageStatus:not(:empty) { position:sticky; bottom:10px; z-index:2; padding:12px 16px; border:1px solid #c9ded0; border-radius:12px; background:#f1f8f3; box-shadow:0 5px 16px rgba(24,60,54,.12); }
     @media(max-width:850px) { .finance-workflow { grid-template-columns:repeat(2,minmax(0,1fr)); } .finance-alerts { grid-template-columns:repeat(2,minmax(0,1fr)); } .payout-groups { grid-template-columns:1fr; } }
-    @media(max-width:600px) { #financeApp > section { padding:15px; border-radius:14px; } .finance-intro { padding:18px; border-radius:15px; } .finance-workflow { gap:8px; margin-top:12px; } .workflow-step { min-height:92px; padding:9px; } .payout-group { padding:11px; } .payout-group .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .settings-example { grid-template-columns:1fr; } .section-heading { align-items:flex-start; } .tracking-pagination { justify-content:center; flex-wrap:wrap; } .finance-alerts { gap:7px; } .finance-alert { align-items:flex-start; padding:9px; } .finance-alert .alert-count { flex-basis:28px; width:28px; height:28px; font-size:13px; } .payment-attribution { grid-template-columns:1fr; } .finance-alert-header { align-items:flex-start; flex-direction:column; } .finance-nav button { padding:8px 10px; font-size:11px; } .finance-overview { padding:14px; } .overview-key { display:grid; gap:5px; } }
+    @media(max-width:600px) { #financeApp > section { padding:15px; border-radius:14px; } .finance-intro { padding:18px; border-radius:15px; } .finance-workflow { gap:8px; margin-top:12px; } .workflow-step { min-height:92px; padding:9px; } .payout-group { padding:11px; } .payout-group .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .platform-money-values { grid-template-columns:1fr; } .settings-example { grid-template-columns:1fr; } .section-heading { align-items:flex-start; } .tracking-pagination { justify-content:center; flex-wrap:wrap; } .finance-alerts { gap:7px; } .finance-alert { align-items:flex-start; padding:9px; } .finance-alert .alert-count { flex-basis:28px; width:28px; height:28px; font-size:13px; } .payment-attribution { grid-template-columns:1fr; } .finance-alert-header { align-items:flex-start; flex-direction:column; } .finance-nav button { padding:8px 10px; font-size:11px; } .finance-overview { padding:14px; } .overview-key { display:grid; gap:5px; } }
   </style>
 </head>
 <body>
@@ -270,7 +286,36 @@
           3. Apre transfè a reyisi, retounen sou menm demann lan, peze <strong>Make transfè a peye</strong>, epi antre referans tranzaksyon an.<br>
           Si demann lan pa bon, peze <strong>Rejte ak rezon</strong>. Pa make yon transfè peye anvan ou fin voye lajan an.
         </div>
+        <div class="platform-money-summary">
+          <h3>Pati sistèm nan kenbe</h3>
+          <p>Sa se revni nèt ki anrejistre pou Boutique Piyay; se pa yon lekti balans MonCash/bank. Lajan vandè ak afilye yo parèt apa anba a, pou w pa konte yo kòm lajan sistèm nan.</p>
+          <div class="platform-money-values" id="platformMoneyValues" aria-live="polite"></div>
+        </div>
         <div class="payout-groups" id="payoutMetrics"></div>
+        <div class="account-balance-panel">
+          <div class="account-balance-heading">
+            <div><h3>Balans chak machann</h3><p>Total touche, sa ki an atant, sa ki disponib, retrè, sa ki rete pou peye.</p></div>
+            <input id="supplierBalanceSearch" class="account-balance-search" type="search" placeholder="Chèche machann...">
+          </div>
+          <div class="table-wrap">
+            <table class="account-balance-table">
+              <thead><tr><th>Machann</th><th>Total nèt touche</th><th>An atant</th><th>Disponib</th><th>Retrè louvri</th><th>Rete pou peye</th><th>Deja peye</th></tr></thead>
+              <tbody id="supplierBalanceRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="account-balance-panel">
+          <div class="account-balance-heading">
+            <div><h3>Balans chak afilye</h3><p>Gen ladan l komisyon sou lavant ak komisyon referans machann.</p></div>
+            <input id="affiliateBalanceSearch" class="account-balance-search" type="search" placeholder="Chèche afilye oswa kòd...">
+          </div>
+          <div class="table-wrap">
+            <table class="account-balance-table">
+              <thead><tr><th>Afilye</th><th>Total nèt touche</th><th>An atant</th><th>Disponib</th><th>Retrè louvri</th><th>Rete pou peye</th><th>Deja peye</th></tr></thead>
+              <tbody id="affiliateBalanceRows"></tbody>
+            </table>
+          </div>
+        </div>
         <h3 class="section-subhead">Demann retrè pou trete</h3>
         <div id="payoutQueue"></div>
         <h3 class="section-subhead">Istorik retrè ki deja peye oswa rejte</h3>
@@ -298,8 +343,8 @@
           <div><label for="payment_expiry_hours">Tan peman an rete valab (èdtan)</label><input id="payment_expiry_hours" type="number" min="1" max="168"><small class="field-help">Apre tan sa a, demann peman an ekspire.</small></div>
           <div><label for="refund_hold_days">Tan pou kenbe lajan an (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"><small class="field-help">Lajan an rete “an atant” pandan peryòd pwoteksyon sa a.</small></div>
           <div><label for="minimum_payout">Montan minimòm yon retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"><small class="field-help">Pi piti montan vandè/afilye ka mande pou retire.</small></div>
-          <div><label for="default_commission_rate">Komisyon total sou pri pwodwi a (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"><small class="field-help">Avèk yon afilye, ladan l gen 30% pou afilye a ak 15% pou platfòm nan.</small></div>
-          <div><label for="default_affiliate_rate">Pati afilye nan komisyon total la (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.00000001"><small class="field-help">Se pousantaj komisyon total la, se pa pousantaj pri pwodwi a. Default la ekivalan ak 30% pri pwodwi a sou yon komisyon 45%.</small></div>
+          <div><label for="default_commission_rate">Komisyon total sou pri pwodwi a (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"><small class="field-help">Se pousantaj sa a ki divize ant platfòm nan ak afilye a lè gen afilye.</small></div>
+          <div><label for="default_affiliate_rate">Pati afilye nan komisyon total la (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.00000001"><small class="field-help">Se pousantaj komisyon total la, se pa pousantaj pri pwodwi a. Gade egzanp ki anba a.</small></div>
           <div style="align-self:end"><button type="submit">Anrejistre paramèt</button></div>
         </form>
         <div class="settings-example"><div><strong>Egzanp kalkil pou yon pwodwi 100 HTG</strong><br><span id="commissionExampleText"></span></div><span class="example-math" id="commissionExampleMath"></span></div>
@@ -341,6 +386,8 @@
   const sup = sharedAdminClient || window.supabase.createClient(SUP_URL, [keyParts[0], ...keyParts.slice(-2)].join('.'));
   let accessToken = '';
   let payoutById = new Map();
+  let supplierAccountRows = [];
+  let affiliateAccountRows = [];
   let orderTrackingPage = 1;
   let orderTrackingTotal = 0;
   let settingsFormDirty = false;
@@ -373,6 +420,8 @@
     document.getElementById('downloadCsv').addEventListener('click', downloadCsv);
     document.getElementById('refundOrderButton').addEventListener('click', refundOrder);
     document.getElementById('trackingStatus').addEventListener('change', () => loadOrderTracking(1));
+    document.getElementById('supplierBalanceSearch').addEventListener('input', renderAccountBalances);
+    document.getElementById('affiliateBalanceSearch').addEventListener('input', renderAccountBalances);
     document.getElementById('reloadOrderTracking').addEventListener('click', () => loadOrderTracking(orderTrackingPage));
     document.getElementById('default_commission_rate').addEventListener('input', updateCommissionExample);
     document.getElementById('default_affiliate_rate').addEventListener('input', updateCommissionExample);
@@ -540,6 +589,9 @@
 
   async function loadAdmin() {
     const data = await api('/.netlify/functions/marketplace-payments?view=admin');
+    if (!data.platform_money || !Array.isArray(data.supplier_accounts) || !Array.isArray(data.affiliate_accounts)) {
+      throw new Error('Done finans yo pa konplè. Rafrechi paj la oswa kontakte sipò.');
+    }
     renderFinanceAlerts(data);
     renderFourPochPayments(data.fourpoch_payments || []);
     renderVendorRegistrationPayments(data.vendor_registration_payments || []);
@@ -587,6 +639,15 @@
             <small>${esc(metric.help)}</small>
           </div>`).join('')}</div>
       </div>`).join('');
+    const platformMoney = data.platform_money;
+    document.getElementById('platformMoneyValues').innerHTML = [
+      { label:'Komisyon platfòm sou lavant', value:platformMoney.marketplace_commission },
+      { label:'Frè enskripsyon machann ki rete pou sistèm nan', value:platformMoney.vendor_registration_retained },
+      { label:'Total revni sistèm anrejistre', value:platformMoney.total_earned }
+    ].map((item) => `<div><span>${esc(item.label)}</span><strong>${money(item.value)}</strong></div>`).join('');
+    supplierAccountRows = data.supplier_accounts;
+    affiliateAccountRows = data.affiliate_accounts;
+    renderAccountBalances();
 
     const payouts = data.payouts || [];
     payoutById = new Map(payouts.map((payout) => [payout.id, payout]));
@@ -620,6 +681,26 @@
       document.getElementById('default_affiliate_rate').value = (Number(settings.default_affiliate_rate || 0) * 100).toFixed(8);
     }
     updateCommissionExample();
+  }
+
+  function renderAccountBalances() {
+    const renderRows = (bodyId, accounts, searchId, titleKey, subtitleFor) => {
+      const body = document.getElementById(bodyId);
+      const query = document.getElementById(searchId).value.trim().toLocaleLowerCase();
+      const filtered = accounts.filter((account) => `${account[titleKey]} ${subtitleFor(account)}`.toLocaleLowerCase().includes(query));
+      body.innerHTML = filtered.length ? filtered.map((account) => `
+        <tr>
+          <td><strong>${esc(account[titleKey])}</strong><small>${esc(subtitleFor(account))}</small></td>
+          <td>${money(account.total_earned)}</td>
+          <td>${money(account.pending_balance)}</td>
+          <td>${money(account.available_balance)}</td>
+          <td>${money(account.open_payouts)}</td>
+          <td><strong>${money(account.total_owed)}</strong></td>
+          <td>${money(account.total_paid_out)}</td>
+        </tr>`).join('') : `<tr><td colspan="7" class="subtle">${accounts.length ? 'Pa gen rezilta pou rechèch sa a.' : 'Pa gen kont ki anrejistre.'}</td></tr>`;
+    };
+    renderRows('supplierBalanceRows', supplierAccountRows, 'supplierBalanceSearch', 'shop_name', (account) => account.email || 'Imèl pa disponib');
+    renderRows('affiliateBalanceRows', affiliateAccountRows, 'affiliateBalanceSearch', 'owner_name', (account) => [account.email, account.referral_code ? `Kòd: ${account.referral_code}` : ''].filter(Boolean).join(' · ') || 'Imèl pa disponib');
   }
 
   function updateCommissionExample() {
@@ -865,7 +946,9 @@
   window.loadOrderTracking = loadOrderTracking;
   window.reviewDeliveryProof = reviewDeliveryProof;
   init().then(reportEmbeddedHeight).catch((error) => {
-    document.getElementById('authMessage').textContent = error.message;
+    const authMessage = document.getElementById('authMessage');
+    authMessage.textContent = error.message;
+    authMessage.hidden = false;
     reportEmbeddedHeight();
   });
 </script>
