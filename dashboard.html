@@ -1659,7 +1659,13 @@
         const now = new Date();
         const expiredProducts = prods
             .filter(p => p.is_flash_sale === true && p.flash_start_at)
-            .filter(p => (now - new Date(p.flash_start_at)) / (1000 * 60 * 60) >= 24);
+            .filter(p => {
+                const startValue = String(p.flash_start_at || '');
+                const normalizedStart = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue)
+                    ? startValue
+                    : `${startValue}Z`;
+                return (now - new Date(normalizedStart)) / (1000 * 60 * 60) >= 24;
+            });
 
         if (expiredProducts.length === 0) return false;
 
@@ -1728,6 +1734,7 @@
                     <div class="prod-body">
                         <div class="prod-name">${p.title}</div>
                         <div class="prod-price">${p.price} <span>HTG</span> ${isFlashActive && p.old_price ? `<span style="text-decoration:line-through;color:#888;font-size:11px;margin-left:8px;">${p.old_price} HTG</span>` : ''}</div>
+                        <div style="font-size:11px; font-weight:800; color:${Number(p.stock) > 0 ? '#13744c' : '#b42338'};">${Number(p.stock) > 0 ? `${Number(p.stock)} an stok` : 'Rupture de stock'}</div>
                         ${isFlashActive ? `<div style="font-size:9px; color:var(--primary); font-weight:700;">24h Flash Sale aktif</div>` : ''}
                     </div>
                     <div class="prod-actions">
@@ -1785,8 +1792,13 @@
                 flash_start_at: null
             };
             if (restoredPrice !== null) updateData.price = restoredPrice;
-            await supD.from('user_products').update(updateData).eq('id', id);
-            loadAll(); return;
+            const { error } = await supD.from('user_products').update(updateData).eq('id', id);
+            if (error) {
+                alert(`❌ Nou pa t ka retire pwodwi a nan Vante Flash: ${error.message}`);
+                return;
+            }
+            loadAll();
+            return;
         }
 
         // 🚀 Tcheke limit 3 pwodwi aktyèlman nan Vante Flash (24h sèlman)
@@ -1811,12 +1823,16 @@
             return;
         }
 
-        await supD.from('user_products').update({
+        const { error: flashError } = await supD.from('user_products').update({
             old_price: currentPrice,
             price: flashPriceValue,
             is_flash_sale: true,
             flash_start_at: new Date().toISOString()
         }).eq('id', id);
+        if (flashError) {
+            alert(`❌ Nou pa t ka aktive Vante Flash la: ${flashError.message}`);
+            return;
+        }
         loadAll();
     }
 

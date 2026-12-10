@@ -2186,11 +2186,14 @@ title: Akèy - Boutique Piyay
       filterHomeProducts();
 
       const flashProds = allProducts.filter(p => {
-        if (p.is_flash_sale === true && p.flash_start_at) {
-          const diffH = (now - new Date(p.flash_start_at)) / 3600000;
-          return diffH < 24;
-        }
-        return false;
+        const oldPrice = Number(p.old_price);
+        const price = Number(p.price);
+        const stock = Number(p.stock);
+        return Number.isFinite(oldPrice)
+          && Number.isFinite(price)
+          && oldPrice > price
+          && Number.isFinite(stock)
+          && stock > 0;
       });
       updateHomeHeroProducts(allProducts);
 
@@ -2540,11 +2543,24 @@ title: Akèy - Boutique Piyay
   }
 
   function hasActiveHomeDiscount(product) {
-    const start = new Date(product.flash_start_at).getTime();
+    const oldPrice = Number(product.old_price);
+    const price = Number(product.price);
+    if (!Number.isFinite(oldPrice) || !Number.isFinite(price) || oldPrice <= price) {
+      return false;
+    }
+    if (product.is_flash_sale !== true) {
+      return true;
+    }
+    const startValue = String(product.flash_start_at || '');
+    const normalizedStart = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue)
+      ? startValue
+      : `${startValue}Z`;
+    const start = new Date(normalizedStart).getTime();
+    if (!Number.isFinite(start)) {
+      return true;
+    }
     const age = Date.now() - start;
-    return product.is_flash_sale === true && Number.isFinite(start)
-      && age >= 0 && age < 24 * 60 * 60 * 1000
-      && Number(product.old_price) > Number(product.price);
+    return age >= 0 && age < 24 * 60 * 60 * 1000;
   }
 
   function renderHomeProductCategories() {

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.vendor_applications (
   shop_name text NOT NULL,
   whatsapp_number text NOT NULL,
   address text,
+  seller_zone text,
   product_categories text NOT NULL,
   product_description text NOT NULL,
   status text NOT NULL DEFAULT 'pending'
@@ -111,7 +112,7 @@ BEGIN
 
   INSERT INTO public.profiles (
     id, email, full_name, role, is_active_seller, shop_name,
-    whatsapp_number, address
+      whatsapp_number, address, seller_zone
   ) VALUES (
     NEW.id,
     NEW.email,
@@ -120,7 +121,14 @@ BEGIN
     false,
     CASE WHEN requested_role = 'seller' THEN NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'shop_name'), '') ELSE NULL END,
     CASE WHEN requested_role = 'seller' THEN NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'whatsapp_number'), '') ELSE NULL END,
-    CASE WHEN requested_role = 'seller' THEN NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), '') ELSE NULL END
+    CASE WHEN requested_role = 'seller' THEN COALESCE(
+      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'seller_zone'), ''),
+      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), '')
+    ) ELSE NULL END,
+    CASE WHEN requested_role = 'seller' THEN COALESCE(
+      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'seller_zone'), ''),
+      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), '')
+    ) ELSE NULL END
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
@@ -129,13 +137,14 @@ BEGIN
     is_active_seller = false,
     shop_name = EXCLUDED.shop_name,
     whatsapp_number = EXCLUDED.whatsapp_number,
-    address = EXCLUDED.address;
+    address = EXCLUDED.address,
+    seller_zone = EXCLUDED.seller_zone;
 
   IF requested_role = 'seller' THEN
     DELETE FROM public.affiliates WHERE user_id = NEW.id;
 
     INSERT INTO public.vendor_applications (
-      user_id, email, full_name, shop_name, whatsapp_number, address,
+      user_id, email, full_name, shop_name, whatsapp_number, address, seller_zone,
       product_categories, product_description
     ) VALUES (
       NEW.id,
@@ -143,7 +152,14 @@ BEGIN
       COALESCE(applicant_name, NEW.email),
       NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'shop_name'), ''),
       NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'whatsapp_number'), ''),
-      NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), ''),
+      COALESCE(
+        NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'seller_zone'), ''),
+        NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), '')
+      ),
+      COALESCE(
+        NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'seller_zone'), ''),
+        NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'address'), '')
+      ),
       NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'product_categories'), ''),
       NULLIF(BTRIM(NEW.raw_user_meta_data ->> 'product_description'), '')
     )
@@ -153,6 +169,7 @@ BEGIN
       shop_name = EXCLUDED.shop_name,
       whatsapp_number = EXCLUDED.whatsapp_number,
       address = EXCLUDED.address,
+      seller_zone = EXCLUDED.seller_zone,
       product_categories = EXCLUDED.product_categories,
       product_description = EXCLUDED.product_description,
       status = 'pending',

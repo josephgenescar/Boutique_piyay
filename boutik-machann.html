@@ -349,7 +349,7 @@ title: Boutik Vendeur - Boutique Piyay
         const sellerPhone = String(prof.whatsapp_number || prof.whatsapp || '').replace(/\D/g, '');
         const contactButton = document.getElementById('bm-wa-btn-static');
         if (sellerPhone) {
-          const message = `Bonjou, mwen wè boutik ${sellerDisplayName} sou Boutique Piyay. Mwen gen yon kesyon sou pwodwi yo.`;
+          const message = `Bonjou ak respè ${sellerDisplayName} 👋 Tanpri, mwen wè boutik nou sou Boutique Piyay. Èske nou ka ede m ak yon kesyon sou pwodwi nou yo? Mèsi anpil davans.`;
           contactButton.href = `https://wa.me/${sellerPhone}?text=${encodeURIComponent(message)}`;
           contactButton.hidden = false;
         }

@@ -163,11 +163,11 @@ document.addEventListener('DOMContentLoaded', () => {
   refreshBadge();
 });
 
-window.orderProduct = function(title, price, id, image, sellerId, sellerPhone, sellerName) {
+window.orderProduct = function(title, price, id, image, sellerId, sellerPhone, sellerName, quantity = 1, sourceEvent = null, stock = null) {
   // Evite double appel
   if (window.orderProduct._adding) {
     console.log('⚠️ orderProduct deja ap ajoute, anile');
-    return;
+    return false;
   }
   window.orderProduct._adding = true;
   setTimeout(() => window.orderProduct._adding = false, 500);
@@ -175,21 +175,47 @@ window.orderProduct = function(title, price, id, image, sellerId, sellerPhone, s
   let currentCart = getCart();
   let key = id || title.replace(/\s+/g,'-').toLowerCase();
   let found = false;
+  const requestedQuantity = Math.max(1, Math.min(99, Number(quantity) || 1));
+  const availableStock = stock === null ? null : Number(stock);
+  if (Number.isFinite(availableStock) && availableStock <= 0) {
+    alert('Pwodwi sa a pa disponib kounye a (rupture de stock).');
+    window.orderProduct._adding = false;
+    return false;
+  }
 
   for (let i = 0; i < currentCart.length; i++) {
-    if (currentCart[i].id === key) { currentCart[i].qty += 1; found = true; break; }
+    if (String(currentCart[i].id) === String(key)) {
+      const existingQuantity = Number(currentCart[i].qty || currentCart[i].quantity || 1);
+      const nextQuantity = existingQuantity + requestedQuantity;
+      if (Number.isFinite(availableStock) && nextQuantity > availableStock) {
+        alert('Kantite a depase stok ki disponib la. Tanpri ajiste kantite a.');
+        window.orderProduct._adding = false;
+        return false;
+      }
+      currentCart[i].qty = Math.min(99, nextQuantity);
+      found = true;
+      break;
+    }
   }
 
   if (!found) {
     currentCart.push({
       id: key, title: title, price: parseFloat(price) || 0,
-      img: image || '', qty: 1, sellerId: sellerId || null, sellerPhone: sellerPhone || null, sellerName: sellerName || 'Boutique Piyay'
+      img: image || '', qty: requestedQuantity, sellerId: sellerId || null, sellerPhone: sellerPhone || null, sellerName: sellerName || 'Boutique Piyay'
     });
   }
 
   localStorage.setItem(CART_KEY, JSON.stringify(currentCart));
   refreshBadge();
-  alert('✅ ' + title + ' ajouté au panier!');
+  const button = sourceEvent?.target?.closest?.('button');
+  if (button) {
+    const originalText = button.innerHTML;
+    button.innerHTML = '✅ Ajoute';
+    window.setTimeout(() => {
+      button.innerHTML = originalText;
+    }, 1500);
+  }
+  return true;
 }
 
 window.openCart = function() {
@@ -876,7 +902,7 @@ window.submitOrder = async function() {
                     <p><strong>Artik:</strong></p>
                     ${group.items.map(item => `<p>• ${item.title} (${item.quantity} x ${item.price} HTG)</p>`).join('')}
                   </div>
-                  <p style="margin-top: 20px;"><a href="https://wa.me/${sellerPhone.replace(/[^0-9+]/g, '')}?text=Salut,%20mwen%20gen%20yon%20nouvo%20komand%20#${orderGroupId}" class="btn">Kontakte Kliyan sou WhatsApp</a></p>
+                  <p style="margin-top: 20px;"><a href="https://wa.me/${sellerPhone.replace(/[^0-9+]/g, '')}?text=${encodeURIComponent(`Bonjou ak respè 👋 Mwen ekri pou kòmand #${orderGroupId}. Tanpri, èske nou ka konfime detay livrezon yo avèk mwen? Mèsi anpil.`)}" class="btn">Kontakte Machann sou WhatsApp</a></p>
                 </div>
                 <div class="footer">
                   <p>Boutique Piyay - © 2026</p>

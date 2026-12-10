@@ -286,11 +286,24 @@ permalink: /shop/
     }
 
     function hasActiveDiscount(product) {
-        const start = new Date(product.flash_start_at).getTime();
+        const oldPrice = Number(product.old_price);
+        const price = Number(product.price);
+        if (!Number.isFinite(oldPrice) || !Number.isFinite(price) || oldPrice <= price) {
+            return false;
+        }
+        if (product.is_flash_sale !== true) {
+            return true;
+        }
+        const startValue = String(product.flash_start_at || '');
+        const normalizedStart = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue)
+            ? startValue
+            : `${startValue}Z`;
+        const start = new Date(normalizedStart).getTime();
+        if (!Number.isFinite(start)) {
+            return true;
+        }
         const age = Date.now() - start;
-        return product.is_flash_sale === true && Number.isFinite(start)
-            && age >= 0 && age < 24 * 60 * 60 * 1000
-            && Number(product.old_price) > Number(product.price);
+        return age >= 0 && age < 24 * 60 * 60 * 1000;
     }
 
     function log(msg) {
@@ -576,6 +589,13 @@ permalink: /shop/
 
     window.addEventListener('bp:translations-loaded', () => {
         if (shopDataLoaded) applyShopFilters();
+    });
+
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) initShop();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && shopDataLoaded) initShop();
     });
 
     // Lanse chajman an dirèktman

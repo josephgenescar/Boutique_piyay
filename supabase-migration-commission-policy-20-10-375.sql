@@ -190,7 +190,20 @@ BEGIN
 
   IF p_status = 'approved' THEN
     UPDATE public.profiles
-    SET role = 'seller', is_active_seller = true
+    SET role = 'seller',
+        is_active_seller = true,
+        seller_zone = COALESCE(
+          NULLIF(BTRIM(application_row.seller_zone), ''),
+          NULLIF(BTRIM(application_row.address), ''),
+          seller_zone,
+          address
+        ),
+        address = COALESCE(
+          NULLIF(BTRIM(application_row.address), ''),
+          NULLIF(BTRIM(application_row.seller_zone), ''),
+          address,
+          seller_zone
+        )
     WHERE id = application_row.user_id;
 
     IF application_row.referred_by_affiliate_id IS NOT NULL THEN

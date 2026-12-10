@@ -126,7 +126,8 @@ layout: default
       document.getElementById('zoneLoader').innerText = "📍 Zòn: " + zone;
       document.getElementById('sellerName').innerText = "Vandè: " + sellerDisplayName;
       if (profile.whatsapp) {
-        document.getElementById('waLink').href = "https://wa.me/" + profile.whatsapp.replace(/\+/g, '');
+        const productMessage = `Bonjou ak respè ${sellerDisplayName} 👋 Tanpri, mwen ta renmen konnen plis enfòmasyon sou pwodwi sa a sou Boutique Piyay. Mèsi anpil davans.`;
+        document.getElementById('waLink').href = "https://wa.me/" + profile.whatsapp.replace(/\+/g, '') + "?text=" + encodeURIComponent(productMessage);
       }
       if (profile.facebook_url) {
         document.getElementById('fbLink').href = profile.facebook_url;

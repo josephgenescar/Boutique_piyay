@@ -48,7 +48,7 @@ title: Aktive Kont Vendeur ou - Boutique Piyay
     async function setupWA() {
         const { data: { user } } = await supabaseP.auth.getUser();
         if (user) {
-            const msg = encodeURIComponent(`Bonjour Boutique Piyay! Mwen vle pwofite de òf 3 MWA GRATIS la pou m kòmanse vann.\n\nEmail mwen: ${user.email}\nID Vendeur: ${user.id}`);
+            const msg = encodeURIComponent(`Bonjou ak respè, ekip Boutique Piyay 👋 Tanpri, mwen ta renmen pwofite òf 3 mwa gratis la pou m kòmanse vann sou platfòm nan.\n\nEmail mwen: ${user.email}\nID Vandè: ${user.id}\nMèsi anpil davans.`);
             document.getElementById('whatsappConfirm').href = `https://wa.me/50948868964?text=${msg}`;
         }
     }

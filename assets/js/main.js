@@ -71,8 +71,8 @@ function orderProduct(title, price, id, image, seller_id = null, sellerPhone = n
     saveCart(); updateCartUI();
     const btn = sourceEvent?.target?.closest('button');
     if (btn) {
-        const oldHTML = btn.innerHTML; btn.innerHTML = "✅ Ajoute"; btn.disabled = true;
-        setTimeout(() => { btn.innerHTML = oldHTML; btn.disabled = false; }, 1500);
+        const oldHTML = btn.innerHTML; btn.innerHTML = "✅ Ajoute";
+        setTimeout(() => { btn.innerHTML = oldHTML; }, 1500);
     }
     const modal = document.getElementById('order-modal');
     if (modal) { modal.style.display = 'flex'; renderCart(); }

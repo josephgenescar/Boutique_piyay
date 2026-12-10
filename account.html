@@ -223,7 +223,7 @@ async function loadOrders(userId) {
     const contact = contactsByOrder.get(o.id);
     if (o.payment_status === 'paid' && status !== 'cancelled') {
       if (contact?.whatsapp_number) {
-        const message = `Bonjou ${contact.seller_name}, mwen ekri nou pou kòmand ${contact.order_group_id}${contact.product_title ? ` sou ${contact.product_title}` : ''}. Tanpri ede m ak kòmand mwen an.`;
+        const message = `Bonjou ak respè ${contact.seller_name} 👋 Mwen ekri sou kòmand ${contact.order_group_id}${contact.product_title ? ` pou ${contact.product_title}` : ''}. Tanpri, èske nou ka ede m avèk yon ti klarifikasyon? Mèsi anpil davans.`;
         const whatsappUrl = `https://wa.me/${contact.whatsapp_number}?text=${encodeURIComponent(message)}`;
         actionsHtml += `<a href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="background:#168a50;">💬 Pale ak ${escapeCustomerHtml(contact.seller_name)} sou WhatsApp</a>`;
       } else if (contactsByOrder.has(o.id)) {

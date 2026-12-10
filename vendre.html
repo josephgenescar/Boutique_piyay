@@ -244,6 +244,13 @@ title: Vann yon Pwodwi - Boutique Piyay
                 <input type="number" id="prodPrice" class="form-input" placeholder="Eg: 500" oninput="updateSteps()">
             </div>
             <div class="form-group">
+                <label class="form-label">Stok disponib <span class="required-star">*</span></label>
+                <input type="number" id="prodStock" class="form-input" min="0" max="999999" value="1" step="1" oninput="updateSteps()">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
                 <label class="form-label">Kategori <span class="required-star">*</span></label>
                 <select id="prodCat" class="form-select" onchange="updateSteps()">
                     <option value="">-- Choisissez --</option>
@@ -362,13 +369,14 @@ title: Vann yon Pwodwi - Boutique Piyay
     async function submitProduct() {
         const title = document.getElementById('prodTitle').value.trim();
         const price = Number(document.getElementById('prodPrice').value);
+        const stock = Number(document.getElementById('prodStock').value);
         const cat = document.getElementById('prodCat').value;
         const desc = document.getElementById('prodDesc').value.trim();
         const file = document.getElementById('prodImage').files[0];
         const btn = document.getElementById('submitBtn');
         const status = document.getElementById('statusMsg');
 
-        if (!title || !Number.isFinite(price) || price <= 0 || !cat || !desc || !file) {
+        if (!title || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0 || !cat || !desc || !file) {
              alert("Tanpri ranpli tout chan yo!"); return;
         }
         if (!file.type.startsWith('image/')) {
@@ -416,6 +424,7 @@ title: Vann yon Pwodwi - Boutique Piyay
             const { data: product, error: dbErr } = await supV.from('user_products').insert({
                 title,
                 price,
+                stock,
                 category: cat,
                 description: desc,
                 image_url: uploadData.url,

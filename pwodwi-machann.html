@@ -165,6 +165,13 @@ title: Detay Pwodwi
       display: flex; align-items: center; justify-content: center; gap: 8px;
     }
     .btn-panye:hover { background: var(--dark-2, #1e293b); transform: translateY(-1px); }
+    .btn-panye:disabled, .btn-achte:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+      opacity: 0.75;
+      transform: none;
+      box-shadow: none;
+    }
     .btn-achte {
       padding: 16px; background: var(--primary); color: white;
       border: none; border-radius: var(--radius-sm);
@@ -363,7 +370,6 @@ title: Detay Pwodwi
     </div>
 </div>
 
-<script src="/assets/js/cart.js"></script>
 <script src="/assets/js/affiliate-attribution.js"></script>
 
 <script>
@@ -437,27 +443,44 @@ title: Detay Pwodwi
 
             const wa = prof.whatsapp_number || prof.whatsapp;
             if (wa) {
+              const sellerPhone = wa.replace(/[^0-9]/g,'');
+              const sellerMessage = `Bonjou ak respè ${name} 👋 Tanpri, mwen wè pwodwi ${p.title} sou Boutique Piyay. Èske nou ka ede m ak yon ti kesyon sou li? Mèsi anpil davans.`;
               document.getElementById('wa-link').innerHTML =
-                `<a href="https://wa.me/${wa.replace(/[^0-9]/g,'')}" target="_blank" class="btn-wa">📱 WhatsApp</a>`;
+                `<a href="https://wa.me/${sellerPhone}?text=${encodeURIComponent(sellerMessage)}" target="_blank" rel="noopener noreferrer" class="btn-wa">📱 WhatsApp</a>`;
             }
           }
         }
 
         // Bouton aksyon
-        document.getElementById('btnPanier').onclick = () => {
+        const availableStock = Number(p.stock);
+        const hasStock = Number.isFinite(availableStock) && availableStock > 0;
+        const cartButton = document.getElementById('btnPanier');
+        const buyButton = document.getElementById('btnAchte');
+        if (!hasStock) {
+          cartButton.disabled = true;
+          buyButton.disabled = true;
+          cartButton.textContent = 'Rupture de stock';
+          buyButton.textContent = 'Rupture de stock';
+        } else {
+          cartButton.disabled = false;
+          buyButton.disabled = false;
+        }
+        cartButton.onclick = (event) => {
+          if (!hasStock) return;
           if (window.orderProduct) {
             const sellerPhone = (prof?.whatsapp_number || prof?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
             const sellerName = prof?.shop_name || 'Boutique Piyay';
-            orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName);
+            window.orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName, 1, event, p.stock);
           }
           else alert("Fonksyon panye pa disponib.");
         };
-        document.getElementById('btnAchte').onclick = () => {
+        buyButton.onclick = () => {
+          if (!hasStock) return;
           if (window.orderProduct) {
             const sellerPhone = (prof?.whatsapp_number || prof?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
             const sellerName = prof?.shop_name || 'Boutique Piyay';
-            orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName);
-            if (window.openCart) openCart();
+            const added = window.orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName);
+            if (added && window.openCart) window.openCart();
           }
         };
 

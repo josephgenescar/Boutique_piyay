@@ -21,7 +21,11 @@ title: Modifye Pwodwi - Boutique Piyay
                     <input type="number" id="editPrice" required style="width: 100%; padding: 12px; border: 2px solid #f1f5f9; border-radius: 12px; background: #f8fafc;">
                 </div>
                 <div class="form-group">
-                    <label style="display: block; margin-bottom: 8px; font-weight: 700; font-size: 13px;">ANSYEN PRI (POU VANTE FLASH)</label>
+                    <label style="display: block; margin-bottom: 8px; font-weight: 700; font-size: 13px;">STOK DISPONIB</label>
+                    <input type="number" id="editStock" required min="0" max="999999" step="1" style="width: 100%; padding: 12px; border: 2px solid #f1f5f9; border-radius: 12px; background: #f8fafc;">
+                </div>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 700; font-size: 13px;">PRI ANSYÈN (POU MÈT PWODWI AN PROMOTION)</label>
                     <input type="number" id="editOldPrice" placeholder="Eg: 2000" style="width: 100%; padding: 12px; border: 2px solid #f1f5f9; border-radius: 12px; background: #f8fafc;">
                 </div>
             </div>
@@ -64,22 +68,21 @@ title: Modifye Pwodwi - Boutique Piyay
     let originalFlashStatus = false;
 
     async function loadProd() {
-        const { data: { user } } = await supE.auth.getUser();
+        let user = null;
+        const sessionResult = await supE.auth.getSession();
+        user = sessionResult.data?.session?.user || null;
+        if (!user) {
+            const userResult = await supE.auth.getUser();
+            user = userResult.data?.user || null;
+        }
         if (!user) { window.location.href = "/login.html"; return; }
 
-        // Vérifier si l'utilisateur est un vendeur
-        const { data: profile } = await supE.from('profiles').select('role').eq('id', user.id).single();
-        if (!profile || profile.role !== 'seller') {
-            alert("⚠️ Se sèlman vandè yo ka aksede paj sa a!");
-            window.location.href = "/";
-            return;
-        }
-
         const { data: p, error } = await supE.from('user_products').select('*').eq('id', prodId).single();
-        if (error || p.seller_id !== user.id) { alert("Ou pa gen dwa modifye pwodwi sa a."); window.location.href = "/dashboard.html"; return; }
+        if (error || p?.seller_id !== user.id) { alert("Ou pa gen dwa modifye pwodwi sa a."); window.location.href = "/dashboard.html"; return; }
 
         document.getElementById('editTitle').value = p.title;
         document.getElementById('editPrice').value = p.price;
+        document.getElementById('editStock').value = Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0;
         document.getElementById('editOldPrice').value = p.old_price || "";
         document.getElementById('editCat').value = p.category;
         document.getElementById('editDesc').value = p.description || "";
@@ -96,43 +99,31 @@ title: Modifye Pwodwi - Boutique Piyay
         btn.disabled = true; btn.innerText = "⏳ Enregistre...";
 
         const price = parseFloat(document.getElementById('editPrice').value);
+        const stock = Number(document.getElementById('editStock').value);
+        if (!Number.isInteger(stock) || stock < 0) {
+            alert("Stok la dwe yon kantite pozitif oswa 0.");
+            btn.disabled = false; btn.innerText = "💾 Sove Chanjman yo";
+            return;
+        }
         const oldPriceVal = document.getElementById('editOldPrice').value;
         const oldPrice = oldPriceVal ? parseFloat(oldPriceVal) : null;
 
-        let isFlash = oldPrice && oldPrice > price;
-        let flashStartAt = null;
-
-        // Si nouvo flash sale ap aktive
-        if (isFlash && !originalFlashStatus) {
-            const { data: { user } } = await supE.auth.getUser();
-            const { data: flashProds } = await supE.from('user_products')
-                .select('id')
-                .eq('seller_id', user.id)
-                .eq('is_flash_sale', true);
-
-            if (flashProds && flashProds.length >= 3) {
-                alert("❌ Ou ka mete sèlman 3 pwodwi nan Vante Flash anmenmtan!");
-                btn.disabled = false; btn.innerText = "💾 Sove Chanjman yo";
-                return;
-            }
-            flashStartAt = new Date().toISOString();
-        } else if (isFlash && originalFlashStatus) {
-            // Si li te deja nan flash, nou pa chanje flashStartAt pou pa reset 24h la (opsyonèl)
-            // flashStartAt: pa manyen li nan update la si nou pa vle reset li
+        if (oldPrice && oldPrice <= price) {
+            alert("Pri ansyen an dwe pi wo pase pri aktyèl la pou li parèt kòm promotion.");
+            btn.disabled = false; btn.innerText = "💾 Sove Chanjman yo";
+            return;
         }
 
         const updateData = {
             title: document.getElementById('editTitle').value,
             price: price,
+            stock: stock,
             old_price: oldPrice,
-            is_flash_sale: isFlash,
+            is_flash_sale: false,
             category: document.getElementById('editCat').value,
             description: document.getElementById('editDesc').value
         };
-
-        if (flashStartAt) updateData.flash_start_at = flashStartAt;
-        // Si se pa flash ankò, nou netwaye flash_start_at
-        if (!isFlash) updateData.flash_start_at = null;
+        updateData.flash_start_at = null;
 
         const { error } = await supE.from('user_products').update(updateData).eq('id', prodId);
 

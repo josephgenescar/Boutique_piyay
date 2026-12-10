@@ -253,7 +253,9 @@
             if (currentRole === 'seller') {
                 signupMetadata.shop_name = document.getElementById('shopName').value.trim();
                 signupMetadata.whatsapp_number = document.getElementById('whatsappNumber').value.trim();
-                signupMetadata.seller_zone = document.getElementById('address').value.trim();
+                const sellerZone = document.getElementById('address').value.trim();
+                signupMetadata.seller_zone = sellerZone;
+                signupMetadata.address = sellerZone;
                 signupMetadata.product_categories = document.getElementById('productCategories').value.trim();
                 signupMetadata.product_description = document.getElementById('productDescription').value.trim();
                 signupMetadata.referral_code = referralAttribution;
