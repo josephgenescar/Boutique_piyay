@@ -394,11 +394,17 @@ title: Vann yon Pwodwi - Boutique Piyay
         status.style.display = 'block';
 
         try {
-            const { data: { user }, error: authError } = await supV.auth.getUser();
+            const { data: { session }, error: sessionError } = await supV.auth.getSession();
+            if (sessionError) throw sessionError;
+            if (!session) throw new Error("Ou dwe konekte!");
+
+            const { data: { user }, error: authError } = await supV.auth.getUser(session.access_token);
             if (authError) throw authError;
             if (!user) throw new Error("Ou dwe konekte!");
 
-            const authRes = await fetch("/.netlify/functions/auth");
+            const authRes = await fetch("/.netlify/functions/auth", {
+                headers: { Authorization: `Bearer ${session.access_token}` }
+            });
             const authData = await authRes.json();
             if (!authRes.ok || !authData.publicKey || !authData.signature || !authData.token || !authData.expire) {
                 throw new Error(authData.error || "Nou pa kapab otorize chajman foto a. Verifye konfigirasyon ImageKit la nan Netlify.");

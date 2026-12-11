@@ -1,35 +1,46 @@
 const postgres = require('postgres');
+const { createClient } = require('@supabase/supabase-js');
 
 const sql = postgres(process.env.DATABASE_URL, { ssl: 'require' });
+const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabase = serviceKey ? createClient(supabaseUrl, serviceKey) : null;
+const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app')
+  .split(',').map((origin) => origin.trim()).filter(Boolean);
 
 exports.handler = async (event) => {
   const path = event.path.split('/').pop();
   const method = event.httpMethod;
+  const origin = event.headers.origin || event.headers.Origin || '';
+  const allowedOrigin = allowedOrigins.includes(origin)
+    || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   const headers = {
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Content-Type": "application/json"
+    ...(allowedOrigin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {}),
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Content-Type': 'application/json'
   };
 
+  if (origin && !allowedOrigin) return respond(403, { error: 'Origin not allowed' }, headers);
   if (method === 'OPTIONS') return { statusCode: 204, headers };
+  if (!['GET', 'POST'].includes(method)) return respond(405, { error: 'Method not allowed' }, headers);
+  if (!supabase) return respond(500, { error: 'Wallet service is not configured' }, headers);
 
   try {
-    // Verifikasyon JWT Auth (Senplifye pou egzanp lan, ou dwe itilize supabase.auth.getUser)
-    const authHeader = event.headers.authorization;
-    if (!authHeader) throw new Error("Pa otorize");
+    const authorization = event.headers.authorization || event.headers.Authorization || '';
+    const token = authorization.replace(/^Bearer\s+/i, '').trim();
+    if (!token) return respond(401, { error: 'Login required' }, headers);
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData?.user) return respond(401, { error: 'Invalid login session' }, headers);
+    const userId = authData.user.id;
 
-    // N ap sipoze ou voye User ID a nan yon fason sekirize (nan yon pwojè reyèl, verifye JWT a)
-    // Pou kounye a, nou bezwen verifye token an via Supabase API si nou vle 100% sekirite.
-    const userId = event.queryStringParameters.userId; // Atansyon: Nan prod, rale sa nan JWT a!
-
-    // 1. GET /api/wallet/me
     if (method === 'GET' && path === 'me') {
       const [wallet] = await sql`SELECT * FROM wallets WHERE user_id = ${userId}`;
-      return { statusCode: 200, headers, body: JSON.stringify(wallet) };
+      return wallet
+        ? respond(200, wallet, headers)
+        : respond(404, { error: 'Wallet not found' }, headers);
     }
 
-    // 2. GET /api/wallet/transactions
     if (method === 'GET' && path === 'transactions') {
       const transactions = await sql`
         SELECT t.*, o.product_title
@@ -37,28 +48,49 @@ exports.handler = async (event) => {
         LEFT JOIN orders o ON t.order_id = o.id
         WHERE t.wallet_id = (SELECT id FROM wallets WHERE user_id = ${userId})
         ORDER BY t.created_at DESC LIMIT 50`;
-      return { statusCode: 200, headers, body: JSON.stringify(transactions) };
+      return respond(200, transactions, headers);
     }
 
-    // 3. POST /api/wallet/withdraw
     if (method === 'POST' && path === 'withdraw') {
-      const { amount } = JSON.parse(event.body);
-      if (amount < 500) throw new Error("Minimòm retrè se 500 HTG");
+      let amount;
+      try {
+        amount = JSON.parse(event.body || '{}').amount;
+      } catch {
+        return respond(400, { error: 'Invalid JSON body' }, headers);
+      }
+      if (!Number.isSafeInteger(amount) || amount < 500) {
+        return respond(400, { error: 'Minimum withdrawal is 500 HTG' }, headers);
+      }
 
-      const [wallet] = await sql`SELECT balance, id FROM wallets WHERE user_id = ${userId}`;
-      if (wallet.balance < amount) throw new Error("Balans ensifizan");
+      const result = await sql.begin(async (transaction) => {
+        const [wallet] = await transaction`SELECT id FROM wallets WHERE user_id = ${userId} FOR UPDATE`;
+        if (!wallet) return { statusCode: 404, payload: { error: 'Wallet not found' } };
 
-      // Tranzaksyon SQL pou retrè
-      await sql.begin(async sql => {
-        await sql`UPDATE wallets SET balance = balance - ${amount}, total_withdrawn = total_withdrawn + ${amount} WHERE id = ${wallet.id}`;
-        await sql`INSERT INTO transactions (wallet_id, type, amount, status, description) VALUES (${wallet.id}, 'withdrawal', ${amount}, 'pending', 'Demann retrè')`;
+        const [updatedWallet] = await transaction`
+          UPDATE wallets
+          SET balance = balance - ${amount}, total_withdrawn = total_withdrawn + ${amount}
+          WHERE id = ${wallet.id} AND balance >= ${amount}
+          RETURNING id`;
+        if (!updatedWallet) {
+          return { statusCode: 400, payload: { error: 'Insufficient balance' } };
+        }
+
+        await transaction`
+          INSERT INTO transactions (wallet_id, type, amount, status, description)
+          VALUES (${wallet.id}, 'withdrawal', ${amount}, 'pending', 'Demann retrè')`;
+        return { statusCode: 200, payload: { message: 'Demann retrè voye!' } };
       });
 
-      return { statusCode: 200, headers, body: JSON.stringify({ message: "Demann retrè voye!" }) };
+      return respond(result.statusCode, result.payload, headers);
     }
 
-    return { statusCode: 404, headers, body: JSON.stringify({ error: "Route not found" }) };
+    return respond(404, { error: 'Route not found' }, headers);
   } catch (err) {
-    return { statusCode: 400, headers, body: JSON.stringify({ error: err.message }) };
+    console.error('Wallet request failed:', err.message);
+    return respond(500, { error: 'Wallet request failed' }, headers);
   }
 };
+
+function respond(statusCode, payload, headers) {
+  return { statusCode, headers, body: JSON.stringify(payload) };
+}
