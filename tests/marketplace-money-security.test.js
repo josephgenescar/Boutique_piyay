@@ -2,8 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   normalizeItems,
-  getQuotedProductPrice,
-  saveSellerOrderNotifications
+  getQuotedProductPrice
 } = require('../netlify/functions/create-order');
 const {
   getAffiliateAccount,
@@ -60,43 +59,6 @@ test('checkout quote rejects unavailable stock before enabling payment', () => {
     product_id: product.id,
     quantity: 2
   }), /insufficient stock/);
-});
-
-test('new seller orders are saved in the notification inbox used by the dashboard', async () => {
-  let inserted;
-  const database = {
-    from(table) {
-      assert.equal(table, 'notifications');
-      return {
-        async insert(rows) {
-          inserted = rows;
-          return { error: null };
-        }
-      };
-    }
-  };
-  const order = {
-    id: '123e4567-e89b-12d3-a456-426614174002',
-    seller_id: '123e4567-e89b-12d3-a456-426614174001',
-    amount: '125.00',
-    payment_method: 'moncash'
-  };
-
-  assert.equal(await saveSellerOrderNotifications(database, [order], 'BP-123'), 1);
-  assert.deepEqual(inserted, [{
-    seller_id: order.seller_id,
-    user_id: order.seller_id,
-    type: 'new_order',
-    title: 'Nouvo kòmand sou boutik ou',
-    message: 'Ou resevwa kòmand BP-123 — total 125 HTG.',
-    data: {
-      order_id: order.id,
-      order_group_id: 'BP-123',
-      amount: 125,
-      payment_method: 'moncash'
-    },
-    is_read: false
-  }]);
 });
 
 test('delivery proof accepts image signatures and rejects unsupported or oversized files', () => {

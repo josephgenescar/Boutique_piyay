@@ -16,8 +16,9 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 
 1. `supabase-migration-push-notifications.sql`
 2. `supabase-migration-notification-center.sql`
-3. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-4. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
+3. `supabase-migration-order-notification-dedup.sql`
+4. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
+5. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
 
 ## Supabase Edge Function
 
@@ -54,13 +55,15 @@ curl -i \
 ```
 
 Migrasyon sant notifikasyon an ajoute istwa notifikasyon wòl, preferans son/imèl/push, jounal livrezon, RLS, epi trigger pou kòmand, pwodwi ak kont. Edge Function Supabase a voye imel yo; fonksyon Netlify a voye push yo. Yo pa trete menm chanèl la ansanm.
+Migrasyon `supabase-migration-order-notification-dedup.sql` la fè yon sèl kont pa resevwa kopi menm evènman kòmand lan si li se buyer, seller, ak/oswa admin.
 
 1. Kouri `supabase-migration-push-notifications.sql` nan Supabase SQL Editor.
 2. Kouri `supabase-migration-notification-center.sql` pou tab avi yo, preferans, RLS, jounal livrezon, trigger evènman yo, ak mizajou badge an dirèk.
-3. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
-4. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `INTERNAL_SECRET` nan Netlify. `INTERNAL_SECRET` dwe menm ak `INTERNAL_NOTIFICATION_SECRET` nan Supabase Edge Function Secrets. `SITE_ORIGIN` dwe gen domèn sit la ap sèvi a; si gen plizyè domèn, separe yo ak vigil. Kenbe tout kle yo sekrè.
-5. Pibliye fonksyon Netlify yo ak aplikasyon an.
-6. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+3. Kouri `supabase-migration-order-notification-dedup.sql` pou evite menm moun nan resevwa menm evènman kòmand lan plizyè fwa lè buyer, seller, ak admin se menm kont lan.
+4. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
+5. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `INTERNAL_SECRET` nan Netlify. `INTERNAL_SECRET` dwe menm ak `INTERNAL_NOTIFICATION_SECRET` nan Supabase Edge Function Secrets. `SITE_ORIGIN` dwe gen domèn sit la ap sèvi a; si gen plizyè domèn, separe yo ak vigil. Kenbe tout kle yo sekrè.
+6. Pibliye fonksyon Netlify yo ak aplikasyon an.
+7. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
 
 Pou teste badge, in-app, imel ak push ansanm apre migrasyon an ak konfigirasyon yo fini, kouri sa nan Supabase SQL Editor. Li voye yon notifikasyon tès bay premye pwofil admin lan:
 

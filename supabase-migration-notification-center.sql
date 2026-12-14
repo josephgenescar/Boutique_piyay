@@ -249,7 +249,7 @@ BEGIN
         'Nouvo kòmand sou boutik ou', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
         jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount),
-        event_key
+        event_key || ':' || NEW.seller_id::text
       );
     END IF;
     IF NEW.buyer_id IS NOT NULL THEN
@@ -258,7 +258,7 @@ BEGIN
         'Kòmand ou an fèt', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
         jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount),
-        'order:confirmed:' || NEW.id::text
+        event_key || ':' || NEW.buyer_id::text
       );
     END IF;
     FOR admin IN SELECT id FROM public.profiles WHERE role = 'admin'
@@ -268,7 +268,7 @@ BEGIN
         'Nouvo kòmand sou Boutique Piyay', order_message,
         '/admin-stats.html', NEW.id, NEW.product_id,
         jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount),
-        'order:admin:' || NEW.id::text
+        event_key || ':' || admin.id::text
       );
     END LOOP;
   ELSIF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status THEN
@@ -281,7 +281,7 @@ BEGIN
         'Estati kòmand chanje', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
         jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id),
-        event_key
+        event_key || ':' || NEW.seller_id::text
       );
     END IF;
     IF NEW.buyer_id IS NOT NULL THEN
@@ -290,7 +290,7 @@ BEGIN
         'Mizajou sou kòmand ou', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
         jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id),
-        event_key || ':customer'
+        event_key || ':' || NEW.buyer_id::text
       );
     END IF;
   END IF;

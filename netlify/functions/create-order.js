@@ -9,8 +9,6 @@ const {
   getFourPochErrorMessage
 } = require('./_fourpoch-client');
 const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
-const { sendPushToUserIds } = require('./_push-delivery');
-const { sendTransactionalEmail } = require('./_transactional-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -74,11 +72,6 @@ exports.handler = async (event) => {
       customerPhone: String(body.customer?.phone || '').trim(),
       customerEmail: auth.user?.email
     });
-    try {
-      await notifyOrderSellers(data.order_group_id);
-    } catch (notificationError) {
-      console.error('Seller order notification failed:', notificationError.message || notificationError);
-    }
     return respond(201, { data, payment }, headers);
   } catch (error) {
     console.error('Create marketplace order failed:', error.message);
@@ -95,132 +88,6 @@ exports.handler = async (event) => {
     }, headers);
   }
 };
-
-async function notifyOrderSellers(orderGroupId) {
-  const { data: orders, error: ordersError } = await supabase.from('orders')
-    .select('id,seller_id,amount,customer_name,customer_phone,delivery_zone,shipping_address,payment_method,order_items')
-    .eq('order_group_id', orderGroupId);
-  if (ordersError) throw ordersError;
-  const sellerIds = [...new Set((orders || []).map((order) => order.seller_id).filter(Boolean))];
-  const [{ data: sellers, error: sellersError }, { data: admins, error: adminsError }] = await Promise.all([
-    sellerIds.length
-      ? supabase.from('profiles').select('id,email,shop_name').in('id', sellerIds)
-      : Promise.resolve({ data: [], error: null }),
-    supabase.from('profiles').select('id,email,shop_name').eq('role', 'admin'),
-  ]);
-  if (sellersError) throw sellersError;
-  if (adminsError) throw adminsError;
-  const sellersById = new Map((sellers || []).map((seller) => [seller.id, seller]));
-  const orderTotal = (orders || []).reduce((total, order) => total + Number(order.amount || 0), 0);
-  const adminUserIds = (admins || []).map((admin) => admin.id).filter(Boolean);
-
-  try {
-    await saveSellerOrderNotifications(supabase, orders, orderGroupId);
-  } catch (notificationError) {
-    console.error('Seller dashboard notification failed:', notificationError.message || notificationError);
-  }
-
-  const pushJobs = (orders || []).map((order) => sendPushToUserIds(supabase, [order.seller_id], {
-    title: 'Nouvo kòmand sou boutik ou',
-    body: 'Ou resevwa yon nouvo kòmand. Konekte pou verifye detay yo.',
-    type: 'new_order',
-    data: { click_url: 'https://boutique-piyay.netlify.app/dashboard.html' },
-  }));
-  if (adminUserIds.length) {
-    pushJobs.push(sendPushToUserIds(supabase, adminUserIds, {
-      title: 'Nouvo kòmand sou Boutique Piyay',
-      body: `Kòmand ${orderGroupId} rive — total ${orderTotal.toLocaleString()} HTG.`,
-      type: 'new_order',
-      data: { click_url: 'https://boutique-piyay.netlify.app/admin-stats.html' },
-    }));
-  }
-
-  const pushResults = await Promise.allSettled(pushJobs);
-  pushResults.forEach((result) => {
-    if (result.status === 'rejected') console.error('Order push notification failed:', result.reason?.message || result.reason);
-    else if (result.value.skipped) console.warn('Order push skipped: VAPID is not configured.');
-  });
-
-  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[character]);
-
-  const emailJobs = (orders || []).map(async (order) => {
-    const seller = sellersById.get(order.seller_id);
-    if (!seller?.email) {
-      console.warn(`Order email skipped: seller ${order.seller_id} has no profile email.`);
-      return;
-    }
-    const items = Array.isArray(order.order_items) ? order.order_items : [];
-    const itemList = items.map((item) =>
-      `<li>${escapeHtml(item.title || 'Pwodwi')} · ${Number(item.quantity || 1)} × ${Number(item.price || 0).toLocaleString()} HTG</li>`
-    ).join('');
-    const html = `<h2>Nouvo kòmand ${escapeHtml(orderGroupId)}</h2>
-      <p>Machann: ${escapeHtml(seller.shop_name || 'Boutique Piyay')}</p>
-      <p>Kliyan: ${escapeHtml(order.customer_name || 'Kliyan')} · ${escapeHtml(order.customer_phone || '')}</p>
-      <p>Zòn: ${escapeHtml(order.delivery_zone || '')} · Adrès: ${escapeHtml(order.shipping_address || '')}</p>
-      <p>Metòd peman: ${escapeHtml(order.payment_method || '')} · Total: ${Number(order.amount || 0).toLocaleString()} HTG</p>
-      <ul>${itemList}</ul>
-      <p>Konekte sou dashboard ou pou swiv peman ak livrezon.</p>`;
-    return sendTransactionalEmail({
-      to: seller.email,
-      subject: `Nouvo kòmand ${orderGroupId}`,
-      html,
-      text: `Nouvo kòmand ${orderGroupId}. Konekte sou dashboard ou pou swiv peman ak livrezon.`,
-    });
-  });
-
-  const configuredAdminEmails = [
-    ...(process.env.ADMIN_NOTIFICATION_EMAILS || '').split(','),
-    process.env.ADMIN_EMAIL || '',
-  ].map((email) => email.trim()).filter(Boolean);
-  const adminEmails = configuredAdminEmails.length
-    ? configuredAdminEmails
-    : (admins || []).map((admin) => admin.email).filter(Boolean);
-  if (adminEmails.length) {
-    const adminHtml = `<h2>Nouvo kòmand ${escapeHtml(orderGroupId)}</h2>
-      <p>Gen ${(orders || []).length} pati kòmand pou machann yo.</p>
-      <p>Total kòmand lan: ${orderTotal.toLocaleString()} HTG.</p>
-      <p><a href="https://boutique-piyay.netlify.app/admin-stats.html">Louvri sant kontwòl admin</a></p>`;
-    emailJobs.push(sendTransactionalEmail({
-      to: adminEmails,
-      subject: `Nouvo kòmand ${orderGroupId} — ${orderTotal.toLocaleString()} HTG`,
-      html: adminHtml,
-      text: `Nouvo kòmand ${orderGroupId}; total ${orderTotal.toLocaleString()} HTG.`,
-    }));
-  }
-
-  const emailResults = await Promise.allSettled(emailJobs);
-  emailResults.forEach((result) => {
-    if (result.status === 'rejected') console.error('Order email notification failed:', result.reason?.message || result.reason);
-    else if (result.value?.skipped) console.warn('Order email skipped:', result.value.reason);
-    else if (result.value?.provider) console.info(`Order email accepted by ${result.value.provider}.`);
-  });
-}
-
-async function saveSellerOrderNotifications(database, orders, orderGroupId) {
-  const notifications = (orders || [])
-    .filter((order) => order.seller_id)
-    .map((order) => ({
-      seller_id: order.seller_id,
-      user_id: order.seller_id,
-      type: 'new_order',
-      title: 'Nouvo kòmand sou boutik ou',
-      message: `Ou resevwa kòmand ${orderGroupId} — total ${Number(order.amount || 0).toLocaleString()} HTG.`,
-      data: {
-        order_id: order.id,
-        order_group_id: orderGroupId,
-        amount: Number(order.amount || 0),
-        payment_method: order.payment_method || null
-      },
-      is_read: false
-    }));
-  if (!notifications.length) return 0;
-
-  const { error } = await database.from('notifications').insert(notifications);
-  if (error) throw error;
-  return notifications.length;
-}
 
 async function getOrCreateFourPochPayment({ order, checkoutReference, customerName, customerPhone, customerEmail }) {
   const { data: existing, error: lookupError } = await supabase.from('marketplace_payments')
@@ -421,4 +288,3 @@ function safeQuoteImage(value) {
 exports.normalizeItems = normalizeItems;
 exports.getOrderQuote = getOrderQuote;
 exports.getQuotedProductPrice = getQuotedProductPrice;
-exports.saveSellerOrderNotifications = saveSellerOrderNotifications;
