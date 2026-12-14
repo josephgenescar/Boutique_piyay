@@ -1,5 +1,8 @@
 const PUSH_REGISTRATION_URL = "/.netlify/functions/push-registration";
 const VAPID_KEY_URL = "/.netlify/functions/vapid-public";
+const PUSH_SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
+const PUSH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJsZXR5ZmVyZmpweG1zdG9odmdjaiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzc0MjI3MDAyLCJleHAiOjIwODk4MDMwMDJ9.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
+let fallbackPushClient = null;
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -9,7 +12,12 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 function getPushClient() {
-  return window.supabaseMain || window.supabaseAuth || null;
+  if (window.supabaseMain?.auth) return window.supabaseMain;
+  if (window.supabaseAuth?.auth) return window.supabaseAuth;
+  if (!fallbackPushClient && window.supabase?.createClient) {
+    fallbackPushClient = window.supabase.createClient(PUSH_SUPABASE_URL, PUSH_SUPABASE_ANON_KEY);
+  }
+  return fallbackPushClient;
 }
 
 function setPushStatus(message) {
@@ -56,11 +64,17 @@ async function refreshPushButton() {
   icon.textContent = "🔔";
 
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    button.hidden = true;
+    button.hidden = false;
+    button.title = "Louvri notifikasyon";
+    button.setAttribute("aria-label", button.title);
+    const pushToggle = document.getElementById("notification-push-toggle");
+    if (pushToggle) pushToggle.hidden = true;
     return;
   }
 
   button.hidden = false;
+  const pushToggle = document.getElementById("notification-push-toggle");
+  if (pushToggle) pushToggle.hidden = false;
   try {
     const registration = await getPushRegistration();
     const subscription = await registration.pushManager.getSubscription();
@@ -69,6 +83,10 @@ async function refreshPushButton() {
     button.setAttribute("aria-pressed", String(active));
     button.title = active ? "Notifikasyon aktive — klike pou dezaktive" : "Aktive notifikasyon sou aparèy sa a";
     button.setAttribute("aria-label", button.title);
+    if (pushToggle) {
+      pushToggle.textContent = active ? "Dezaktive" : "Aktive";
+      pushToggle.classList.toggle("on", active);
+    }
     if (Notification.permission === "denied") {
       button.title = "Notifikasyon bloke nan paramèt navigatè a";
       button.setAttribute("aria-label", button.title);

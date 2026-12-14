@@ -17,7 +17,7 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 1. `supabase-migration-push-notifications.sql`
 2. `supabase-migration-notification-center.sql`
 3. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-4. Deploy/redeploy Netlify Function `process-notification-delivery`
+4. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
 
 ## Supabase Edge Function
 
@@ -42,9 +42,9 @@ NOTIFICATION_DELIVERY_URL = https://boutique-piyay.netlify.app/.netlify/function
 SITE_ORIGIN = https://boutique-piyay.netlify.app
 ```
 
-`NOTIFICATION_DELIVERY_URL` se pò pon pou livrezon Web Push ki deja itilize kle VAPID Netlify yo. Si li pa konfigire, Edge Function ap pwosese imel sèlman; notifikasyon in-app ak jounal livrezon yo ap rete valab.
+`NOTIFICATION_DELIVERY_URL` se pò pon pou livrezon Web Push ki deja itilize kle VAPID Netlify yo. Si li pa konfigire, Edge Function ap pwosese imel sèlman; repons lan ap bay yon erè klè pou pati push la.
 
-Pwogramme fonksyon an chak 2-5 minit:
+Fonksyon Netlify `notification-delivery-scheduled` lan rele Edge Function lan otomatikman chak 2 minit. Li bezwen `SUPABASE_URL` ak `SUPABASE_SERVICE_ROLE_KEY` nan Netlify Environment Variables. Apre piblikasyon, verifye log fonksyon pwograme sa a pou rezilta imel ak push yo. Pou teste yon fwa manyèlman:
 
 ```bash
 curl -i \
@@ -56,11 +56,41 @@ curl -i \
 Migrasyon sant notifikasyon an ajoute istwa notifikasyon wòl, preferans son/imèl/push, jounal livrezon, RLS, epi trigger pou kòmand, pwodwi ak kont. Edge Function Supabase a voye imel yo; fonksyon Netlify a voye push yo. Yo pa trete menm chanèl la ansanm.
 
 1. Kouri `supabase-migration-push-notifications.sql` nan Supabase SQL Editor.
-2. Kouri `supabase-migration-notification-center.sql` pou tab avi yo, preferans, RLS ak jounal livrezon.
+2. Kouri `supabase-migration-notification-center.sql` pou tab avi yo, preferans, RLS, jounal livrezon, trigger evènman yo, ak mizajou badge an dirèk.
 3. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
-4. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, ak `SITE_ORIGIN` nan Netlify. Egzanp `SITE_ORIGIN`: `https://boutique-piyay.netlify.app`. Kle service-role la dwe rete sekrè sou sèvè a.
+4. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `INTERNAL_SECRET` nan Netlify. `INTERNAL_SECRET` dwe menm ak `INTERNAL_NOTIFICATION_SECRET` nan Supabase Edge Function Secrets. `SITE_ORIGIN` dwe gen domèn sit la ap sèvi a; si gen plizyè domèn, separe yo ak vigil. Kenbe tout kle yo sekrè.
 5. Pibliye fonksyon Netlify yo ak aplikasyon an.
-6. Sou telefòn nan, louvri sit la, konekte nan kont ki dwe resevwa avi yo, peze klòch la, epi aksepte notifikasyon yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+6. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+
+Pou teste badge, in-app, imel ak push ansanm apre migrasyon an ak konfigirasyon yo fini, kouri sa nan Supabase SQL Editor. Li voye yon notifikasyon tès bay premye pwofil admin lan:
+
+```sql
+DO $$
+DECLARE
+  admin_user_id uuid;
+BEGIN
+  SELECT id INTO admin_user_id
+  FROM public.profiles
+  WHERE role = 'admin'
+  ORDER BY created_at
+  LIMIT 1;
+
+  IF admin_user_id IS NULL THEN
+    RAISE EXCEPTION 'No admin profile found for notification test.';
+  END IF;
+
+  PERFORM public.create_boutique_notification(
+    admin_user_id, NULL, 'admin', 'notification_test',
+    'Tès sistèm notifikasyon',
+    'Notifikasyon sa a sèvi pou verifye badge, imel ak push.',
+    '/admin-stats.html', NULL, NULL, '{}'::jsonb,
+    'notification-test:' || gen_random_uuid()::text
+  );
+END;
+$$;
+```
+
+Badge la ta dwe parèt lè paj la louvri; push ak imel ka pran jiska de minit. Tcheke `notification_delivery_logs` ak log Netlify `notification-delivery-scheduled` pou erè yo.
 
 Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Nouvo pwodwi pibliye voye yon alèt bay aparèy ki abòne. Yon nouvo kòmand voye alèt separe bay chak machann konsène a ak administratè yo.
 

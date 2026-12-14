@@ -403,4 +403,22 @@ CREATE TRIGGER trigger_boutique_profile_notifications
 AFTER INSERT OR UPDATE OF is_active_seller ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.handle_profile_notification_events();
 
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'notifications'
+  ) THEN
+    IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+    ELSE
+      RAISE NOTICE 'supabase_realtime publication is missing; notification badge updates will require a page refresh.';
+    END IF;
+  END IF;
+END;
+$$;
+
 COMMIT;

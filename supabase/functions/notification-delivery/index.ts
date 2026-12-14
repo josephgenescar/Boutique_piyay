@@ -162,10 +162,21 @@ Deno.serve(async (request) => {
           "x-internal-secret": internalSecret,
         },
       });
-      pushResult = await pushResponse.json().catch(() => ({ status: pushResponse.status }));
+      const pushResponseBody = await pushResponse.text();
+      let parsedPushResponse: unknown;
+      try {
+        parsedPushResponse = JSON.parse(pushResponseBody);
+      } catch {
+        parsedPushResponse = { response: pushResponseBody.slice(0, 1000) };
+      }
+      pushResult = pushResponse.ok
+        ? parsedPushResponse
+        : { status: pushResponse.status, error: parsedPushResponse };
     } catch (error) {
       pushResult = { error: error instanceof Error ? error.message : "Push delivery bridge failed." };
     }
+  } else {
+    pushResult = { error: "NOTIFICATION_DELIVERY_URL is not configured." };
   }
 
   return json({

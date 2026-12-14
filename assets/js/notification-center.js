@@ -6,7 +6,9 @@
   let channel = null;
   let user = null;
   let notifications = [];
+  let unreadCount = 0;
   let offset = 0;
+  let hasMore = false;
   let soundEnabled = true;
   let audioContext = null;
   const seenIds = new Set();
@@ -96,14 +98,18 @@
     addStyles();
     createPanel();
     if (!window.supabase || !window.supabase.createClient) return;
-    client = window.supabaseMain || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    client = window.supabaseMain || window.supabaseAuth || window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    if (!window.supabaseMain) window.supabaseMain = client;
     const { data: sessionData } = await client.auth.getSession();
     user = sessionData?.session?.user || null;
     if (!user) {
       document.getElementById("notification-panel")?.remove();
+      const bell = document.getElementById("notif-bell-btn");
+      if (bell) bell.hidden = true;
       return;
     }
 
+    window.PiyayPush?.refresh?.();
     await loadPreferences();
     await loadNotifications(true);
     subscribeRealtime();
@@ -126,6 +132,7 @@
     if (reset) {
       notifications = [];
       offset = 0;
+      hasMore = false;
     }
     const { data, error } = await client
       .from("notifications")
@@ -139,11 +146,29 @@
       return;
     }
     const page = data || [];
+    hasMore = page.length === 40;
     if (reset) {
       page.forEach((item) => seenIds.add(item.id));
     }
     notifications = reset ? page : notifications.concat(page);
     offset += page.length;
+    render();
+    if (reset) await refreshUnreadCount();
+  }
+
+  async function refreshUnreadCount() {
+    const { count, error } = await client
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .or(`user_id.eq.${user.id},seller_id.eq.${user.id}`)
+      .eq("is_read", false)
+      .eq("read", false);
+    if (error) {
+      console.error("Could not load unread notification count:", error);
+      unreadCount = notifications.filter((item) => !(item.is_read || item.read)).length;
+    } else {
+      unreadCount = count || 0;
+    }
     render();
   }
 
@@ -170,16 +195,16 @@
     if (!item || seenIds.has(item.id)) return;
     seenIds.add(item.id);
     notifications.unshift(item);
+    if (!(item.is_read || item.read)) unreadCount += 1;
     render();
     if (soundEnabled) playSound();
   }
 
   function render() {
     const badge = document.getElementById("notif-count");
-    const unread = notifications.filter((item) => !(item.is_read || item.read)).length;
     if (badge) {
-      badge.textContent = unread > 99 ? "99+" : String(unread);
-      badge.style.display = unread ? "flex" : "none";
+      badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+      badge.style.display = unreadCount ? "flex" : "none";
     }
     const list = document.getElementById("notification-list");
     if (!list) return;
@@ -207,7 +232,7 @@
     }
 
     const loadMore = document.getElementById("notification-load-more");
-    if (loadMore) loadMore.hidden = notifications.length === 0 || notifications.length < offset;
+    if (loadMore) loadMore.hidden = !hasMore;
   }
 
   function bindEvents() {
@@ -252,6 +277,8 @@
       return;
     }
     if (data) {
+      const previous = notifications.find((item) => item.id === id);
+      if (previous && !(previous.is_read || previous.read)) unreadCount = Math.max(0, unreadCount - 1);
       notifications = notifications.map((item) => item.id === id
         ? { ...item, is_read: true, read: true, read_at: new Date().toISOString() }
         : item);
@@ -265,6 +292,7 @@
       console.error("Could not mark all notifications as read:", error);
       return;
     }
+    unreadCount = 0;
     notifications = notifications.map((item) => ({ ...item, is_read: true, read: true }));
     render();
   }
