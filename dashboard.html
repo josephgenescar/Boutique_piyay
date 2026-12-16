@@ -356,6 +356,21 @@
         .notification-count { padding: 6px 10px; border: 1px solid #e2e8f0; border-radius: 999px; background: white; color: var(--dark-2); font-size: 11px; font-weight: 800; white-space: nowrap; }
         .notification-action { margin-top: 12px; padding: 7px 10px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: var(--dark-2); font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
         .notification-action:hover { border-color: var(--primary); color: var(--primary); }
+        .notification-pagination {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            margin-top: 14px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 14px;
+            background: white;
+        }
+        .notification-pagination:empty { display: none; }
+        .notification-pagination-info { color: var(--gray); font-size: 12px; font-weight: 700; }
+        .notification-pagination-controls { display: flex; align-items: center; gap: 8px; }
+        .notification-pagination button {
+            min-height: 36px; padding: 7px 12px; border: 1px solid #e2e8f0; border-radius: 10px;
+            background: white; color: var(--dark); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+        }
+        .notification-pagination button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+        .notification-pagination button:disabled { opacity: .45; cursor: not-allowed; }
+        .notification-page-number { min-width: 74px; color: var(--dark-2); font-size: 12px; font-weight: 800; text-align: center; }
         .btn-add:disabled { cursor: not-allowed; opacity: .55; transform: none; box-shadow: none; }
 
         /* PRODUCTS */
@@ -417,6 +432,19 @@
         .btn-flash { background: #fffbeb; color: #d97706; border: 1.5px dashed #f59e0b; }
         .btn-flash:hover { background: #fef3c7; }
         .btn-unflash { background: #0f172a; color: #fbbf24; }
+        .product-monetization { display: grid; gap: 8px; padding: 10px 12px; border-top: 1px solid #e8edf3; }
+        .product-monetization label { display: flex; align-items: center; gap: 7px; color: #475569; font-size: 11px; font-weight: 700; }
+        .product-monetization input[type="number"] { width: 76px; padding: 5px 7px; border: 1px solid #d5dde7; border-radius: 7px; }
+        .product-monetization-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+        .product-monetization-actions button { padding: 7px 9px; border: 0; border-radius: 8px; background: #0f172a; color: white; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+        .product-monetization-actions button:disabled { opacity: .5; cursor: not-allowed; }
+        .product-promotion-state { margin: 0; color: #13744c; font-size: 10px; font-weight: 800; }
+        .seller-subscription-panel { display: none; margin: 0 0 20px; padding: 18px; border: 1px solid #dce5ef; border-radius: 16px; background: linear-gradient(120deg,#f8fafc,#fff); }
+        .seller-subscription-panel h2 { margin: 0 0 6px; font-size: 17px; }
+        .seller-subscription-panel p { margin: 0 0 12px; color: #475569; font-size: 13px; }
+        .seller-subscription-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .seller-subscription-actions button { padding: 9px 13px; border: 0; border-radius: 9px; background: #0f172a; color: white; font: inherit; font-weight: 800; cursor: pointer; }
+        .seller-subscription-actions button[hidden] { display: none; }
         .btn-boost { background: #eff6ff; color: #2563eb; border: 1.5px dashed #3b82f6; }
         .btn-boost:hover { background: #dbeafe; }
         .btn-boost-active { background: #1e3a8a; color: #fbbf24; }
@@ -629,8 +657,8 @@
             .sidebar { display: none; }
             .main { min-width: 0; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); }
             .orders-table { min-width: 700px; }
-            .orders-pagination { align-items: stretch; flex-direction: column; }
-            .orders-pagination-controls { justify-content: space-between; }
+            .orders-pagination, .notification-pagination { align-items: stretch; flex-direction: column; }
+            .orders-pagination-controls, .notification-pagination-controls { justify-content: space-between; }
             .stat-grid { grid-template-columns: 1fr; }
             .profile-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
             .profile-grid .share-card { min-width: 0; padding: 20px 16px; }
@@ -779,7 +807,7 @@
                 <span class="commission-notice-icon" aria-hidden="true">ℹ️</span>
                 <div>
                     <strong id="seller-commission-notice-title" data-i18n="dashboard.commission_notice_title">Enfòmasyon sou komisyon lavant yo</strong>
-                    <p data-i18n="dashboard.commission_notice_text">Boutique Piyay pran yon komisyon total 45% sou pri pwodwi a. Lè kliyan an achte atravè yon lyen afilye, 30% ale pou afilye a epi 15% rete pou platfòm nan; san afilye, platfòm nan resevwa 45%. Machann nan resevwa 55%. Lè w ap fikse pri pwodwi ou yo, pran komisyon sa a an konsiderasyon pou pri ou rete jis ak konpetitif.</p>
+                    <p data-i18n="dashboard.commission_notice_text">Boutique Piyay pa pran komisyon sou lavant pwodwi yo. Si ou aktive afilyasyon pou yon pwodwi, se ou menm ki fikse pousantaj afilye a; montan sa a dedui nan pati pa ou. Chak pwodwi ka sèvi swa pou afilyasyon, swa pou plasman paj akèy 500 HTG pou 14 jou.</p>
                 </div>
             </aside>
 
@@ -845,6 +873,15 @@
                 </div>
                 <button class="btn-add" onclick="goToVendre()"><span data-i18n="dashboard.add_product">➕ Nouvo Pwodwi</span></button>
             </div>
+            <section class="seller-subscription-panel" id="seller-subscription-panel" aria-live="polite">
+                <h2>Abònman machann</h2>
+                <p id="seller-subscription-status">N ap chaje estati abònman an...</p>
+                <p>Ou jwenn 3 mwa esè apre apwobasyon (machann ki te deja aktif yo jwenn 3 mwa depi lansman). Apre sa, renouvèlman volontè a se 1,000 HTG pa mwa. Gen 7 jou gras; apre sa pwodwi yo pa vizib pou kliyan, men ou toujou gen aksè nan dashboard la.</p>
+                <div class="seller-subscription-actions">
+                    <button id="seller-subscription-pay" type="button" hidden onclick="startSubscriptionPayment()">Peye 1,000 HTG sou MonCash</button>
+                    <button id="seller-subscription-verify" type="button" hidden onclick="verifySubscriptionPayment()">Verifye peman</button>
+                </div>
+            </section>
             <div class="prods-grid" id="prods-grid">
                 <div class="empty-state" style="grid-column: 1/-1;">
                     <div class="empty-icon">📦</div>
@@ -858,7 +895,7 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Notifikasyon 🔔</h1>
-                    <p class="page-subtitle">Tout notifikasyon ou</p>
+                    <p class="page-subtitle">W ap wè jiska 10 notifikasyon pa paj.</p>
                 </div>
                 <div class="notification-tools">
                     <span id="notifications-unread-count" class="notification-count">0 poko li</span>
@@ -872,6 +909,7 @@
                     <div class="empty-title">Chaje notifikasyon yo...</div>
                 </div>
             </div>
+            <div id="notifications-pagination" class="notification-pagination" aria-label="Navigasyon paj notifikasyon yo" aria-live="polite"></div>
         </div>
 
         <!-- ===== TAB: FEEDBACK ===== -->
@@ -1165,6 +1203,9 @@
     const ORDERS_PER_PAGE = 10;
     let ordersPage = 1;
     let ordersTotalCount = 0;
+    const NOTIFICATIONS_PER_PAGE = 10;
+    let notificationsPage = 1;
+    let notificationsTotalCount = 0;
 
     async function init() {
         try {
@@ -1194,12 +1235,201 @@
             }
 
             document.getElementById('loading-overlay').style.display = 'none';
-            loadAll();
+            if (profile.role === 'seller') {
+                document.getElementById('seller-subscription-panel').style.display = 'block';
+                loadSellerSubscription().catch(error => {
+                    console.error('Seller subscription status failed:', error);
+                    document.getElementById('seller-subscription-status').textContent =
+                        `Nou pa t ka chaje abònman an: ${error.message}`;
+                });
+            }
+            const returnParams = new URLSearchParams(window.location.search);
+            const promotionOrderId = returnParams.get('promotion_payment') === '1'
+                ? returnParams.get('order_id') : null;
+            if (promotionOrderId) {
+                await loadAll();
+                await verifyPromotionPayment(promotionOrderId);
+                const cleanUrl = new URL(window.location.href);
+                ['promotion_payment', 'order_id', 'cancelled'].forEach(parameter => cleanUrl.searchParams.delete(parameter));
+                window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+            } else {
+                loadAll();
+            }
             loadOrders();
             syncDashboardStats();
         } catch (error) {
             console.error('Erè nan init():', error);
             alert("❌ Erè nan chajman dashboard: " + error.message);
+        }
+    }
+
+    async function vendorMonetizationRequest(action, payload = {}) {
+        const { data: { session }, error: sessionError } = await supD.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!session?.access_token) throw new Error('Sesyon ou ekspire. Konekte ankò.');
+        const response = await fetch('/.netlify/functions/vendor-monetization', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({ action, ...payload })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Erè sèvis la (${response.status}).`);
+        return result;
+    }
+
+    async function loadSellerSubscription() {
+        const panel = document.getElementById('seller-subscription-panel');
+        const statusNode = document.getElementById('seller-subscription-status');
+        const payButton = document.getElementById('seller-subscription-pay');
+        const verifyButton = document.getElementById('seller-subscription-verify');
+        const result = await vendorMonetizationRequest('subscription-status');
+        const subscription = result.subscription;
+        payButton.hidden = true;
+        verifyButton.hidden = true;
+        if (!subscription) {
+            statusNode.textContent = 'Pa gen abònman machann ki mare ak kont sa a. Verifye migrasyon monetizasyon an ak validasyon kont machann lan.';
+            return;
+        }
+        const date = value => value ? new Date(value).toLocaleDateString('ht-HT') : '—';
+        const labels = {
+            trial: `Esè gratis la fini ${date(subscription.trial_ends_at)}.`,
+            active: `Abònman an aktif jiska ${date(subscription.current_period_end)}.`,
+            past_due: `Peman an anreta. Peryòd gras la fini ${date(subscription.grace_ends_at)}.`,
+            inactive: `Abònman an pa aktif. Peryòd gras la fini ${date(subscription.grace_ends_at)}.`
+        };
+        statusNode.textContent = labels[subscription.status] || `Estati abònman: ${subscription.status}.`;
+        if (result.pending_payment?.order_id) {
+            panel.dataset.pendingOrderId = result.pending_payment.order_id;
+            verifyButton.hidden = false;
+        } else {
+            delete panel.dataset.pendingOrderId;
+            if (subscription.can_pay) payButton.hidden = false;
+        }
+    }
+
+    async function startSubscriptionPayment() {
+        const button = document.getElementById('seller-subscription-pay');
+        button.disabled = true;
+        try {
+            const result = await vendorMonetizationRequest('create-subscription-payment');
+            if (result.status === 'creating') {
+                alert('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.');
+                button.disabled = false;
+                return;
+            }
+            if (!result.redirect_url || !result.order_id) throw new Error('MonCash pa retounen lyen peman an.');
+            sessionStorage.setItem('bp_pending_subscription_order', result.order_id);
+            window.location.assign(result.redirect_url);
+        } catch (error) {
+            alert(error.message || 'Nou pa t kapab kreye peman abònman an.');
+            button.disabled = false;
+        }
+    }
+
+    async function verifySubscriptionPayment() {
+        const panel = document.getElementById('seller-subscription-panel');
+        const orderId = panel.dataset.pendingOrderId || sessionStorage.getItem('bp_pending_subscription_order');
+        if (!orderId) {
+            alert('Pa gen peman abònman k ap tann verifikasyon.');
+            return;
+        }
+        const button = document.getElementById('seller-subscription-verify');
+        button.disabled = true;
+        try {
+            const result = await vendorMonetizationRequest('verify-subscription-payment', { order_id: orderId });
+            if (result.status === 'paid') {
+                sessionStorage.removeItem('bp_pending_subscription_order');
+                alert('Peman abònman an verifye avèk siksè.');
+            } else {
+                alert('MonCash poko konfime peman an. Eseye verifye ankò pita.');
+            }
+            await loadSellerSubscription();
+        } catch (error) {
+            alert(error.message || 'Nou pa t kapab verifye peman an.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function saveProductAffiliateSettings(productId) {
+        const enabled = document.getElementById(`affiliate-enabled-${productId}`).checked;
+        const rateInput = document.getElementById(`affiliate-rate-${productId}`);
+        const ratePercent = Number(rateInput.value);
+        if (enabled && (!Number.isInteger(ratePercent) || ratePercent < 1 || ratePercent > 100)) {
+            alert('Pousantaj afilye a dwe ant 1% ak 100%.');
+            return;
+        }
+        try {
+            const { data: promotions, error: promotionError } = await supD.from('product_promotions')
+                .select('id,status,expires_at').eq('product_id', productId)
+                .in('status', ['creating', 'pending', 'paid']);
+            if (promotionError) throw promotionError;
+            const promotionInProgress = (promotions || []).some(promotion =>
+                ['creating', 'pending'].includes(promotion.status)
+                || (promotion.status === 'paid' && promotion.expires_at
+                    && new Date(promotion.expires_at) > new Date())
+            );
+            if (enabled && promotionInProgress) {
+                alert('Pwodwi sa a gen yon peman pwomosyon an kou oswa yon plas peye aktif. Ou pa ka aktive afilyasyon sou li an menm tan.');
+                return;
+            }
+            const { error } = await supD.from('user_products')
+                .update({
+                    affiliate_enabled: enabled,
+                    affiliate_commission_rate: enabled ? ratePercent / 100 : 0
+                })
+                .eq('id', productId)
+                .eq('seller_id', currentUser.id);
+            if (error) throw error;
+            alert('Paramèt afilyasyon pwodwi a anrejistre.');
+            await loadAll();
+        } catch (error) {
+            console.error('Failed to save product affiliate settings:', error);
+            alert(error.message || 'Nou pa t kapab anrejistre paramèt afilyasyon yo.');
+        }
+    }
+
+    async function startPaidPromotion(productId, button) {
+        button.disabled = true;
+        try {
+            const result = await vendorMonetizationRequest('create-promotion-payment', {
+                product_id: productId
+            });
+            if (result.redirect_url) {
+                sessionStorage.setItem('bp_pending_promotion_order', result.order_id);
+                window.location.assign(result.redirect_url);
+                return;
+            }
+            if (result.status === 'creating') {
+                alert('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.');
+                return;
+            }
+            alert('4Poch pa retounen lyen peman an.');
+        } catch (error) {
+            alert(error.message || 'Nou pa t kapab kreye peman pwomosyon an.');
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function verifyPromotionPayment(orderId) {
+        try {
+            const result = await vendorMonetizationRequest('verify-promotion-payment', { order_id: orderId });
+            if (result.status === 'paid') {
+                sessionStorage.removeItem('bp_pending_promotion_order');
+                alert('Peman an verifye. Pwomosyon an ap aktif pandan 14 jou.');
+            } else if (result.status === 'failed') {
+                sessionStorage.removeItem('bp_pending_promotion_order');
+                alert('Peman 4Poch la echwe oswa ekspire. Ou ka relanse peman pwomosyon an.');
+            } else {
+                alert('Peman an poko konfime. Eseye verifye ankò pita.');
+            }
+            await loadAll();
+        } catch (error) {
+            alert(error.message || 'Nou pa t kapab verifye peman pwomosyon an.');
         }
     }
 
@@ -1543,24 +1773,70 @@
         }
     }
 
+    function renderNotificationsPagination() {
+        const pagination = document.getElementById('notifications-pagination');
+        if (!pagination || notificationsTotalCount === 0) {
+            if (pagination) pagination.innerHTML = '';
+            return;
+        }
+
+        const totalPages = Math.ceil(notificationsTotalCount / NOTIFICATIONS_PER_PAGE);
+        const firstNotification = (notificationsPage - 1) * NOTIFICATIONS_PER_PAGE + 1;
+        const lastNotification = Math.min(notificationsPage * NOTIFICATIONS_PER_PAGE, notificationsTotalCount);
+        pagination.innerHTML = `
+            <span class="notification-pagination-info">${firstNotification.toLocaleString()}–${lastNotification.toLocaleString()} sou ${notificationsTotalCount.toLocaleString()} notifikasyon</span>
+            ${totalPages > 1 ? `<div class="notification-pagination-controls" aria-label="Paj notifikasyon yo">
+                <button type="button" onclick="changeNotificationsPage(${notificationsPage - 1})" ${notificationsPage === 1 ? 'disabled' : ''}>← Anvan</button>
+                <span class="notification-page-number">Paj ${notificationsPage} / ${totalPages.toLocaleString()}</span>
+                <button type="button" onclick="changeNotificationsPage(${notificationsPage + 1})" ${notificationsPage === totalPages ? 'disabled' : ''}>Pwochen →</button>
+            </div>` : ''}
+        `;
+    }
+
+    function changeNotificationsPage(page) {
+        const totalPages = Math.ceil(notificationsTotalCount / NOTIFICATIONS_PER_PAGE);
+        if (!Number.isInteger(page) || page < 1 || page > totalPages || page === notificationsPage) return;
+        notificationsPage = page;
+        loadNotifications();
+    }
+
     async function loadNotifications() {
         const list = document.getElementById('notifications-list');
         const status = document.getElementById('notifications-status');
         const markAllButton = document.getElementById('mark-all-notifications-button');
+        const pagination = document.getElementById('notifications-pagination');
         list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Chaje notifikasyon yo...</div></div>';
+        pagination.innerHTML = '';
         status.textContent = '';
         status.dataset.state = '';
         try {
-            const { data: notifications, error } = await supD.from('notifications')
-                .select('id,type,title,message,created_at,is_read')
-                .eq('seller_id', currentUser.id)
-                .order('created_at', { ascending: false });
-            if (error) throw error;
+            const from = (notificationsPage - 1) * NOTIFICATIONS_PER_PAGE;
+            const [notificationResult, unreadCountResult] = await Promise.all([
+                supD.from('notifications')
+                    .select('id,type,title,message,created_at,is_read', { count: 'exact' })
+                    .eq('seller_id', currentUser.id)
+                    .order('created_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .range(from, from + NOTIFICATIONS_PER_PAGE - 1),
+                supD.from('notifications')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('seller_id', currentUser.id)
+                    .eq('is_read', false)
+            ]);
+            if (notificationResult.error) throw notificationResult.error;
+            if (unreadCountResult.error) throw unreadCountResult.error;
 
-            const items = notifications || [];
-            const unreadCount = items.filter((notification) => !notification.is_read).length;
+            const items = notificationResult.data || [];
+            notificationsTotalCount = notificationResult.count ?? from + items.length;
+            const unreadCount = unreadCountResult.count ?? 0;
+            const totalPages = Math.max(1, Math.ceil(notificationsTotalCount / NOTIFICATIONS_PER_PAGE));
+            if (notificationsPage > totalPages) {
+                notificationsPage = totalPages;
+                return loadNotifications();
+            }
             document.getElementById('notifications-unread-count').textContent = `${unreadCount.toLocaleString()} poko li`;
             markAllButton.disabled = unreadCount === 0;
+            renderNotificationsPagination();
 
             if (!items.length) {
                 list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Pa gen notifikasyon pou kounye a.</div></div>';
@@ -1601,6 +1877,7 @@
             list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Nou pa t ka chaje notifikasyon yo.</div></div>';
             status.textContent = 'Pa t ka chaje notifikasyon yo. Tanpri eseye ankò.';
             status.dataset.state = 'error';
+            pagination.innerHTML = '';
             markAllButton.disabled = true;
             return false;
         }
@@ -1654,31 +1931,6 @@
         }
     }
 
-    async function clearExpiredFlashSales(prods) {
-        if (!prods || !prods.length) return false;
-        const now = new Date();
-        const expiredProducts = prods
-            .filter(p => p.is_flash_sale === true && p.flash_start_at)
-            .filter(p => {
-                const startValue = String(p.flash_start_at || '');
-                const normalizedStart = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(startValue)
-                    ? startValue
-                    : `${startValue}Z`;
-                return (now - new Date(normalizedStart)) / (1000 * 60 * 60) >= 24;
-            });
-
-        if (expiredProducts.length === 0) return false;
-
-        await Promise.all(expiredProducts.map(p => supD.from('user_products').update({
-            price: p.old_price || p.price,
-            old_price: null,
-            is_flash_sale: false,
-            flash_start_at: null
-        }).eq('id', p.id)));
-
-        return true;
-    }
-
     async function clearExpiredBoosts(prods) {
         if (!prods || !prods.length) return false;
         const now = new Date();
@@ -1705,44 +1957,55 @@
             grid.querySelector('.empty-title').textContent = `Nou pa kapab chaje pwodwi yo: ${productsError.message}`;
             prods = [];
         }
-        const flashExpired = await clearExpiredFlashSales(prods);
+        const { data: promotionRows, error: promotionError } = await supD.from('product_promotions')
+            .select('product_id,order_id,status,expires_at')
+            .eq('seller_id', currentUser.id)
+            .in('status', ['creating', 'pending', 'paid'])
+            .order('created_at', { ascending: false });
+        if (promotionError) console.error('Erè nan chaje pwomosyon peye yo:', promotionError);
+        const promotionsByProduct = new Map();
+        (promotionRows || []).forEach(promotion => {
+            if (!promotionsByProduct.has(promotion.product_id)) promotionsByProduct.set(promotion.product_id, promotion);
+        });
         const boostExpired = await clearExpiredBoosts(prods);
-        if (flashExpired || boostExpired) {
+        if (boostExpired) {
             const { data: refreshed, error: refreshError } = await supD.from('user_products').select('*').eq('seller_id', currentUser.id);
             if (refreshError) console.error('Erè nan rechaje pwodwi machann nan:', refreshError);
             else prods = refreshed;
         }
         if (prods && prods.length > 0) {
             grid.innerHTML = prods.map(p => {
-                const now = new Date();
-                const createdAt = new Date(p.created_at);
-
-                // Tcheke si Flash la toujou aktif (mwens pase 24h)
-                let isFlashActive = p.is_flash_sale === true;
-                if (isFlashActive && p.flash_start_at) {
-                    const start = new Date(p.flash_start_at);
-                    const diffFlash = (now - start) / (1000 * 60 * 60);
-                    if (diffFlash >= 24) isFlashActive = false;
-                }
+                const promotion = promotionsByProduct.get(p.id);
+                const activePromotion = promotion?.status === 'paid' && new Date(promotion.expires_at) > new Date();
+                const promotionInProgress = promotion && ['creating', 'pending'].includes(promotion.status);
+                const pendingPromotion = promotion?.status === 'pending';
+                const ratePercent = Math.round(Number(p.affiliate_commission_rate || 0) * 100);
 
                 return `
                 <div class="prod-card">
                     <div class="prod-img-wrap">
                         <img src="${p.image_url}" class="prod-img" onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
-                        <span class="prod-status">${isFlashActive ? '⚡ FLASH' : 'Aktif'}</span>
+                        <span class="prod-status">${activePromotion ? 'PWOMOSYON PEYE' : 'Aktif'}</span>
                     </div>
                     <div class="prod-body">
                         <div class="prod-name">${p.title}</div>
-                        <div class="prod-price">${p.price} <span>HTG</span> ${isFlashActive && p.old_price ? `<span style="text-decoration:line-through;color:#888;font-size:11px;margin-left:8px;">${p.old_price} HTG</span>` : ''}</div>
+                        <div class="prod-price">${p.price} <span>HTG</span></div>
                         <div style="font-size:11px; font-weight:800; color:${Number(p.stock) > 0 ? '#13744c' : '#b42338'};">${Number(p.stock) > 0 ? `${Number(p.stock)} an stok` : 'Rupture de stock'}</div>
-                        ${isFlashActive ? `<div style="font-size:9px; color:var(--primary); font-weight:700;">24h Flash Sale aktif</div>` : ''}
+                        ${activePromotion ? `<div class="product-promotion-state">Pwomosyon sa a aktif jiska ${new Date(promotion.expires_at).toLocaleDateString('ht-HT')}.</div>` : ''}
+                        ${promotion?.status === 'creating' ? '<div class="product-promotion-state">Peman pwomosyon an ap prepare toujou.</div>' : ''}
+                        ${pendingPromotion ? `<div class="product-monetization-actions"><button type="button" onclick="verifyPromotionPayment('${promotion.order_id}')">Verifye peman pwomosyon an</button></div>` : ''}
                     </div>
                     <div class="prod-actions">
                         <a href="/edit-product.html?id=${p.id}" class="btn-sm btn-edit">✏️ Edit</a>
                         <button onclick="deleteProduct('${p.id}')" class="btn-sm btn-delete">🗑️ Efase</button>
                     </div>
-                    <div class="prod-actions-row2">
-                        ${isFlashActive ? `<button onclick="toggleFlashSale('${p.id}', null)" class="btn-sm btn-unflash" data-tooltip="Retire pwodwi sa a nan Flash Sale epi retabli pri originèl la">🚫 Retire Flash</button>` : `<button onclick="toggleFlashSale('${p.id}', ${p.price})" class="btn-sm btn-flash" data-tooltip="Mete pwodwi sa a nan Flash Sale ak yon pri rabè pou 24h">⚡ Mete Flash</button>`}
+                    <div class="product-monetization">
+                        <label><input id="affiliate-enabled-${p.id}" type="checkbox" ${p.affiliate_enabled ? 'checked' : ''} ${activePromotion || promotionInProgress ? 'disabled' : ''}> Pèmèt afilye vann pwodwi sa a</label>
+                        <label>Pousantaj afilye: <input id="affiliate-rate-${p.id}" type="number" min="1" max="100" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
+                        <div class="product-monetization-actions">
+                            <button type="button" onclick="saveProductAffiliateSettings('${p.id}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>Sove afilyasyon</button>
+                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${p.id}', this)">Mete sou akèy — 500 HTG / 14 jou (4Poch)</button>` : ''}
+                        </div>
                     </div>
                 </div>`;
             }).join('');
@@ -1780,60 +2043,6 @@
 
     function closeBoostModal() {
         document.getElementById('boost-modal').style.display = 'none';
-    }
-
-    async function toggleFlashSale(id, currentPrice) {
-        if (currentPrice === null) {
-            const { data: prod } = await supD.from('user_products').select('old_price').eq('id', id).single();
-            const restoredPrice = prod && prod.old_price ? prod.old_price : null;
-            const updateData = {
-                old_price: null,
-                is_flash_sale: false,
-                flash_start_at: null
-            };
-            if (restoredPrice !== null) updateData.price = restoredPrice;
-            const { error } = await supD.from('user_products').update(updateData).eq('id', id);
-            if (error) {
-                alert(`❌ Nou pa t ka retire pwodwi a nan Vante Flash: ${error.message}`);
-                return;
-            }
-            loadAll();
-            return;
-        }
-
-        // 🚀 Tcheke limit 3 pwodwi aktyèlman nan Vante Flash (24h sèlman)
-        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-        const { data: flashProds } = await supD.from('user_products')
-            .select('id')
-            .eq('seller_id', currentUser.id)
-            .eq('is_flash_sale', true)
-            .gte('flash_start_at', twentyFourHoursAgo);
-
-        if (flashProds && flashProds.length >= 3) {
-            alert("❌ Ou ka mete sèlman 3 pwodwi nan Vante Flash anmenmtan!");
-            return;
-        }
-
-        const flashPrice = prompt(`Mete pri Flash la (dwe pi ba pase ${currentPrice} HTG):`);
-        if (!flashPrice) return;
-
-        const flashPriceValue = parseFloat(flashPrice);
-        if (isNaN(flashPriceValue) || flashPriceValue >= currentPrice || flashPriceValue <= 0) {
-            alert("❌ Pri Flash la dwe yon nimewo ki pi ba pase pri aktyèl la.");
-            return;
-        }
-
-        const { error: flashError } = await supD.from('user_products').update({
-            old_price: currentPrice,
-            price: flashPriceValue,
-            is_flash_sale: true,
-            flash_start_at: new Date().toISOString()
-        }).eq('id', id);
-        if (flashError) {
-            alert(`❌ Nou pa t ka aktive Vante Flash la: ${flashError.message}`);
-            return;
-        }
-        loadAll();
     }
 
     async function saveProfile() {
@@ -2009,7 +2218,7 @@
                 const createdAt = new Date(sale.created_at);
                 const dateLabel = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('ht-HT');
                 return `<div class="finance-row">
-                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon: ${format(sale.commission_amount)}</small></div>
+                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon afilye: ${format(sale.commission_amount)}</small></div>
                     <span class="finance-row-amount">Nèt<br>${format(sale.supplier_net)}</span>
                 </div>`;
             }).join('') : '<p class="finance-empty">Pa gen vant peye pou kounye a.</p>';

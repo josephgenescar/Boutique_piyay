@@ -1,0 +1,394 @@
+const crypto = require('crypto');
+const { createClient } = require('@supabase/supabase-js');
+const {
+  createMoncashPayment,
+  retrieveMoncashTransaction,
+  getTransactionDetails,
+  isVerifiedMoncashPayment
+} = require('./_moncash-client');
+const {
+  getFourPochCredentials,
+  createFourPochPayment,
+  getFourPochPayment,
+  isFourPochPaymentCompleted,
+  isFourPochPaymentRetryable,
+  getFourPochErrorMessage
+} = require('./_fourpoch-client');
+
+const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabase = serviceKey ? createClient(supabaseUrl, serviceKey) : null;
+const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app')
+  .split(',').map((origin) => origin.trim());
+
+exports.handler = async (event) => {
+  const origin = event.headers.origin || event.headers.Origin || '';
+  const headers = {
+    'Access-Control-Allow-Origin': allowedOrigins.includes(origin) ? origin : allowedOrigins[0],
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Content-Type': 'application/json',
+    Vary: 'Origin'
+  };
+  if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers };
+  if (event.httpMethod !== 'POST') return respond(405, { error: 'Method not allowed' }, headers);
+  if (!supabase) return respond(500, { error: 'Payment service is not configured' }, headers);
+
+  try {
+    const token = String(event.headers.authorization || event.headers.Authorization || '')
+      .replace(/^Bearer\s+/i, '').trim();
+    if (!token) return respond(401, { error: 'Sign in to manage seller payments.' }, headers);
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !authData?.user) return respond(401, { error: 'Invalid login session' }, headers);
+
+    const body = JSON.parse(event.body || '{}');
+    let result;
+    switch (body.action) {
+      case 'subscription-status':
+        result = await getSubscriptionStatus(authData.user.id);
+        break;
+      case 'create-subscription-payment':
+        result = await createSubscriptionPayment(authData.user.id);
+        break;
+      case 'verify-subscription-payment':
+        result = await verifyPayment({
+          orderId: body.order_id,
+          ownerId: authData.user.id,
+          table: 'vendor_subscription_payments',
+          ownerColumn: 'user_id',
+          amount: 1000,
+          rpc: 'confirm_vendor_subscription_payment'
+        });
+        break;
+      case 'create-promotion-payment':
+        result = await createPromotionPayment(authData.user.id, body);
+        break;
+      case 'verify-promotion-payment':
+        result = await verifyPayment({
+          orderId: body.order_id,
+          ownerId: authData.user.id,
+          table: 'product_promotions',
+          ownerColumn: 'seller_id',
+          amount: 500,
+          rpc: 'confirm_product_promotion_payment',
+          providerColumn: 'payment_provider'
+        });
+        break;
+      default:
+        return respond(400, { error: 'Invalid payment action' }, headers);
+    }
+    return respond(200, result, headers);
+  } catch (error) {
+    console.error('Seller monetization request failed:', error.message);
+    return respond(error.statusCode || 500, {
+      error: error.publicMessage || 'Unable to process this seller payment.'
+    }, headers);
+  }
+};
+
+async function getSubscriptionStatus(userId) {
+  const { data, error } = await supabase.from('vendor_subscriptions')
+    .select('status,trial_ends_at,current_period_end,referred_by_affiliate_id')
+    .eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (!data) return { subscription: null };
+  const { data: pendingRows, error: pendingError } = await supabase.from('vendor_subscription_payments')
+    .select('order_id,status').eq('user_id', userId).eq('status', 'pending')
+    .order('created_at', { ascending: false }).limit(1);
+  if (pendingError) throw pendingError;
+  const dueAt = data.status === 'trial' ? data.trial_ends_at : data.current_period_end;
+  const dueTime = dueAt ? Date.parse(dueAt) : NaN;
+  const graceEndsAt = Number.isFinite(dueTime) ? new Date(dueTime + 7 * 86400000).toISOString() : null;
+  const now = Date.now();
+  const graceEndTime = Number.isFinite(dueTime) ? dueTime + 7 * 86400000 : NaN;
+  const displayedStatus = data.status === 'canceled' ? 'canceled'
+    : now > graceEndTime ? 'inactive'
+      : now > dueTime ? 'past_due' : data.status;
+  return {
+    subscription: {
+      ...data,
+      status: displayedStatus,
+      due_at: dueAt,
+      grace_ends_at: graceEndsAt,
+      can_pay: data.status !== 'canceled' && Number.isFinite(dueTime) && now >= dueTime - 7 * 86400000
+    },
+    pending_payment: pendingRows?.[0] || null
+  };
+}
+
+async function createSubscriptionPayment(userId) {
+  const { data: profile, error: profileError } = await supabase.from('profiles')
+    .select('role,is_active_seller').eq('id', userId).maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.role !== 'seller' || profile.is_active_seller !== true) {
+    throw publicError(403, 'Only approved active sellers can renew their subscription.');
+  }
+
+  const { subscription } = await getSubscriptionStatus(userId);
+  if (!subscription) throw publicError(409, 'Seller subscription is not set up yet.');
+  if (!subscription.can_pay) {
+    throw publicError(409, 'Your next 1,000 HTG payment is not due yet.');
+  }
+
+  const { data: previousRows, error: previousError } = await supabase.from('vendor_subscription_payments')
+    .select('id,order_id,status,payment_url,created_at')
+    .eq('user_id', userId).in('status', ['creating', 'pending'])
+    .order('created_at', { ascending: false }).limit(1);
+  if (previousError) throw previousError;
+  const previous = previousRows?.[0];
+  if (previous?.status === 'pending') {
+    return { status: 'pending', order_id: previous.order_id, redirect_url: previous.payment_url };
+  }
+  if (previous?.status === 'creating'
+    && Date.now() - Date.parse(previous.created_at) < 2 * 60 * 1000) {
+    return { status: 'creating', order_id: previous.order_id };
+  }
+  if (previous?.status === 'creating') {
+    const { error } = await supabase.from('vendor_subscription_payments')
+      .update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', previous.id);
+    if (error) throw error;
+  }
+
+  const orderId = `SUB-${crypto.randomUUID()}`;
+  const { data: payment, error: insertError } = await supabase.from('vendor_subscription_payments')
+    .insert({ user_id: userId, order_id: orderId, expected_amount: 1000, status: 'creating' })
+    .select('id').single();
+  if (insertError) {
+    if (insertError.code === '23505') {
+      throw publicError(409, 'A subscription payment is already being prepared. Please retry shortly.');
+    }
+    throw insertError;
+  }
+
+  try {
+    const redirectUrl = await createMoncashPayment({ amount: 1000, orderId });
+    const { error } = await supabase.from('vendor_subscription_payments')
+      .update({ status: 'pending', payment_url: redirectUrl, updated_at: new Date().toISOString() })
+      .eq('id', payment.id).eq('status', 'creating');
+    if (error) throw error;
+    return { status: 'pending', order_id: orderId, redirect_url: redirectUrl };
+  } catch (error) {
+    const { error: updateError } = await supabase.from('vendor_subscription_payments')
+      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .eq('id', payment.id).eq('status', 'creating');
+    if (updateError) throw updateError;
+    throw error;
+  }
+}
+
+async function createPromotionPayment(userId, body, {
+  client = supabase,
+  createFourPoch = createFourPochPayment,
+  getFourPochConfig = getFourPochCredentials,
+  env = process.env
+} = {}) {
+  const productId = String(body.product_id || '');
+  const paymentProvider = '4poch';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+    throw publicError(400, 'Product is invalid.');
+  }
+  if (body.payment_method && String(body.payment_method).toLowerCase() !== paymentProvider) {
+    throw publicError(400, 'Product promotions must use the 4Poch checkout.');
+  }
+  try {
+    getFourPochConfig();
+  } catch (error) {
+    throw publicError(503, error.message);
+  }
+
+  const { data: product, error: productError } = await client.from('user_products')
+    .select('id,seller_id,stock,is_approved,affiliate_enabled').eq('id', productId).maybeSingle();
+  if (productError) throw productError;
+  if (!product || product.seller_id !== userId || product.is_approved !== true
+    || Number(product.stock) < 1) {
+    throw publicError(404, 'This approved, in-stock product is not available for promotion.');
+  }
+  if (product.affiliate_enabled) {
+    throw publicError(409, 'Disable product affiliate sales before purchasing a homepage promotion.');
+  }
+
+  const { data: activeSubscriptions, error: subscriptionError } = await client.rpc(
+    'is_seller_subscription_current', { p_seller_id: userId }
+  );
+  if (subscriptionError) throw subscriptionError;
+  if (activeSubscriptions !== true) throw publicError(403, 'Renew your seller subscription before promoting products.');
+
+  const { data: activeRows, error: activeError } = await client.from('product_promotions')
+    .select('id').eq('product_id', productId).eq('status', 'paid')
+    .gt('expires_at', new Date().toISOString()).limit(1);
+  if (activeError) throw activeError;
+  if (activeRows?.length) throw publicError(409, 'This product already has an active paid promotion.');
+
+  const { data: openRows, error: openError } = await client.from('product_promotions')
+    .select('id,order_id,status,payment_url,payment_provider,created_at')
+    .eq('product_id', productId).in('status', ['creating', 'pending'])
+    .order('created_at', { ascending: false }).limit(1);
+  if (openError) throw openError;
+  const previous = openRows?.[0];
+  if (previous && (previous.payment_provider || 'moncash') !== paymentProvider) {
+    throw publicError(409, 'A payment is already open with a different provider. Finish or verify it first.');
+  }
+  if (previous?.status === 'pending') {
+    return {
+      status: 'pending',
+      order_id: previous.order_id,
+      redirect_url: previous.payment_url,
+      payment_provider: previous.payment_provider || 'moncash'
+    };
+  }
+  if (previous?.status === 'creating'
+    && Date.now() - Date.parse(previous.created_at) < 2 * 60 * 1000) {
+    return { status: 'creating', order_id: previous.order_id };
+  }
+  if (previous?.status === 'creating') {
+    const { error } = await client.from('product_promotions')
+      .update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', previous.id);
+    if (error) throw error;
+  }
+
+  const orderId = `PROMO-${crypto.randomUUID()}`;
+  const { data: promotion, error: insertError } = await client.from('product_promotions')
+    .insert({
+      product_id: product.id,
+      seller_id: userId,
+      order_id: orderId,
+      payment_provider: paymentProvider,
+      expected_amount: 500,
+      status: 'creating'
+    })
+    .select('id').single();
+  if (insertError) {
+    if (insertError.code === '23505') {
+      throw publicError(409, 'A promotion payment is already being prepared for this product.');
+    }
+    throw insertError;
+  }
+
+  try {
+    const siteOrigin = String(env.SITE_ORIGIN || env.URL || 'https://boutique-piyay.netlify.app')
+      .split(',')[0].trim();
+    const redirect = new URL('/dashboard.html', siteOrigin);
+    redirect.searchParams.set('promotion_payment', '1');
+    redirect.searchParams.set('order_id', orderId);
+    const cancel = new URL(redirect.href);
+    cancel.searchParams.set('cancelled', '1');
+    const payment = await createFourPoch({
+      amount: 500,
+      orderId,
+      checkoutReference: promotion.id,
+      returnUrls: { redirectUrl: redirect.href, cancelUrl: cancel.href }
+    });
+    const { error } = await client.from('product_promotions')
+      .update({
+        status: 'pending',
+        payment_url: payment.checkout_url,
+        provider_transaction_id: payment.payment_id,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', promotion.id).eq('status', 'creating');
+    if (error) throw error;
+    return {
+      status: 'pending',
+      order_id: orderId,
+      redirect_url: payment.checkout_url,
+      payment_provider: paymentProvider
+    };
+  } catch (error) {
+    const { error: updateError } = await client.from('product_promotions')
+      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .eq('id', promotion.id).eq('status', 'creating');
+    if (updateError) throw updateError;
+    if (paymentProvider === '4poch' && !error.publicMessage) {
+      error.publicMessage = error.response ? getFourPochErrorMessage(error) : error.message;
+      error.statusCode = error.statusCode || (error.response ? 502 : 500);
+    }
+    throw error;
+  }
+}
+
+async function verifyPayment({
+  orderId,
+  ownerId,
+  table,
+  ownerColumn,
+  amount,
+  rpc,
+  providerColumn,
+  client = supabase
+}) {
+  const id = String(orderId || '');
+  if (!id || id.length > 100) throw publicError(400, 'Payment reference is invalid.');
+  const columns = ['id', 'order_id', 'expected_amount', 'status', 'provider_transaction_id'];
+  if (providerColumn) columns.push(providerColumn, 'currency');
+  const { data: payment, error: paymentError } = await client.from(table)
+    .select(columns.join(','))
+    .eq('order_id', id).eq(ownerColumn, ownerId).maybeSingle();
+  if (paymentError) throw paymentError;
+  if (!payment) throw publicError(404, 'Payment was not found.');
+  if (payment.status === 'paid') return { status: 'paid', order_id: id };
+  if (payment.status !== 'pending') throw publicError(409, 'This payment is not awaiting confirmation.');
+  if (Number(payment.expected_amount) !== amount) {
+    throw publicError(409, 'The saved payment amount does not match the required amount.');
+  }
+
+  if (providerColumn && payment[providerColumn] === '4poch') {
+    const paymentId = String(payment.provider_transaction_id || '');
+    if (!paymentId) throw publicError(409, 'The 4Poch payment reference is missing.');
+    const transaction = await getFourPochPayment(paymentId);
+    if (String(transaction.payment_id) !== paymentId) {
+      throw publicError(502, '4Poch returned a different payment reference.');
+    }
+    if (isFourPochPaymentRetryable(transaction)) {
+      const { error } = await client.from(table).update({
+        status: 'failed',
+        updated_at: new Date().toISOString()
+      }).eq('id', payment.id).eq('status', 'pending');
+      if (error) throw error;
+      return { status: 'failed', order_id: id };
+    }
+    if (!isFourPochPaymentCompleted(transaction)) {
+      return { status: 'pending', order_id: id };
+    }
+    const gatewayAmount = Number(transaction.amount);
+    const gatewayCurrency = String(transaction.currency || '').toUpperCase();
+    const gatewayMethod = String(transaction.payment_method || '').toLowerCase();
+    if (!Number.isFinite(gatewayAmount)
+      || Math.round(gatewayAmount * 100) !== Math.round(amount * 100)
+      || gatewayCurrency !== String(payment.currency || '').toUpperCase()
+      || !['4poch_htg', 'moncash'].includes(gatewayMethod)) {
+      throw publicError(409, 'The completed 4Poch payment does not match the required amount, currency, or method.');
+    }
+    const { error } = await client.rpc(rpc, {
+      p_order_id: id,
+      p_provider_transaction_id: paymentId
+    });
+    if (error) throw error;
+    return { status: 'paid', order_id: id };
+  }
+
+  const transaction = await retrieveMoncashTransaction(id);
+  if (!isVerifiedMoncashPayment(transaction, id, amount)) {
+    return { status: 'pending', order_id: id };
+  }
+  const details = getTransactionDetails(transaction);
+  const { error } = await client.rpc(rpc, {
+    p_order_id: id,
+    p_provider_transaction_id: details.transactionId
+  });
+  if (error) throw error;
+  return { status: 'paid', order_id: id };
+}
+
+function publicError(statusCode, publicMessage) {
+  const error = new Error(publicMessage);
+  error.statusCode = statusCode;
+  error.publicMessage = publicMessage;
+  return error;
+}
+
+function respond(statusCode, body, headers) {
+  return { statusCode, headers, body: JSON.stringify(body) };
+}
+
+exports.verifyPayment = verifyPayment;
+exports.createPromotionPayment = createPromotionPayment;

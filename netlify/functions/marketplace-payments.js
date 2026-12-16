@@ -306,24 +306,16 @@ async function getRequest(event, headers) {
         .order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, end)),
       fetchAllRows((offset, end) => supabase.from('order_items').select('id,order_group_id')
         .eq('affiliate_id', affiliate.id).order('id', { ascending: true }).range(offset, end)),
-      fetchAllRows((offset, end) => supabase.from('user_products')
-        .select('id,title,price,category,stock,image_url,seller_id')
-        .eq('is_approved', true).gt('stock', 0).order('created_at', { ascending: false }).range(offset, end)),
+      fetchAllRows((offset, end) => supabase.from('marketplace_public_products')
+        .select('id,title,price,category,stock,image_url,seller_id,affiliate_enabled,affiliate_commission_rate')
+        .eq('affiliate_enabled', true).gt('affiliate_commission_rate', 0)
+        .gt('stock', 0).order('created_at', { ascending: false }).range(offset, end)),
       supabase.from('vendor_applications')
         .select('id', { count: 'exact', head: true })
         .eq('referred_by_affiliate_id', affiliate.id).eq('status', 'approved')
     ]);
     if (vendorReferralsResult.error) throw vendorReferralsResult.error;
-    const sellerIds = [...new Set(eligibleProducts.map((product) => product.seller_id).filter(Boolean))];
-    let activeSellerIds = new Set();
-    if (sellerIds.length) {
-      const { data: activeSellers, error: activeSellersError } = await supabase.from('profiles')
-        .select('id').in('id', sellerIds).eq('is_active_seller', true);
-      if (activeSellersError) throw activeSellersError;
-      activeSellerIds = new Set((activeSellers || []).map((seller) => seller.id));
-    }
-    const activeProducts = eligibleProducts
-      .filter((product) => activeSellerIds.has(product.seller_id));
+    const activeProducts = eligibleProducts;
     const totalCommission = (transactions || []).reduce((sum, entry) => {
       if (['affiliate_commission', 'vendor_referral_commission'].includes(entry.entry_type)) return sum + Number(entry.amount);
       if (entry.entry_type === 'refund' && ['affiliate_commission', 'vendor_referral_commission'].includes(entry.reverses_entry_type)) return sum + Number(entry.amount);
@@ -368,7 +360,7 @@ async function getRequest(event, headers) {
       supabase.from('payment_settings').select('*').eq('id', true).single(),
       supabase.from('payout_requests').select('*').in('status', ['paid', 'rejected']).order('requested_at', { ascending: false }).limit(100),
       fetchAllRows((offset, end) => supabase.from('ledger_entries')
-        .select('id,account_type,account_id,entry_type,amount,status,reversal_of')
+        .select('id,account_type,account_id,entry_type,amount,status,reversal_of,note')
         .in('account_type', ['platform', 'supplier', 'affiliate']).order('id').range(offset, end)),
       fetchAllRows((offset, end) => supabase.from('ledger_entry_events')
         .select('id,ledger_entry_id,status,created_at').order('created_at').order('id').range(offset, end)),
@@ -396,6 +388,8 @@ async function getRequest(event, headers) {
       .then((applications) => applications.map((application) => application.id)));
     const accountBalancesByKey = calculateLedgerAccountBalances(ledgerEntries, ledgerEvents);
     const platformCommissionTotal = sumPlatformCommission(ledgerEntries);
+    const vendorSubscriptionRevenue = sumPlatformRevenueByNote(ledgerEntries, 'vendor_subscription_revenue');
+    const productPromotionRevenue = sumPlatformRevenueByNote(ledgerEntries, 'product_promotion_revenue');
     const vendorRegistrationRetained = calculateVendorRegistrationRetained(
       paidRegistrationRows,
       approvedApplicationIds,
@@ -556,7 +550,10 @@ async function getRequest(event, headers) {
       platform_money: {
         marketplace_commission: platformCommissionTotal,
         vendor_registration_retained: vendorRegistrationRetained,
+        vendor_subscription_revenue: vendorSubscriptionRevenue,
+        product_promotion_revenue: productPromotionRevenue,
         total_earned: platformCommissionTotal + vendorRegistrationRetained
+          + vendorSubscriptionRevenue + productPromotionRevenue
       },
       settings
     }, headers);
@@ -848,7 +845,7 @@ async function getReport(params, headers) {
   const to = params.to ? new Date(params.to).toISOString() : new Date().toISOString();
   const data = [];
   for (let offset = 0; ; offset += 1000) {
-    let query = supabase.from('ledger_reporting').select('id,entry_type,reverses_entry_type,account_type,account_id,amount,effective_status,method,created_at')
+    let query = supabase.from('ledger_reporting').select('id,entry_type,reverses_entry_type,account_type,account_id,amount,effective_status,method,note,created_at')
       .gte('created_at', from).lte('created_at', to).order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 999);
     if (['moncash', 'natcash', 'cash', 'bank'].includes(params.method)) query = query.eq('method', params.method);
     const { data: page, error } = await query;
@@ -864,16 +861,37 @@ async function getReport(params, headers) {
     if (entry.entry_type === 'refund' && entry.reverses_entry_type === 'commission') result.platform_commission += amount;
     if (['affiliate_commission', 'vendor_referral_commission'].includes(entry.entry_type)) result.affiliate_commission += amount;
     if (entry.entry_type === 'refund' && ['affiliate_commission', 'vendor_referral_commission'].includes(entry.reverses_entry_type)) result.affiliate_commission += amount;
+    if (entry.entry_type === 'adjustment'
+      && String(entry.note || '').toLocaleLowerCase().includes('vendor_subscription_revenue')) {
+      result.vendor_subscription_revenue += amount;
+    }
+    if (entry.entry_type === 'adjustment'
+      && String(entry.note || '').toLocaleLowerCase().includes('product_promotion_revenue')) {
+      result.product_promotion_revenue += amount;
+    }
+    if (entry.entry_type === 'affiliate_commission'
+      && String(entry.note || '').toLocaleLowerCase().includes('vendor subscription')) {
+      result.vendor_subscription_commission += amount;
+    }
     if (entry.account_type === 'supplier' && ['pending', 'available'].includes(entry.effective_status)) result.supplier_due += amount;
     if (entry.entry_type === 'payout' && entry.account_type !== 'platform' && entry.effective_status === 'paid') result.paid_out += Math.abs(amount);
     return result;
-  }, { total_sales: 0, platform_commission: 0, affiliate_commission: 0, supplier_due: 0, paid_out: 0 });
+  }, {
+    total_sales: 0,
+    platform_commission: 0,
+    affiliate_commission: 0,
+    vendor_subscription_commission: 0,
+    vendor_subscription_revenue: 0,
+    product_promotion_revenue: 0,
+    supplier_due: 0,
+    paid_out: 0
+  });
   if (params.format === 'csv') {
     headers['Content-Type'] = 'text/csv; charset=utf-8';
     headers['Content-Disposition'] = 'attachment; filename="boutique-piyay-ledger.csv"';
     const escape = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-    const lines = ['created_at,entry_type,account_type,account_id,amount,status,method'];
-    for (const row of data || []) lines.push([row.created_at, row.entry_type, row.account_type, row.account_id || '', row.amount, row.effective_status, row.method].map(escape).join(','));
+    const lines = ['created_at,entry_type,account_type,account_id,amount,status,method,note'];
+    for (const row of data || []) lines.push([row.created_at, row.entry_type, row.account_type, row.account_id || '', row.amount, row.effective_status, row.method, row.note].map(escape).join(','));
     return { statusCode: 200, headers, body: lines.join('\n') };
   }
   return respond(200, { from, to, totals, entries: data || [] }, headers);
@@ -1160,6 +1178,26 @@ function sumPlatformCommission(entries = []) {
   return cents / 100;
 }
 
+function sumPlatformRevenueByNote(entries = [], revenueMarker) {
+  const marker = String(revenueMarker || '').toLocaleLowerCase();
+  if (!marker) return 0;
+  const revenueEntryIds = new Set(entries
+    .filter((entry) => entry.account_type === 'platform' && entry.entry_type === 'adjustment'
+      && String(entry.note || '').toLocaleLowerCase().includes(marker))
+    .map((entry) => entry.id));
+  const cents = entries.reduce((sum, entry) => {
+    if (entry.account_type !== 'platform') return sum;
+    if (entry.entry_type === 'adjustment' && revenueEntryIds.has(entry.id)) {
+      return sum + moneyToCents(entry.amount, marker);
+    }
+    if (entry.entry_type === 'refund' && revenueEntryIds.has(entry.reversal_of)) {
+      return sum + moneyToCents(entry.amount, `${marker}_refund`);
+    }
+    return sum;
+  }, 0);
+  return cents / 100;
+}
+
 function calculateVendorRegistrationRetained(payments = [], approvedApplicationIds = new Set(), affiliateEntries = []) {
   const registrationGross = payments.reduce((sum, payment) => {
     if (payment.status !== 'paid' || !approvedApplicationIds.has(payment.application_id)) return sum;
@@ -1210,4 +1248,5 @@ exports.getAffiliateAccount = getAffiliateAccount;
 exports.calculateLedgerAccountBalances = calculateLedgerAccountBalances;
 exports.calculateAccountBalance = calculateAccountBalance;
 exports.sumPlatformCommission = sumPlatformCommission;
+exports.sumPlatformRevenueByNote = sumPlatformRevenueByNote;
 exports.calculateVendorRegistrationRetained = calculateVendorRegistrationRetained;

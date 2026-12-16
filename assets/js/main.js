@@ -191,7 +191,7 @@ window.liveSearch = async function() {
             const fields = ['title', 'category', 'description'];
             for (const field of fields) {
                 const { data: dbMatches } = await window.supabaseMain
-                    .from('user_products')
+                    .from('marketplace_public_products')
                     .select('id, title, price, image_url, category')
                     .ilike(field, `%${query}%`)
                     .limit(5);

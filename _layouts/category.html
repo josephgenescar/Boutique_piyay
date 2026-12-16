@@ -81,7 +81,7 @@ layout: default
         try {
             // Nou rale tout pwodwi ki apwouve nan kategori sa a
             const { data: products, error } = await supC
-                .from('user_products')
+                .from('marketplace_public_products')
                 .select('*')
                 .ilike('category', catId) // Case-insensitive matching for category slug
                 .order('created_at', { ascending: false });

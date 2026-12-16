@@ -220,7 +220,7 @@ function normalizeItems(items) {
 
 async function getOrderQuote(items) {
   const productIds = items.map((item) => item.product_id);
-  const { data: products, error } = await quoteSupabase.from('user_products')
+  const { data: products, error } = await quoteSupabase.from('marketplace_public_products')
     .select('id,title,price,image_url,is_approved,seller_id,stock')
     .in('id', productIds);
   if (error) throw error;

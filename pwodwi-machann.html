@@ -296,7 +296,7 @@ title: Detay Pwodwi
             <!-- IMAGE -->
             <div class="pd-img-col">
                 <div class="pd-main-img-wrap">
-                    <div class="pd-img-badge" id="flash-badge">⚡ Flash</div>
+                    <div class="pd-img-badge" id="paid-promo-badge">Pwomosyon peye</div>
                     <img id="mainImg" src="" alt="Pwodwi"
                          onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1&size=400'">
                 </div>
@@ -396,7 +396,7 @@ title: Detay Pwodwi
         if (!currentProdId) throw new Error("ID pwodwi a manke.");
 
         const { data: p, error } = await client
-          .from('user_products').select('*')
+          .from('marketplace_public_products').select('*')
           .eq('id', currentProdId).maybeSingle();
 
         if (error) throw error;
@@ -422,9 +422,8 @@ title: Detay Pwodwi
           badge.innerText = '-' + disc + '%';
         }
 
-        // Badge flash
-        if (p.is_flash_sale) {
-          document.getElementById('flash-badge').style.display = 'block';
+        if (p.has_paid_promotion) {
+          document.getElementById('paid-promo-badge').style.display = 'block';
         }
 
         // Profil machann

@@ -354,10 +354,9 @@ title: Boutik Vendeur - Boutique Piyay
           contactButton.hidden = false;
         }
 
-        const { data: products, error: productsError } = await supV.from('user_products')
+        const { data: products, error: productsError } = await supV.from('marketplace_public_products')
           .select('id,title,price,image_url,category')
           .eq('seller_id', sellerId.trim())
-          .eq('is_approved', true)
           .order('created_at', { ascending: false });
         if (productsError) throw productsError;
         const availableProducts = products || [];

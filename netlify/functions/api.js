@@ -23,8 +23,8 @@ exports.handler = async (event) => {
 
     try {
         const { data: products, error } = await supabase
-            .from('user_products')
-            .select('title, price')
+            .from('marketplace_public_products')
+            .select('title, price, stock')
             .eq('seller_id', merchantId.replace('Bearer ', '')); // Netwaye si se yon token
 
         if (error) throw error;
@@ -33,7 +33,7 @@ exports.handler = async (event) => {
         const formattedProducts = products.map(p => ({
             name: p.title,
             price: parseFloat(p.price),
-            stock: 99 // Nou mete 99 pa defo paske sistèm ou an pa jere stock pou kounye a
+            stock: Number(p.stock) || 0
         }));
 
         // ✅ REPONS LAN DOIVE GENYEN "products" JAN YO MANDE L LA

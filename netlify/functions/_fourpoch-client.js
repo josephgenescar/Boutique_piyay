@@ -37,10 +37,13 @@ async function createFourPochPayment({
   checkoutReference,
   customerName,
   customerPhone,
-  customerEmail
+  customerEmail,
+  returnUrls
 }) {
   const credentials = getFourPochCredentials();
-  const { redirectUrl, cancelUrl } = getFourPochReturnUrls(orderId, checkoutReference);
+  const defaults = getFourPochReturnUrls(orderId, checkoutReference);
+  const redirectUrl = returnUrls?.redirectUrl || defaults.redirectUrl;
+  const cancelUrl = returnUrls?.cancelUrl || defaults.cancelUrl;
   const response = await requestFourPoch('post', '/payments', {
     amount: Number(amount),
     currency: 'HTG',

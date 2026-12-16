@@ -333,8 +333,8 @@
       </section>
 
       <section class="section-settings" data-finance-panel="settings">
-        <div class="section-heading"><span class="section-index">07</span><div><h2>Paramèt peman ak komisyon nòmal</h2><p>Chanjman sa yo sèvi pou nouvo peman ak nouvo kalkil yo.</p></div></div>
-        <p class="helper-note"><strong>Poukisa seksyon sa a la?</strong> Se la ou mete nimewo/QR peman platfòm nan, delè peman ak ranbousman, montan minimòm retrè ak pousantaj komisyon yo. Li pa sèvi pou apwouve oswa voye yon retrè. Pou sa, sèvi ak onglet <strong>Demann retrè</strong>.</p>
+        <div class="section-heading"><span class="section-index">07</span><div><h2>Paramèt peman platfòm</h2><p>Paramèt peman, pwoteksyon ak retrè yo.</p></div></div>
+        <p class="helper-note"><strong>Komisyon sou pwodwi:</strong> Boutique Piyay pa pran komisyon sou lavant pwodwi yo. Machann nan fikse pousantaj afilye pa pwodwi. Frè abònman ak plasman paj akèy yo konte apa. Isit la ou ka jere metòd peman, delè peman/ranbousman ak minimòm retrè.</p>
         <form id="settingsForm" class="grid">
           <div><label for="moncash_number">Nimewo MonCash platfòm</label><input id="moncash_number"><small class="field-help">Nimewo kliyan yo itilize pou peye Boutique Piyay.</small></div>
           <div><label for="moncash_qr_url">Lyen imaj QR MonCash</label><input id="moncash_qr_url" type="url"><small class="field-help">Lyen piblik imaj QR kliyan an ka eskane.</small></div>
@@ -343,26 +343,12 @@
           <div><label for="payment_expiry_hours">Tan peman an rete valab (èdtan)</label><input id="payment_expiry_hours" type="number" min="1" max="168"><small class="field-help">Apre tan sa a, demann peman an ekspire.</small></div>
           <div><label for="refund_hold_days">Tan pou kenbe lajan an (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"><small class="field-help">Lajan an rete “an atant” pandan peryòd pwoteksyon sa a.</small></div>
           <div><label for="minimum_payout">Montan minimòm yon retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"><small class="field-help">Pi piti montan vandè/afilye ka mande pou retire.</small></div>
-          <div><label for="default_commission_rate">Komisyon total sou pri pwodwi a (%)</label><input id="default_commission_rate" type="number" min="0" max="100" step="0.01"><small class="field-help">Se pousantaj sa a ki divize ant platfòm nan ak afilye a lè gen afilye.</small></div>
-          <div><label for="default_affiliate_rate">Pati afilye nan komisyon total la (%)</label><input id="default_affiliate_rate" type="number" min="0" max="100" step="0.00000001"><small class="field-help">Se pousantaj komisyon total la, se pa pousantaj pri pwodwi a. Gade egzanp ki anba a.</small></div>
           <div style="align-self:end"><button type="submit">Anrejistre paramèt</button></div>
-        </form>
-        <div class="settings-example"><div><strong>Egzanp kalkil pou yon pwodwi 100 HTG</strong><br><span id="commissionExampleText"></span></div><span class="example-math" id="commissionExampleMath"></span></div>
-      </section>
-
-      <section class="section-commission" data-finance-panel="settings">
-        <div class="section-heading"><span class="section-index">08</span><div><h2>Règ komisyon espesyal</h2><p>Yon pousantaj diferan pou yon kategori, pwodwi oswa vandè espesifik.</p></div></div>
-        <div class="helper-note"><strong>Sa pou konnen:</strong> antre non kategori a oswa ID egzak pwodwi/founisè a. Règ sa a sèvi pou nouvo kòmand; li pa chanje kalkil kòmand ki deja anrejistre.</div>
-        <form id="commissionForm" class="controls">
-          <label>Dimansyon<select id="commissionScope"><option value="category">Kategori</option><option value="product">Pwodwi ID</option><option value="supplier">Founisè ID</option></select></label>
-          <label>Non kategori oswa ID pwodwi/founisè<input id="commissionScopeId" required></label>
-          <label>Komisyon platfòm total sou pri pwodwi (%)<input id="commissionRate" type="number" min="0" max="100" step="0.01" required></label>
-          <button type="submit">Sove règ</button>
         </form>
       </section>
 
       <section class="section-reports" data-finance-panel="settings">
-        <div class="section-heading"><span class="section-index">09</span><div><h2>Rapò pou kontwòl ak kontablite</h2><p>Gade rezime lajan yo pou yon peryòd epi telechaje fichye CSV si ou bezwen travay sou chif yo.</p></div></div>
+        <div class="section-heading"><span class="section-index">08</span><div><h2>Rapò pou kontwòl ak kontablite</h2><p>Gade rezime lajan yo pou yon peryòd epi telechaje fichye CSV si ou bezwen travay sou chif yo.</p></div></div>
         <p class="subtle">Rapò a se pou konsilte ak ekspòte chif yo; li pa voye lajan ni apwouve demann retrè. “Dèt machann” se balans ki poko peye yo. “Retrè peye” se transfè ou te deja fè epi make kòm peye nan onglet Demann retrè a.</p>
         <div class="controls" style="margin-bottom:14px;">
           <label>Depi<input id="reportFrom" type="date"></label>
@@ -415,7 +401,6 @@
     document.getElementById('authMessage').hidden = true;
     document.getElementById('financeApp').hidden = false;
     document.getElementById('settingsForm').addEventListener('submit', saveSettings);
-    document.getElementById('commissionForm').addEventListener('submit', saveCommission);
     document.getElementById('loadReport').addEventListener('click', loadReport);
     document.getElementById('downloadCsv').addEventListener('click', downloadCsv);
     document.getElementById('refundOrderButton').addEventListener('click', refundOrder);
@@ -423,8 +408,6 @@
     document.getElementById('supplierBalanceSearch').addEventListener('input', renderAccountBalances);
     document.getElementById('affiliateBalanceSearch').addEventListener('input', renderAccountBalances);
     document.getElementById('reloadOrderTracking').addEventListener('click', () => loadOrderTracking(orderTrackingPage));
-    document.getElementById('default_commission_rate').addEventListener('input', updateCommissionExample);
-    document.getElementById('default_affiliate_rate').addEventListener('input', updateCommissionExample);
     document.getElementById('settingsForm').addEventListener('input', () => { settingsFormDirty = true; });
     document.getElementById('refreshFinance').addEventListener('click', refreshFinance);
     document.querySelectorAll('[data-finance-panel-button]').forEach((button) => {
@@ -641,8 +624,10 @@
       </div>`).join('');
     const platformMoney = data.platform_money;
     document.getElementById('platformMoneyValues').innerHTML = [
-      { label:'Komisyon platfòm sou lavant', value:platformMoney.marketplace_commission },
+      { label:'Komisyon pwodwi istorik (nouvo lavant yo 0%)', value:platformMoney.marketplace_commission },
       { label:'Frè enskripsyon machann ki rete pou sistèm nan', value:platformMoney.vendor_registration_retained },
+      { label:'Revni nèt abònman machann', value:platformMoney.vendor_subscription_revenue },
+      { label:'Revni plasman paj akèy', value:platformMoney.product_promotion_revenue },
       { label:'Total revni sistèm anrejistre', value:platformMoney.total_earned }
     ].map((item) => `<div><span>${esc(item.label)}</span><strong>${money(item.value)}</strong></div>`).join('');
     supplierAccountRows = data.supplier_accounts;
@@ -654,7 +639,7 @@
     document.getElementById('payoutQueue').innerHTML = payouts.length ? payouts.map((payout) => {
       const isAffiliate = payout.account_type === 'affiliate';
       const accountType = isAffiliate ? 'Afilye' : 'Vandè';
-      const earningsSource = isAffiliate ? 'Komisyon sou lavant ki fèt ak lyen afilye a' : 'Revni nèt sou lavant pwodwi vandè a';
+      const earningsSource = isAffiliate ? 'Komisyon pwodwi oswa referans/renouvèlman machann' : 'Revni nèt sou lavant pwodwi vandè a';
       const payoutStatusLabels = { requested:'Ap tann desizyon ou', approved:'Apwouve · poko peye' };
       const accountDetail = isAffiliate
         ? ''
@@ -677,10 +662,7 @@
     const settings = data.settings || {};
     if (!settingsFormDirty) {
       for (const key of ['moncash_number','moncash_qr_url','natcash_number','natcash_qr_url','payment_expiry_hours','refund_hold_days','minimum_payout']) document.getElementById(key).value = settings[key] ?? '';
-      document.getElementById('default_commission_rate').value = Number(settings.default_commission_rate || 0) * 100;
-      document.getElementById('default_affiliate_rate').value = (Number(settings.default_affiliate_rate || 0) * 100).toFixed(8);
     }
-    updateCommissionExample();
   }
 
   function renderAccountBalances() {
@@ -701,21 +683,6 @@
     };
     renderRows('supplierBalanceRows', supplierAccountRows, 'supplierBalanceSearch', 'shop_name', (account) => account.email || 'Imèl pa disponib');
     renderRows('affiliateBalanceRows', affiliateAccountRows, 'affiliateBalanceSearch', 'owner_name', (account) => [account.email, account.referral_code ? `Kòd: ${account.referral_code}` : ''].filter(Boolean).join(' · ') || 'Imèl pa disponib');
-  }
-
-  function updateCommissionExample() {
-    const productPrice = 100;
-    const commissionRate = Number(document.getElementById('default_commission_rate').value || 0) / 100;
-    const affiliateShare = Number(document.getElementById('default_affiliate_rate').value || 0) / 100;
-    const totalCommission = productPrice * commissionRate;
-    const affiliateAmount = totalCommission * affiliateShare;
-    const platformAmount = totalCommission - affiliateAmount;
-    const supplierAmount = productPrice - totalCommission;
-    const percent = (value) => `${Number(value || 0).toLocaleString('ht-HT', { maximumFractionDigits:2 })}%`;
-    document.getElementById('commissionExampleText').textContent =
-      `To platfòm nan se ${percent(commissionRate * 100)}; afilye a resevwa ${percent(affiliateShare * 100)} nan komisyon sa a.`;
-    document.getElementById('commissionExampleMath').textContent =
-      `${money(productPrice)} = ${money(affiliateAmount)} afilye + ${money(platformAmount)} platfòm + ${money(supplierAmount)} machann`;
   }
 
   async function reviewPayment(orderGroupId, decision) {
@@ -877,8 +844,6 @@
     settings.payment_expiry_hours = Number(settings.payment_expiry_hours);
     settings.refund_hold_days = Number(settings.refund_hold_days);
     settings.minimum_payout = Number(settings.minimum_payout);
-    settings.default_commission_rate = Number(document.getElementById('default_commission_rate').value) / 100;
-    settings.default_affiliate_rate = Number(document.getElementById('default_affiliate_rate').value) / 100;
     try {
       await post({ action:'save-settings', settings });
       settingsFormDirty = false;
@@ -886,13 +851,6 @@
       setStatus('Paramèt peman yo sove.');
     }
     catch (error) { setStatus(error.message); }
-  }
-  async function saveCommission(event) {
-    event.preventDefault();
-    try {
-      await post({ action:'save-commission', scope:document.getElementById('commissionScope').value, scope_id:document.getElementById('commissionScopeId').value, commission_rate:Number(document.getElementById('commissionRate').value)/100 });
-      event.target.reset(); setStatus('Règ komisyon an sove.');
-    } catch (error) { setStatus(error.message); }
   }
   function reportQuery(format = '') {
     const params = new URLSearchParams({ view:'report' });
@@ -910,8 +868,11 @@
       const data = await api(`/.netlify/functions/marketplace-payments?${reportQuery()}`);
       const labels = [
         ['Vant total',data.totals.total_sales,'Valè lavant ki nan dat ak metòd ou chwazi yo.'],
-        ['Komisyon platfòm',data.totals.platform_commission,'Pati Boutique Piyay kenbe sou lavant yo.'],
-        ['Komisyon afilye',data.totals.affiliate_commission,'Pati ki ale pou afilye yo.'],
+        ['Komisyon platfòm istorik',data.totals.platform_commission,'Komisyon sou ansyen kòmand; nouvo lavant pwodwi yo gen 0% komisyon platfòm.'],
+        ['Komisyon afilye',data.totals.affiliate_commission,'Total komisyon afilye, sa gen ladan komisyon pwodwi ak referans machann.'],
+        ['Komisyon renouvèlman abònman',data.totals.vendor_subscription_commission,'Pati 10% sou peman abònman machann ki refere yo; deja konte nan total afilye a.'],
+        ['Revni nèt abònman',data.totals.vendor_subscription_revenue,'Revni abònman apre komisyon referans machann, si genyen.'],
+        ['Revni plasman sou paj akèy',data.totals.product_promotion_revenue,'Peman 500 HTG verifye pou plasman 14 jou; pa enkli kòm komisyon pwodwi.'],
         ['Dèt machann',data.totals.supplier_due,'Lajan machann yo poko touche: an atant + disponib.'],
         ['Retrè peye',data.totals.paid_out,'Transfè ou deja make kòm peye.']
       ];

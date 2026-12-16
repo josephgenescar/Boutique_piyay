@@ -272,7 +272,8 @@ title: Kategori Pwodwi
       const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg';
       const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
       
-      const { data: products } = await supabase.from('user_products').select('*').eq('is_approved', true);
+      const { data: products, error } = await supabase.from('marketplace_public_products').select('*');
+      if (error) throw error;
       allProducts = products || [];
       displayProducts();
     } catch (error) {

@@ -67,12 +67,18 @@ test('4Poch checkout creates an HTG payment with both headers and rejects untrus
     const result = await createFourPochPayment({
       amount: 125,
       orderId: 'BP-ABC1234567',
-      checkoutReference: '123e4567-e89b-12d3-a456-426614174000'
+      checkoutReference: '123e4567-e89b-12d3-a456-426614174000',
+      returnUrls: {
+        redirectUrl: 'https://shop.example/dashboard.html?promotion_payment=1',
+        cancelUrl: 'https://shop.example/dashboard.html?promotion_payment=1&cancelled=1'
+      }
     });
     assert.equal(result.payment_id, '4poch_test_123');
     assert.equal(requestBody.payment_method, '4poch_htg');
     assert.equal(requestBody.amount, 125);
     assert.equal(requestBody.currency, 'HTG');
+    assert.equal(requestBody.redirect_url, 'https://shop.example/dashboard.html?promotion_payment=1');
+    assert.equal(requestBody.cancel_url, 'https://shop.example/dashboard.html?promotion_payment=1&cancelled=1');
     assert.equal(requestConfig.headers['X-API-Key'], 'test_gw_example');
     assert.equal(requestConfig.headers['X-Secret-Key'], 'test_sk_example');
     assert.equal(requestConfig.headers.Authorization, undefined);

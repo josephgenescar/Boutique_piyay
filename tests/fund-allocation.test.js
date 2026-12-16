@@ -38,7 +38,7 @@ test('fund allocation separates platform, supplier, and affiliate shares exactly
   assert.equal(result.items.length, 2);
 });
 
-test('sales without an affiliate send the full 45 percent commission to the platform', () => {
+test('legacy split allocations without an affiliate send the commission to the platform', () => {
   const [item] = calculateOrderFundAllocation([{
     line_total: '100.00',
     commission_amount: '45.00',
@@ -52,6 +52,38 @@ test('sales without an affiliate send the full 45 percent commission to the plat
     supplier: item.supplier,
     affiliate: item.affiliate,
   }, { platform: 45, supplier: 55, affiliate: 0 });
+});
+
+test('seller-set product affiliate commission is deducted from the seller share with no platform cut', () => {
+  const [item] = calculateOrderFundAllocation([{
+    line_total: '100.00',
+    commission_amount: '15.00',
+    commission_allocation_model: 'split',
+    supplier_net: '85.00',
+    affiliate_amount: '15.00',
+  }]).items;
+
+  assert.deepEqual({
+    platform: item.platform,
+    supplier: item.supplier,
+    affiliate: item.affiliate,
+  }, { platform: 0, supplier: 85, affiliate: 15 });
+});
+
+test('new product sales without an affiliate send the full amount to the seller', () => {
+  const [item] = calculateOrderFundAllocation([{
+    line_total: '100.00',
+    commission_amount: '0.00',
+    commission_allocation_model: 'split',
+    supplier_net: '100.00',
+    affiliate_amount: '0.00',
+  }]).items;
+
+  assert.deepEqual({
+    platform: item.platform,
+    supplier: item.supplier,
+    affiliate: item.affiliate,
+  }, { platform: 0, supplier: 100, affiliate: 0 });
 });
 
 test('legacy additive allocations keep affiliate funds outside the platform share', () => {

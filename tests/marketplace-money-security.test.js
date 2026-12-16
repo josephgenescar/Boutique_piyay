@@ -10,6 +10,7 @@ const {
   calculateLedgerAccountBalances,
   calculateAccountBalance,
   sumPlatformCommission,
+  sumPlatformRevenueByNote,
   calculateVendorRegistrationRetained
 } = require('../netlify/functions/marketplace-payments');
 
@@ -150,6 +151,19 @@ test('platform income excludes seller balances and subtracts commission refunds'
     { id: 'refund-commission-1', entry_type: 'refund', reversal_of: 'commission-1', amount: '-25.00' },
     { entry_type: 'refund', reverses_entry_type: 'supplier_credit', amount: '-800.00' }
   ]), 175);
+});
+
+test('platform income includes categorized seller monetization revenue and subtracts its refunds', () => {
+  assert.equal(sumPlatformRevenueByNote([
+    { id: 'subscription-1', account_type: 'platform', entry_type: 'adjustment', amount: '900.00', note: 'vendor_subscription_revenue' },
+    { id: 'promotion-1', account_type: 'platform', entry_type: 'adjustment', amount: '500.00', note: 'product_promotion_revenue' },
+    { id: 'referral-1', account_type: 'affiliate', entry_type: 'affiliate_commission', amount: '100.00', note: 'vendor subscription renewal' },
+    { id: 'subscription-refund', account_type: 'platform', entry_type: 'refund', amount: '-100.00', reversal_of: 'subscription-1' }
+  ], 'vendor_subscription_revenue'), 800);
+  assert.equal(sumPlatformRevenueByNote([
+    { id: 'subscription-1', account_type: 'platform', entry_type: 'adjustment', amount: '900.00', note: 'vendor_subscription_revenue' },
+    { id: 'promotion-1', account_type: 'platform', entry_type: 'adjustment', amount: '500.00', note: 'product_promotion_revenue' }
+  ], 'product_promotion_revenue'), 500);
 });
 
 test('system registration income excludes unapproved fees and subtracts affiliate referral credits', () => {

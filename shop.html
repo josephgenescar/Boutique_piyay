@@ -334,9 +334,8 @@ permalink: /shop/
             }
             const supabaseShop = window.supabase.createClient(SHOP_SUP_URL, SHOP_SUP_KEY);
             const { data, error } = await supabaseShop
-                .from('user_products')
+                .from('marketplace_public_products')
                 .select('*')
-                .eq('is_approved', true)
                 .order('created_at', { ascending: false });
             if (error) throw error;
 

@@ -61,6 +61,14 @@ async function updateHeaderAuth() {
                 }
                 if (navSellLink) navSellLink.style.display = 'none';
             }
+            else if (profile && profile.role === 'admin') {
+                if (btnMerchantDash) {
+                    btnMerchantDash.style.display = 'flex';
+                    btnMerchantDash.href = '/dashboard.html';
+                    btnMerchantDash.textContent = '📊 Dashboard';
+                }
+                if (navSellLink) navSellLink.style.display = 'none';
+            }
             // Si se yon vandè, montre bouton dashboard la epi lyen "Vann pa w"
             else if (profile && profile.role === 'seller' && profile.is_active_seller === true) {
                 if (btnMerchantDash) {

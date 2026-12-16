@@ -147,9 +147,8 @@ function safeImageUrl(value) {
 
 async function loadApprovedCatalog() {
   if (!supabase) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured');
-  const { data, error } = await supabase.from('user_products')
+  const { data, error } = await supabase.from('marketplace_public_products')
     .select('id,title,price,image_url,category,seller_id,stock,is_approved')
-    .eq('is_approved', true)
     .gt('stock', 0)
     .order('created_at', { ascending: false })
     .limit(200);
