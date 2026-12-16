@@ -115,6 +115,28 @@ test('AI reports a missing Groq key instead of returning a success-shaped fallba
   }
 });
 
+test('AI uses the active Groq replacement model for general answers', async () => {
+  const previousKey = process.env.GROQ_API_KEY;
+  const previousFetch = global.fetch;
+  process.env.GROQ_API_KEY = 'test-groq-key';
+  let requestBody;
+  global.fetch = async (_url, options) => {
+    requestBody = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({ choices: [{ message: { content: 'Repons tès.' } }] })
+    };
+  };
+  try {
+    assert.equal(await askGroq('Bonjou', 'ht'), 'Repons tès.');
+    assert.equal(requestBody.model, 'openai/gpt-oss-20b');
+  } finally {
+    if (previousKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = previousKey;
+    global.fetch = previousFetch;
+  }
+});
+
 test('AI logs a useful Groq HTTP status without exposing the API key', async () => {
   const previousKey = process.env.GROQ_API_KEY;
   const previousFetch = global.fetch;

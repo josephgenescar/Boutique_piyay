@@ -276,7 +276,7 @@ async function askGroq(message, language) {
     },
     signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
-      model: 'llama-3.1-8b-instant',
+      model: 'openai/gpt-oss-20b',
       messages: [
         { role: 'system', content: `${loadSystemPrompt()}\n${languageInstruction}` },
         { role: 'user', content: message }

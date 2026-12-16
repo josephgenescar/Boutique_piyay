@@ -4,7 +4,7 @@ const { isPushConfigured, sendPushToSubscriptions } = require("./_push-delivery"
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
 const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { transport: ws })
+  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { realtime: { transport: ws } })
   : null;
 
 exports.handler = async (event) => {

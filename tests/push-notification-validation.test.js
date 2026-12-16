@@ -1,9 +1,33 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
 const { normalizeBroadcast } = require('../netlify/functions/_push-validation');
 const { sendTransactionalEmail } = require('../netlify/functions/_transactional-email');
 
 const siteOrigin = 'https://boutique-piyay.netlify.app';
+
+test('Netlify push functions pass the WebSocket transport through Supabase Realtime options', () => {
+  const functions = [
+    'push-registration.js',
+    'broadcast-notification.js',
+    'admin-broadcast-notification.js',
+  ];
+
+  for (const functionName of functions) {
+    const functionPath = path.resolve(__dirname, '../netlify/functions', functionName);
+    const result = spawnSync(process.execPath, ['-e', `global.WebSocket = undefined; require(${JSON.stringify(functionPath)});`], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        SUPABASE_URL: 'https://example.supabase.co',
+        SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+      },
+    });
+
+    assert.equal(result.status, 0, `${functionName}: ${result.stderr}`);
+  }
+});
 
 test('admin push broadcasts accept short messages and same-site links', () => {
   assert.deepEqual(normalizeBroadcast({

@@ -5,7 +5,7 @@ const { normalizeBroadcast } = require("./_push-validation");
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
 const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { transport: ws })
+  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { realtime: { transport: ws } })
   : null;
 const configuredSiteOrigin = (process.env.SITE_ORIGIN || "https://boutique-piyay.netlify.app").split(",")[0].trim();
 const siteOrigin = new URL(configuredSiteOrigin).origin;
