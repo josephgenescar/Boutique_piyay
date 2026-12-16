@@ -46,11 +46,13 @@ self.addEventListener('push', (event) => {
   }
 
   const { title, body, type, data = {} } = payload;
+  const notificationId = data.notification_id;
   const options = {
     body: body ?? '',
     icon: TYPE_ICONS[type] ?? '/assets/images/pwa-192.png',
     badge: '/assets/images/pwa-192.png',
-    tag: type ?? 'general',
+    tag: notificationId ? `piyay-${notificationId}` : `piyay-${type ?? 'general'}-${Date.now()}`,
+    renotify: false,
     data: { url: data.click_url ?? 'https://boutique-piyay.netlify.app', ...data },
     actions: TYPE_ACTIONS[type] ?? [],
     requireInteraction: ['new_order', 'new_product', 'product_updated'].includes(type),

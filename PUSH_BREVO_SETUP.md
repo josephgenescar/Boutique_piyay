@@ -3,6 +3,8 @@
 ## Ki sèvis ki fè kisa
 
 - **Web Push/VAPID** voye alèt sou navigatè oswa aplikasyon PWA a, menm lè sit la pa louvri. Moun nan dwe peze ikòn klòch la epi aksepte pèmisyon an; sit la pa mande pèmisyon otomatikman.
+- **Son devan paj la** bezwen yon aksyon reyèl nan navigatè a. Louvri Paramèt nan klòch la epi peze **Teste** anba “Teste son an” pou aktive odyo a; preferans son an sove sou kont lan ak sou aparèy la. Notifikasyon fin vye granmoun pa jwe son lè paj la rechaje.
+- **Son push an aryè-plan** pa ka fòse pa sit la. Navigatè ak sistèm telefòn nan chwazi son notifikasyon an; mòd silans, chanèl notifikasyon Android, konsantrasyon iOS, oswa preferans navigatè ka retire son an. Sit la pa voye dosye son koutim nan push.
 - **Brevo** se founisè imèl pou nouvo sant notifikasyon sa a. Edge Function `notification-delivery` itilize `BREVO_API_KEY` ak `BREVO_SENDER_EMAIL` sèlman; li pa itilize kle Resend ki rete pou ansyen sistèm nan.
 - Imèl pwomosyonèl oswa kanpay Brevo yo dwe rete separe ak imèl tranzaksyonèl yo. Pa enpòte adrès moun nan yon lis maketing san konsantman yo ak yon fason fasil pou yo dezabòne.
 
@@ -64,6 +66,8 @@ Migrasyon `supabase-migration-order-notification-dedup.sql` la fè yon sèl kont
 5. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `INTERNAL_SECRET` nan Netlify. `INTERNAL_SECRET` dwe menm ak `INTERNAL_NOTIFICATION_SECRET` nan Supabase Edge Function Secrets. `SITE_ORIGIN` dwe gen domèn sit la ap sèvi a; si gen plizyè domèn, separe yo ak vigil. Kenbe tout kle yo sekrè.
 6. Pibliye fonksyon Netlify yo ak aplikasyon an.
 7. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+
+Nan paramèt klòch la, sèvi ak **Teste** anba “Teste son an” ak **Teste** anba “Teste notifikasyon” pou teste odyo devan paj la ak otorizasyon notifikasyon aparèy la separeman. Push travay sèlman apre fonksyon yo, kle VAPID yo, migrasyon SQL yo ak abònman aparèy la fin aktive. Livrezon push ki soti nan notifikasyon baz done yo pase nan fonksyon pwograme a, ki kouri chak 2 minit; se pa yon garanti livrezon imedya pandan paj la fèmen.
 
 Pou teste badge, in-app, imel ak push ansanm apre migrasyon an ak konfigirasyon yo fini, kouri sa nan Supabase SQL Editor. Li voye yon notifikasyon tès bay premye pwofil admin lan:
 

@@ -21,8 +21,10 @@ function getPushClient() {
 }
 
 function setPushStatus(message) {
-  const status = document.getElementById("push-status");
-  if (status) status.textContent = message;
+  for (const id of ["push-status", "notification-push-status"]) {
+    const status = document.getElementById(id);
+    if (status) status.textContent = message;
+  }
 }
 
 async function savePushSubscription(subscription, method = "POST") {
@@ -69,6 +71,7 @@ async function refreshPushButton() {
     button.setAttribute("aria-label", button.title);
     const pushToggle = document.getElementById("notification-push-toggle");
     if (pushToggle) pushToggle.hidden = true;
+    setPushStatus("Navigatè sa a pa sipòte push. Son devan paj la ka toujou mache.");
     return;
   }
 
@@ -90,11 +93,19 @@ async function refreshPushButton() {
     if (Notification.permission === "denied") {
       button.title = "Notifikasyon bloke nan paramèt navigatè a";
       button.setAttribute("aria-label", button.title);
+      setPushStatus("Pèmisyon bloke. Ale nan paramèt sit/navigatè a, pèmèt notifikasyon, epi rechaje paj la.");
+    } else if (Notification.permission === "default") {
+      setPushStatus("Pèmisyon poko mande. Peze Aktive pou navigatè a mande otorizasyon.");
+    } else if (active) {
+      setPushStatus("Push aktive sou aparèy sa a.");
+    } else {
+      setPushStatus("Pèmisyon aksepte, men aparèy sa a poko abòne pou push.");
     }
   } catch (error) {
     console.warn("Push setup failed:", error);
     button.title = "Pa t ka prepare notifikasyon yo";
     button.setAttribute("aria-label", button.title);
+    setPushStatus("Pa t ka verifye push la. Verifye koneksyon an epi rechaje paj la.");
   }
 }
 
@@ -144,6 +155,32 @@ async function togglePushNotifications() {
   }
 }
 
+async function testPushNotification() {
+  try {
+    if (!("serviceWorker" in navigator) || !("Notification" in window)) {
+      throw new Error("Navigatè sa a pa sipòte notifikasyon push.");
+    }
+    if (Notification.permission !== "granted") {
+      throw new Error(Notification.permission === "denied"
+        ? "Pèmisyon bloke. Chanje pèmisyon sit la nan paramèt navigatè a."
+        : "Peze Aktive dabò pou bay pèmisyon notifikasyon.");
+    }
+    const registration = await getPushRegistration();
+    await registration.showNotification("Tès Boutique Piyay", {
+      body: "Notifikasyon tès la ap parèt si navigatè ak aparèy la pèmèt li.",
+      icon: "/assets/images/pwa-192.png",
+      badge: "/assets/images/pwa-192.png",
+      tag: `piyay-test-${Date.now()}`,
+      data: { url: "/" },
+      vibrate: [150, 80, 150],
+    });
+    setPushStatus("Tès lokal la voye. Sa pa verifye livrezon push sèvè a; son an depann de paramèt aparèy/navigatè a.");
+  } catch (error) {
+    console.error("Push test failed:", error);
+    setPushStatus(error.message || "Pa t ka voye notifikasyon tès la.");
+  }
+}
+
 window.addEventListener("load", () => {
   refreshPushButton();
   const auth = getPushClient()?.auth;
@@ -159,4 +196,5 @@ window.addEventListener("load", () => {
 window.PiyayPush = {
   toggle: togglePushNotifications,
   refresh: refreshPushButton,
+  testNotification: testPushNotification,
 };

@@ -12,7 +12,11 @@
   let soundEnabled = true;
   let audioContext = null;
   const seenIds = new Set();
+  const pendingRealtime = new Map();
+  const notificationSessionStartedAt = new Date().toISOString();
+  const notificationSessionStartedAtMs = Date.parse(notificationSessionStartedAt);
   let initialized = false;
+  let bootstrapping = true;
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -39,6 +43,7 @@
       .notification-empty{padding:38px 20px;text-align:center;color:#64748b}.notification-empty div{font-size:36px;margin-bottom:8px}
       .notification-settings{display:none;padding:12px 16px;border-top:1px solid #e2e8f0;background:#f8fafc}.notification-settings.open{display:grid;gap:9px}
       .notification-setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}.notification-setting-row button{border-radius:999px;padding:8px 11px;background:#e2e8f0;color:#334155}.notification-setting-row button.on{background:#176a59;color:#fff}
+      .notification-setting-status{font-size:11px;line-height:1.45;color:#475569}
       .notification-load-more{display:block;width:calc(100% - 28px);margin:10px 14px;padding:10px;border-radius:10px;background:#f1f5f9;color:#334155}
       @media(max-width:520px){.notification-panel{position:fixed;left:10px;right:10px;top:78px;width:auto;max-height:calc(100vh - 88px)}}
     `;
@@ -76,6 +81,9 @@
         <div class="notification-setting-row"><span>Son notifikasyon</span><button type="button" id="notification-sound-toggle">Son: sou</button></div>
         <div class="notification-setting-row"><span>Teste son an</span><button type="button" id="notification-sound-test">Teste</button></div>
         <div class="notification-setting-row"><span>Push sou aparèy sa a</span><button type="button" id="notification-push-toggle">Aktive</button></div>
+        <div class="notification-setting-row"><span>Teste notifikasyon</span><button type="button" id="notification-push-test">Teste</button></div>
+        <div class="notification-setting-status" id="notification-sound-status" role="status" aria-live="polite"></div>
+        <div class="notification-setting-status" id="notification-push-status" role="status" aria-live="polite"></div>
       </div>`;
     bell.parentElement.appendChild(panel);
     if (bell.parentElement === document.body) {
@@ -111,9 +119,16 @@
 
     window.PiyayPush?.refresh?.();
     await loadPreferences();
-    await loadNotifications(true);
-    subscribeRealtime();
     bindEvents();
+    subscribeRealtime();
+    await loadNotifications(true);
+    bootstrapping = false;
+    for (const item of pendingRealtime.values()) handleRealtimeInsert(item);
+    pendingRealtime.clear();
+    if (reconnectPending) {
+      reconnectPending = false;
+      await catchUpNotifications();
+    }
     initialized = true;
   }
 
@@ -147,10 +162,9 @@
     }
     const page = data || [];
     hasMore = page.length === 40;
-    if (reset) {
-      page.forEach((item) => seenIds.add(item.id));
-    }
-    notifications = reset ? page : notifications.concat(page);
+    const unseenPage = page.filter((item) => !seenIds.has(item.id));
+    page.forEach((item) => seenIds.add(item.id));
+    notifications = reset ? page : notifications.concat(unseenPage);
     offset += page.length;
     render();
     if (reset) await refreshUnreadCount();
@@ -187,17 +201,60 @@
         table: "notifications",
         filter: `seller_id=eq.${user.id}`
       }, handleRealtimeInsert)
-      .subscribe();
+      .subscribe((status, error) => {
+        if (status === "SUBSCRIBED") {
+          if (bootstrapping) reconnectPending = true;
+          else catchUpNotifications().catch((syncError) => {
+            console.error("Could not sync notifications after reconnect:", syncError);
+          });
+          return;
+        }
+        if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+          console.warn("Notification Realtime connection changed:", status, error || "");
+        }
+      });
   }
 
+  let reconnectPending = false;
+
   function handleRealtimeInsert(payload) {
-    const item = payload.new;
+    const item = payload?.new || payload;
     if (!item || seenIds.has(item.id)) return;
+    if (bootstrapping) {
+      pendingRealtime.set(item.id, item);
+      return;
+    }
+    if (item.created_at && Date.parse(item.created_at) < notificationSessionStartedAtMs) return;
+    acceptRealtimeItem(item);
+  }
+
+  function acceptRealtimeItem(item) {
+    if (!item?.id || seenIds.has(item.id)) return;
     seenIds.add(item.id);
     notifications.unshift(item);
     if (!(item.is_read || item.read)) unreadCount += 1;
     render();
     if (soundEnabled) playSound();
+  }
+
+  async function catchUpNotifications() {
+    if (!client || !user || bootstrapping) {
+      reconnectPending = true;
+      return;
+    }
+    const { data, error } = await client
+      .from("notifications")
+      .select("id,user_id,seller_id,type,title,message,body,action_url,order_id,product_id,is_read,read,created_at,metadata")
+      .or(`user_id.eq.${user.id},seller_id.eq.${user.id}`)
+      .gte("created_at", notificationSessionStartedAt)
+      .order("created_at", { ascending: true })
+      .limit(100);
+    if (error) {
+      console.error("Could not catch up notifications after reconnect:", error);
+      return;
+    }
+    (data || []).forEach(acceptRealtimeItem);
+    await refreshUnreadCount();
   }
 
   function render() {
@@ -242,7 +299,9 @@
       event.stopPropagation();
       panel?.classList.toggle("open");
       document.getElementById("notification-settings")?.classList.remove("open");
-      initializeAudio();
+      initializeAudio().catch((error) => {
+        console.warn("Notification audio is not ready yet:", error);
+      });
     });
     panel?.addEventListener("click", (event) => event.stopPropagation());
     document.addEventListener("click", () => panel?.classList.remove("open"));
@@ -253,10 +312,23 @@
     document.getElementById("notification-load-more")?.addEventListener("click", () => loadNotifications(false));
     document.getElementById("notification-sound-toggle")?.addEventListener("click", toggleSound);
     document.getElementById("notification-sound-test")?.addEventListener("click", () => {
-      initializeAudio().then(playSound);
+      initializeAudio().then(() => {
+        if (!soundEnabled) {
+          setSoundStatus("Aktive son an anvan ou teste li.");
+          return;
+        }
+        playSound();
+        setSoundStatus("Tès son an fini.");
+      }).catch((error) => {
+        console.warn("Could not activate notification audio:", error);
+        setSoundStatus("Navigatè a pa t ka aktive son an. Klike bouton an ankò.");
+      });
     });
     document.getElementById("notification-push-toggle")?.addEventListener("click", () => {
       if (window.PiyayPush?.toggle) window.PiyayPush.toggle();
+    });
+    document.getElementById("notification-push-test")?.addEventListener("click", () => {
+      window.PiyayPush?.testNotification?.();
     });
     document.getElementById("notification-list")?.addEventListener("click", async (event) => {
       const readButton = event.target.closest("[data-read-notification]");
@@ -298,13 +370,31 @@
   }
 
   async function toggleSound() {
-    soundEnabled = !soundEnabled;
+    const nextEnabled = !soundEnabled;
+    if (nextEnabled) {
+      try {
+        await initializeAudio();
+      } catch (error) {
+        console.warn("Could not activate notification audio:", error);
+        setSoundStatus("Navigatè a pa t ka aktive son an. Eseye klike ankò.");
+        return;
+      }
+    }
+    soundEnabled = nextEnabled;
     localStorage.setItem("piyay_sound_enabled", soundEnabled ? "on" : "off");
-    await client.from("notification_preferences").upsert({
+    const { error } = await client.from("notification_preferences").upsert({
       user_id: user.id,
       sound_enabled: soundEnabled,
       updated_at: new Date().toISOString()
     }, { onConflict: "user_id" });
+    if (error) {
+      console.error("Could not save notification sound preference:", error);
+      setSoundStatus("Preferans lan rete sou aparèy sa a, men li pa t ka sove nan kont lan.");
+    } else {
+      setSoundStatus(soundEnabled
+        ? "Son aktive. Navigatè a ka toujou limite son lè paj la an aryè-plan."
+        : "Son notifikasyon yo fèmen.");
+    }
     updateSettings();
   }
 
@@ -314,6 +404,12 @@
       button.textContent = soundEnabled ? "Son: sou" : "Son: fèmen";
       button.classList.toggle("on", soundEnabled);
     }
+    const soundStatus = document.getElementById("notification-sound-status");
+    if (soundStatus && !soundStatus.textContent) {
+      soundStatus.textContent = soundEnabled
+        ? "Klike « Teste » pou aktive epi tande son an sou navigatè sa a."
+        : "Son notifikasyon yo fèmen.";
+    }
   }
 
   async function initializeAudio() {
@@ -321,11 +417,29 @@
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (AudioContext) audioContext = new AudioContext();
     }
-    if (audioContext?.state === "suspended") await audioContext.resume();
+    if (!audioContext) throw new Error("Web Audio is not supported by this browser.");
+    if (audioContext.state === "suspended") await audioContext.resume();
+    if (audioContext.state !== "running") throw new Error("Web Audio is not active.");
+  }
+
+  function setSoundStatus(message) {
+    const status = document.getElementById("notification-sound-status");
+    if (status) status.textContent = message;
   }
 
   function playSound() {
     if (!soundEnabled || !audioContext) return;
+    if (audioContext.state === "suspended") {
+      audioContext.resume().then(() => {
+        if (soundEnabled) playTone();
+      }).catch((error) => console.warn("Could not resume notification audio:", error));
+      return;
+    }
+    playTone();
+  }
+
+  function playTone() {
+    if (!soundEnabled || !audioContext || audioContext.state !== "running") return;
     try {
       const oscillator = audioContext.createOscillator();
       const gain = audioContext.createGain();

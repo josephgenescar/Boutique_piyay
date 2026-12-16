@@ -1,11 +1,55 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+const vm = require('node:vm');
 const { normalizeBroadcast } = require('../netlify/functions/_push-validation');
 const { sendTransactionalEmail } = require('../netlify/functions/_transactional-email');
 
 const siteOrigin = 'https://boutique-piyay.netlify.app';
+
+test('service worker uses a stable, silent-replacement tag for duplicate push events', async () => {
+  const listeners = {};
+  const shown = [];
+  const serviceWorker = {
+    addEventListener: (eventName, listener) => { listeners[eventName] = listener; },
+    skipWaiting: async () => {},
+    registration: {
+      showNotification: async (title, options) => { shown.push({ title, options }); },
+    },
+    location: { origin: siteOrigin },
+  };
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../sw.js'), 'utf8'), {
+    self: serviceWorker,
+    caches: { open: async () => ({ addAll: async () => {} }), keys: async () => [] },
+    clients: {},
+    URL,
+    Response,
+    Date,
+  });
+
+  const sendPush = async (id) => {
+    let delivery;
+    listeners.push({
+      data: { json: () => ({
+        title: 'Nouvo kòmand',
+        type: 'new_order',
+        data: { notification_id: id },
+      }) },
+      waitUntil: (promise) => { delivery = promise; },
+    });
+    await delivery;
+  };
+
+  await sendPush('same-notification');
+  await sendPush('same-notification');
+  await sendPush('different-notification');
+  assert.equal(shown.length, 3);
+  assert.equal(shown[0].options.tag, shown[1].options.tag);
+  assert.equal(shown[0].options.renotify, false);
+  assert.notEqual(shown[0].options.tag, shown[2].options.tag);
+});
 
 test('Netlify push functions pass the WebSocket transport through Supabase Realtime options', () => {
   const functions = [

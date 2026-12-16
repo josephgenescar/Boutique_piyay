@@ -68,7 +68,15 @@
           }),
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "Newsletter signup failed.");
+        if (!response.ok) {
+          const error = new Error(
+            typeof result.error === "string" && result.error.trim()
+              ? result.error
+              : "Newsletter signup failed.",
+          );
+          error.name = "NewsletterApiError";
+          throw error;
+        }
 
         status.textContent = translate(
           "footer.newsletter_success",
@@ -85,10 +93,12 @@
         }
       } catch (error) {
         console.error("Newsletter signup failed:", error);
-        status.textContent = translate(
-          "footer.newsletter_error",
-          "Nou pa t ka kòmanse abònman an. Tanpri eseye ankò.",
-        );
+        status.textContent = error?.name === "NewsletterApiError" && error.message
+          ? error.message
+          : translate(
+            "footer.newsletter_error",
+            "Nou pa t ka kòmanse abònman an. Tanpri eseye ankò.",
+          );
         status.dataset.state = "error";
       } finally {
         submitButton.disabled = false;
