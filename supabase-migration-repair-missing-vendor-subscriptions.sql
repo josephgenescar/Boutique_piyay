@@ -11,8 +11,22 @@ SET search_path = ''
 SET row_security = 'off'
 AS $$
 BEGIN
-  IF NEW.role IS DISTINCT FROM 'seller' OR NEW.is_active_seller IS NOT TRUE THEN
+  IF NEW.role NOT IN ('seller', 'admin') OR NEW.is_active_seller IS NOT TRUE THEN
     RETURN NEW;
+  END IF;
+
+  IF NEW.role = 'admin' THEN
+    INSERT INTO public.vendor_subscriptions (
+      user_id,
+      status,
+      trial_ends_at
+    )
+    VALUES (
+      NEW.id,
+      'trial',
+      pg_catalog.now() + interval '3 months'
+    )
+    ON CONFLICT (user_id) DO NOTHING;
   END IF;
 
   INSERT INTO public.vendor_subscriptions (
@@ -98,6 +112,22 @@ BEGIN
   ON CONFLICT (user_id) DO NOTHING;
 
   GET DIAGNOSTICS backfilled_count = ROW_COUNT;
+
+  INSERT INTO public.vendor_subscriptions (
+    user_id,
+    status,
+    trial_ends_at
+  )
+  SELECT
+    profile.id,
+    'trial',
+    pg_catalog.now() + interval '3 months'
+  FROM public.profiles AS profile
+  WHERE profile.role = 'admin'
+    AND profile.is_active_seller IS TRUE
+  ON CONFLICT (user_id) DO NOTHING;
+
+  RAISE NOTICE 'Ensured active admin sellers have trial subscriptions.';
   RAISE NOTICE 'Created % missing verified seller subscriptions.', backfilled_count;
 END;
 $$;

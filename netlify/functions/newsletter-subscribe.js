@@ -108,8 +108,24 @@ exports.handler = async (event) => {
         || /already (exists|in the list|pending)/.test(message)) {
         return respond(202, { accepted: true }, headers);
       }
-      console.error("Brevo double-opt-in request failed:", { status: response.status, code });
-      return respond(502, { error: "Brevo pa t ka voye imel konfimasyon an. Tanpri eseye ankò pita." }, headers);
+      console.error("Brevo double-opt-in request failed:", {
+        status: response.status,
+        code,
+        message: errorBody.message || "",
+      });
+      if (response.status === 401 || response.status === 403) {
+        return respond(502, {
+          error: "Brevo API key la pa otorize. Tcheke BREVO_API_KEY.",
+        }, headers);
+      }
+      if (response.status === 400) {
+        return respond(502, {
+          error: "Brevo rejte lis oswa template DOI a. Tcheke BREVO_NEWSLETTER_LIST_ID ak BREVO_DOI_TEMPLATE_ID.",
+        }, headers);
+      }
+      return respond(502, {
+        error: `Brevo pa t ka voye imel konfimasyon an (HTTP ${response.status}).`,
+      }, headers);
     }
 
     return respond(202, { accepted: true }, headers);
