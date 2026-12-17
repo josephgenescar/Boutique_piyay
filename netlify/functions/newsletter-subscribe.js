@@ -53,7 +53,9 @@ exports.handler = async (event) => {
     if (!Number.isSafeInteger(listId) || listId < 1) missing.push("BREVO_NEWSLETTER_LIST_ID");
     if (!Number.isSafeInteger(templateId) || templateId < 1) missing.push("BREVO_DOI_TEMPLATE_ID");
     console.error("Newsletter signup is missing server configuration:", missing.join(", "));
-    return respond(503, { error: "Abònman imel la poko konfigire." }, headers);
+    return respond(503, {
+      error: `Konfigirasyon abònman an poko konplè. Manke: ${missing.join(", ")}.`,
+    }, headers);
   }
 
   try {
