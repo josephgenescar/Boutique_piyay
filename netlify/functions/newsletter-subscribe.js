@@ -1,11 +1,8 @@
 const crypto = require("node:crypto");
-const { createClient } = require("@supabase/supabase-js");
 const { normalizeNewsletterSignup } = require("./_newsletter-validation");
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
-const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY)
-  : null;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const configuredOrigins = parseConfiguredOrigins(
   process.env.SITE_ORIGIN,
   "https://boutique-piyay.netlify.app",
@@ -48,10 +45,10 @@ exports.handler = async (event) => {
   const apiKey = process.env.BREVO_API_KEY;
   const listId = Number(process.env.BREVO_NEWSLETTER_LIST_ID);
   const templateId = Number(process.env.BREVO_DOI_TEMPLATE_ID);
-  if (!supabase || !apiKey || !Number.isSafeInteger(listId) || listId < 1
+  if (!supabaseServiceRoleKey || !apiKey || !Number.isSafeInteger(listId) || listId < 1
     || !Number.isSafeInteger(templateId) || templateId < 1) {
     const missing = [];
-    if (!supabase) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+    if (!supabaseServiceRoleKey) missing.push("SUPABASE_SERVICE_ROLE_KEY");
     if (!apiKey) missing.push("BREVO_API_KEY");
     if (!Number.isSafeInteger(listId) || listId < 1) missing.push("BREVO_NEWSLETTER_LIST_ID");
     if (!Number.isSafeInteger(templateId) || templateId < 1) missing.push("BREVO_DOI_TEMPLATE_ID");
@@ -121,10 +118,21 @@ exports.handler = async (event) => {
 };
 
 async function consumeRateLimit(keyHash) {
-  const { data, error } = await supabase.rpc("consume_newsletter_signup_limit", {
-    p_key_hash: keyHash,
+  const response = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/rest/v1/rpc/consume_newsletter_signup_limit`, {
+    method: "POST",
+    headers: {
+      apikey: supabaseServiceRoleKey,
+      Authorization: `Bearer ${supabaseServiceRoleKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ p_key_hash: keyHash }),
   });
-  if (error) throw error;
+  if (!response.ok) {
+    const details = await response.text().catch(() => "");
+    throw new Error(`Supabase newsletter rate limit failed (${response.status}): ${details.slice(0, 500)}`);
+  }
+  const data = await response.json().catch(() => null);
   return data === true;
 }
 
