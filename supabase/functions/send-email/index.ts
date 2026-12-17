@@ -126,7 +126,7 @@ Deno.serve(async (request) => {
       },
       to: recipients.map((email) => ({ email })),
       subject,
-      htmlContent: html,
+      htmlContent: brandEmailHtml(html),
       textContent: text,
     }),
   });
@@ -140,6 +140,18 @@ Deno.serve(async (request) => {
   const result = await response.json().catch(() => ({}));
   return json({ success: true, messageId: result.messageId ?? null });
 });
+
+function brandEmailHtml(html: string): string {
+  const siteUrl = (Deno.env.get("SITE_ORIGIN") ?? "https://boutique-piyay.netlify.app").replace(/\/+$/, "");
+  const logoUrl = `${siteUrl}/assets/images/logo.png`;
+  return `<!doctype html>
+<html lang="ht"><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,sans-serif;color:#1e293b">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden">
+<tr><td style="padding:18px 24px;background:#fff7ed;text-align:center"><img src="${escapeHtml(logoUrl)}" alt="Boutique Piyay" width="180" style="display:block;width:180px;height:auto;margin:0 auto;border:0"></td></tr>
+<tr><td style="padding:24px;line-height:1.65">${html}</td></tr>
+<tr><td style="padding:16px 24px;background:#176a59;color:#fff;font-size:12px;text-align:center">© ${new Date().getFullYear()} Boutique Piyay</td></tr>
+</table></body></html>`;
+}
 
 function normalizeRecipients(value: unknown): string[] {
   const list = (Array.isArray(value) ? value : [value])

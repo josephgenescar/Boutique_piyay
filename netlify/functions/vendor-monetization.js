@@ -14,6 +14,7 @@ const {
   isFourPochPaymentRetryable,
   getFourPochErrorMessage
 } = require('./_fourpoch-client');
+const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -363,6 +364,9 @@ async function verifyPayment({
       p_provider_transaction_id: paymentId
     });
     if (error) throw error;
+    sendSellerPaymentEmail(client, ownerId, table, id).catch((error) => {
+      console.error('Unable to start seller payment email:', error);
+    });
     return { status: 'paid', order_id: id };
   }
 
@@ -376,7 +380,26 @@ async function verifyPayment({
     p_provider_transaction_id: details.transactionId
   });
   if (error) throw error;
+  sendSellerPaymentEmail(client, ownerId, table, id).catch((error) => {
+    console.error('Unable to start seller payment email:', error);
+  });
   return { status: 'paid', order_id: id };
+}
+
+async function sendSellerPaymentEmail(database, ownerId, table, orderId) {
+  const vendorEmails = await getProfileEmails(database, [ownerId]);
+  const label = table === 'vendor_subscription_payments'
+    ? 'Abònman machann'
+    : table === 'product_promotions'
+      ? 'Piblisite pwodwi'
+      : 'Peman machann';
+  await sendTransactionalEvent({
+    supabase: database,
+    eventType: 'seller_payment_confirmed',
+    vendorEmails,
+    subject: `${label} konfime - ${orderId}`,
+    html: `<p>Peman ${label.toLowerCase()} pou referans <strong>${String(orderId).replace(/[&<>"']/g, '')}</strong> te konfime sou Boutique Piyay.</p>`,
+  });
 }
 
 function publicError(statusCode, publicMessage) {

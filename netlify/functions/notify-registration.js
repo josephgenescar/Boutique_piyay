@@ -1,5 +1,6 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
+const { sendTransactionalEmail } = require('./_transactional-email');
 
 function respond(statusCode, body) {
   return {
@@ -165,34 +166,28 @@ exports.handler = async (event) => {
   const siteUrl = (process.env.URL || 'https://boutique-piyay.netlify.app').replace(/\/+$/, '');
 
   try {
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'api-key': process.env.BREVO_API_KEY,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        sender: {
-          name: process.env.BREVO_SENDER_NAME?.trim() || 'Boutique Piyay',
-          email: process.env.BREVO_SENDER_EMAIL.trim(),
-        },
-        to: adminRecipients.map((recipient) => ({ email: recipient })),
-        subject: isSellerApplication
-          ? `Nouvo demann machann: ${application.shop_name}`
-          : `Nouvo enskripsyon afilye: ${name}`,
-        htmlContent: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1e293b"><h2>${isSellerApplication ? 'Nouvo demann machann ap tann apwobasyon' : 'Nouvo moun enskri kòm afilye'}</h2>${detailHtml}<p>Konekte sou <a href="${siteUrl}/admin-stats.html">panèl administratè a</a>${isSellerApplication ? ' pou revize aplikasyon an' : ''}.</p></div>`,
-      }),
+    const applicantSubject = isSellerApplication
+      ? 'Boutique Piyay resevwa demann machann ou'
+      : 'Byenvini sou pwogram afilye Boutique Piyay';
+    const applicantHtml = `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1e293b"><h2>${isSellerApplication ? 'Demann machann ou voye' : 'Enskripsyon afilye ou konfime'}</h2><p>Bonjou ${escapeHtml(name)},</p><p>${isSellerApplication ? 'Ekip Boutique Piyay ap revize demann ou. Nou p ap voye yon lòt email lè desizyon an prèt.' : 'Kont afilye ou kreye avèk siksè. Ou ka konsilte tablo afilye ou an sou sit la.'}</p></div>`;
+
+    await sendTransactionalEmail({
+      to: email,
+      subject: applicantSubject,
+      html: applicantHtml,
+      text: `${applicantSubject}.`,
     });
 
-    if (!response.ok) {
-      const errorDetails = await response.text();
-      console.error('Brevo rejected registration email:', errorDetails);
-      await supabase.from('registration_email_notifications')
-        .update({ status: 'failed', updated_at: new Date().toISOString() })
-        .eq('user_id', userId);
-      return respond(502, { error: 'Brevo could not deliver the registration notice.' });
-    }
+    await sendTransactionalEmail({
+      to: adminRecipients,
+      subject: isSellerApplication
+        ? `Nouvo demann machann: ${application.shop_name}`
+        : `Nouvo enskripsyon afilye: ${name}`,
+      html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#1e293b"><h2>${isSellerApplication ? 'Nouvo demann machann ap tann apwobasyon' : 'Nouvo moun enskri kòm afilye'}</h2>${detailHtml}<p>Konekte sou <a href="${siteUrl}/admin-stats.html">panèl administratè a</a>${isSellerApplication ? ' pou revize aplikasyon an' : ''}.</p></div>`,
+      text: isSellerApplication
+        ? `Nouvo demann machann: ${application.shop_name}`
+        : `Nouvo enskripsyon afilye: ${name}`,
+    });
 
     const { error: updateError } = await supabase.from('registration_email_notifications')
       .update({ status: 'sent', updated_at: new Date().toISOString() })

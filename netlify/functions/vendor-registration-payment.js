@@ -7,6 +7,7 @@ const {
   getTransactionDetails,
   isVerifiedMoncashPayment
 } = require('./_moncash-client');
+const { sendTransactionalEvent } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -144,7 +145,7 @@ async function verifyPayment(body, headers) {
   }
   if (!orderIdPattern.test(orderId)) return respond(400, { error: 'Invalid vendor payment reference' }, headers);
   const { data: payment, error: paymentError } = await supabase.from('vendor_registration_payments')
-    .select('id,order_id,expected_amount,status,provider_transaction_id')
+    .select('id,order_id,expected_amount,status,provider_transaction_id,user_id,application_id')
     .eq('order_id', orderId).maybeSingle();
   if (paymentError) throw paymentError;
   if (!payment) return respond(404, { error: 'Vendor registration payment not found' }, headers);
@@ -161,7 +162,35 @@ async function verifyPayment(body, headers) {
     p_provider_transaction_id: details.transactionId
   });
   if (confirmError) throw confirmError;
+  sendVendorRegistrationPaymentEmail(supabase, payment).catch((error) => {
+    console.error('Unable to start vendor registration payment email:', error);
+  });
   return respond(200, { status: 'paid' }, headers);
+}
+
+async function sendVendorRegistrationPaymentEmail(database, payment) {
+  let customerEmail = '';
+  let vendorName = 'Machann';
+  if (payment.application_id) {
+    const { data: application } = await database
+      .from('vendor_applications')
+      .select('email,full_name,shop_name')
+      .eq('id', payment.application_id)
+      .maybeSingle();
+    customerEmail = application?.email || '';
+    vendorName = application?.full_name || application?.shop_name || vendorName;
+  }
+  if (!customerEmail && payment.user_id) {
+    const { data: userResult } = await database.auth.admin.getUserById(payment.user_id);
+    customerEmail = userResult?.user?.email || '';
+  }
+  await sendTransactionalEvent({
+    supabase: database,
+    eventType: 'vendor_registration_payment',
+    vendorEmails: [customerEmail],
+    subject: 'Peman enskripsyon machann konfime',
+    html: `<p>Bonjou ${String(vendorName).replace(/[&<>"']/g, '')},</p><p>Peman 1,000 HTG ou an te konfime. Ekip Boutique Piyay ap kontinye revize demann machann ou.</p>`,
+  });
 }
 
 function respond(statusCode, body, headers) {

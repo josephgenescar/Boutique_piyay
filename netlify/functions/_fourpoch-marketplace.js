@@ -2,6 +2,7 @@ const {
   getFourPochPayment,
   isFourPochPaymentCompleted
 } = require('./_fourpoch-client');
+const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 async function confirmFourPochMarketplacePayment(supabase, orderGroupId, paymentId) {
   const { data: storedPayment, error: paymentError } = await supabase.from('marketplace_payments')
@@ -39,7 +40,35 @@ async function confirmFourPochMarketplacePayment(supabase, orderGroupId, payment
     p_payment_method: 'moncash'
   });
   if (confirmationError) throw confirmationError;
+  sendPaymentConfirmedEmails(supabase, orderGroupId).catch((error) => {
+    console.error('Unable to start payment confirmation emails:', error);
+  });
   return { payment_status: 'paid', gateway_status: gatewayPayment.status };
+}
+
+async function sendPaymentConfirmedEmails(supabase, orderGroupId) {
+  const { data: orders, error } = await supabase
+    .from('orders')
+    .select('seller_id,customer_email,order_items,amount')
+    .eq('order_group_id', orderGroupId);
+  if (error) throw error;
+  const customerEmails = [...new Set((orders || []).map((order) => order.customer_email).filter(Boolean))];
+  const sellerIds = [...new Set((orders || []).map((order) => order.seller_id).filter(Boolean))];
+  const vendorEmails = await getProfileEmails(supabase, sellerIds);
+  await sendTransactionalEvent({
+    supabase,
+    eventType: 'payment_confirmed',
+    customerEmails,
+    vendorEmails,
+    subject: `Peman konfime - Kòmand ${orderGroupId}`,
+    html: `<p>Peman pou kòmand <strong>${escapeEmailHtml(orderGroupId)}</strong> te konfime. Nouvo estati kòmand la ap bay machann yo ak kliyan an.</p>`,
+  });
+}
+
+function escapeEmailHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
 }
 
 async function confirmFourPochMarketplacePaymentById(supabase, paymentId) {

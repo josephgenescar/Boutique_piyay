@@ -9,6 +9,7 @@ const {
   getFourPochErrorMessage
 } = require('./_fourpoch-client');
 const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
+const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -65,6 +66,14 @@ exports.handler = async (event) => {
       p_idempotency_key: idempotencyKey
     });
     if (error) return respond(400, { error: error.message }, headers);
+    sendNewOrderEmails({
+      supabase,
+      orderGroupId: data.order_group_id,
+      customerEmail: auth.user?.email || String(body.customer?.email || '').trim(),
+      customerName: String(body.customer?.name || '').trim(),
+    }).catch((emailError) => {
+      console.error('Unable to start order email notifications:', emailError);
+    });
     const payment = await getOrCreateFourPochPayment({
       order: data,
       checkoutReference: idempotencyKey,
@@ -88,6 +97,53 @@ exports.handler = async (event) => {
     }, headers);
   }
 };
+
+async function sendNewOrderEmails({ supabase, orderGroupId, customerEmail, customerName }) {
+  const { data: orders, error } = await supabase
+    .from('orders')
+    .select('id,seller_id,product_title,amount,quantity,order_items')
+    .eq('order_group_id', orderGroupId);
+  if (error) throw error;
+
+  const sellerIds = [...new Set((orders || []).map((order) => order.seller_id).filter(Boolean))];
+  const sellerEmails = await getProfileEmails(supabase, sellerIds);
+  const customerHtml = `<p>Bonjou ${escapeEmailHtml(customerName || 'kliyan')},</p><p>Kòmand <strong>${escapeEmailHtml(orderGroupId)}</strong> te soumèt. Sistèm nan ap tann konfimation peman an.</p>`;
+  await sendTransactionalEvent({
+    supabase,
+    eventType: 'order_created',
+    customerEmails: [customerEmail],
+    vendorEmails: sellerEmails,
+    subject: `Boutique Piyay - Kòmand ${orderGroupId}`,
+    html: customerHtml,
+  });
+
+  for (const sellerId of sellerIds) {
+    const sellerOrders = (orders || []).filter((order) => order.seller_id === sellerId);
+    const sellerItems = sellerOrders.flatMap((order) =>
+      Array.isArray(order.order_items)
+        ? order.order_items
+        : [{ title: order.product_title, quantity: order.quantity, line_total: order.amount }]
+    );
+    const itemHtml = sellerItems.map((item) =>
+      `<li>${escapeEmailHtml(item.title || item.product_title || 'Pwodwi')} — ${escapeEmailHtml(item.quantity || 1)} × ${escapeEmailHtml(item.price || item.unit_price || '')}</li>`
+    ).join('');
+    const sellerEmail = await getProfileEmails(supabase, [sellerId]);
+    await sendTransactionalEvent({
+      supabase,
+      eventType: 'vendor_new_order',
+      vendorEmails: sellerEmail,
+      subject: `Nouvo kòmand pou boutik ou - ${orderGroupId}`,
+      html: `<p>Nouvo kòmand:</p><strong>${escapeEmailHtml(orderGroupId)}</strong><ul>${itemHtml}</ul><p>Kliyan: ${escapeEmailHtml(customerName || 'Pa bay')}</p>`,
+      includeAdmin: false,
+    });
+  }
+}
+
+function escapeEmailHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character]));
+}
 
 async function getOrCreateFourPochPayment({ order, checkoutReference, customerName, customerPhone, customerEmail }) {
   const { data: existing, error: lookupError } = await supabase.from('marketplace_payments')

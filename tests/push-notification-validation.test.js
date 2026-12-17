@@ -73,6 +73,39 @@ test('Netlify push functions pass the WebSocket transport through Supabase Realt
   }
 });
 
+test('transactional emails send one recipient per Brevo request', async () => {
+  const previous = {
+    apiKey: process.env.BREVO_API_KEY,
+    senderEmail: process.env.BREVO_SENDER_EMAIL,
+    fetch: global.fetch,
+  };
+  const requests = [];
+  try {
+    process.env.BREVO_API_KEY = 'test-brevo-key';
+    process.env.BREVO_SENDER_EMAIL = 'orders@example.test';
+    global.fetch = async (url, options) => {
+      requests.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ messageId: `message-${requests.length}` }) };
+    };
+
+    await sendTransactionalEmail({
+      to: ['customer@example.test', 'seller@example.test', 'customer@example.test'],
+      subject: 'Kòmand',
+      html: '<p>Detay prive</p>',
+    });
+    assert.deepEqual(requests.map((request) => request.to), [
+      [{ email: 'customer@example.test' }],
+      [{ email: 'seller@example.test' }],
+    ]);
+  } finally {
+    if (previous.apiKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = previous.apiKey;
+    if (previous.senderEmail === undefined) delete process.env.BREVO_SENDER_EMAIL;
+    else process.env.BREVO_SENDER_EMAIL = previous.senderEmail;
+    global.fetch = previous.fetch;
+  }
+});
+
 test('admin push broadcasts accept short messages and same-site links', () => {
   assert.deepEqual(normalizeBroadcast({
     title: 'Nouvo pwodwi',

@@ -2,6 +2,7 @@ const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const { getPaymentProvider } = require('./_payment-provider');
 const { calculateOrderFundAllocation } = require('./_fund-allocation');
+const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -85,6 +86,9 @@ exports.handler = async (event) => {
         p_reason: reason || null
       });
       if (error) throw error;
+      sendProofReviewEmail(supabase, body.proof_id, body.decision).catch((emailError) => {
+        console.error('Unable to start delivery-review emails:', emailError);
+      });
       return respond(200, { ok: true }, headers);
     }
 
@@ -118,6 +122,9 @@ exports.handler = async (event) => {
         p_status: body.status
       });
       if (error) throw error;
+      sendOrderStatusEmail(supabase, body.order_id, 'shipped').catch((emailError) => {
+        console.error('Unable to start shipped-order emails:', emailError);
+      });
       return respond(200, { ok: true }, headers);
     }
 
@@ -127,6 +134,9 @@ exports.handler = async (event) => {
         p_customer_id: identity.user.id
       });
       if (error) throw error;
+      sendOrderStatusEmail(supabase, body.order_id, 'delivered').catch((emailError) => {
+        console.error('Unable to start delivered-order emails:', emailError);
+      });
       return respond(200, { ok: true }, headers);
     }
 
@@ -1239,6 +1249,36 @@ async function getAffiliateAccount(database, userId) {
     };
   }
   return { affiliate };
+}
+
+async function sendOrderStatusEmail(database, orderId, status) {
+  const { data: order, error } = await database
+    .from('orders')
+    .select('id,order_group_id,seller_id,customer_email,product_title')
+    .eq('id', orderId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!order) return;
+  const vendorEmails = await getProfileEmails(database, [order.seller_id]);
+  await sendTransactionalEvent({
+    supabase: database,
+    eventType: `order_${status}`,
+    customerEmails: [order.customer_email],
+    vendorEmails,
+    subject: `Estati kòmand ${order.order_group_id || order.id}: ${status}`,
+    html: `<p>Kòmand <strong>${String(order.order_group_id || order.id).replace(/[&<>"']/g, '')}</strong> — <strong>${String(status).replace(/[&<>"']/g, '')}</strong>.</p><p>Pwodwi: ${String(order.product_title || 'Pwodwi').replace(/[&<>"']/g, '')}</p>`,
+  });
+}
+
+async function sendProofReviewEmail(database, proofId, decision) {
+  const { data: proof, error: proofError } = await database
+    .from('order_delivery_proofs')
+    .select('order_id,supplier_id')
+    .eq('id', proofId)
+    .maybeSingle();
+  if (proofError) throw proofError;
+  if (!proof) return;
+  await sendOrderStatusEmail(database, proof.order_id, decision === 'approve' ? 'delivery_approved' : 'delivery_rejected');
 }
 
 exports.normalizeWhatsAppNumber = normalizeWhatsAppNumber;

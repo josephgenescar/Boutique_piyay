@@ -1,20 +1,27 @@
 const crypto = require("node:crypto");
-const ws = require("ws");
 const { createClient } = require("@supabase/supabase-js");
 const { normalizeNewsletterSignup } = require("./_newsletter-validation");
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
 const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
-  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { transport: ws })
+  ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY)
   : null;
-const configuredOrigins = (process.env.SITE_ORIGIN || "https://boutique-piyay.netlify.app")
-  .split(",").map((origin) => origin.trim()).filter(Boolean).map((origin) => new URL(origin).origin);
+const configuredOrigins = parseConfiguredOrigins(
+  process.env.SITE_ORIGIN,
+  "https://boutique-piyay.netlify.app",
+);
 
 exports.handler = async (event) => {
-  const headers = { "Content-Type": "application/json" };
+  const origin = event.headers.origin || event.headers.Origin || "";
+  const headers = {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store",
+  };
+  if (origin && configuredOrigins.includes(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
   if (event.httpMethod !== "POST") return respond(405, { error: "Method not allowed" }, headers);
 
-  const origin = event.headers.origin || event.headers.Origin || "";
   const localOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   if (origin && !configuredOrigins.includes(origin) && !localOrigin) {
     return respond(403, { error: "Origin not allowed" }, headers);
@@ -43,7 +50,12 @@ exports.handler = async (event) => {
   const templateId = Number(process.env.BREVO_DOI_TEMPLATE_ID);
   if (!supabase || !apiKey || !Number.isSafeInteger(listId) || listId < 1
     || !Number.isSafeInteger(templateId) || templateId < 1) {
-    console.error("Newsletter signup requires Supabase service-role access and Brevo list/template configuration.");
+    const missing = [];
+    if (!supabase) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+    if (!apiKey) missing.push("BREVO_API_KEY");
+    if (!Number.isSafeInteger(listId) || listId < 1) missing.push("BREVO_NEWSLETTER_LIST_ID");
+    if (!Number.isSafeInteger(templateId) || templateId < 1) missing.push("BREVO_DOI_TEMPLATE_ID");
+    console.error("Newsletter signup is missing server configuration:", missing.join(", "));
     return respond(503, { error: "Abònman imel la poko konfigire." }, headers);
   }
 
@@ -118,6 +130,22 @@ async function consumeRateLimit(keyHash) {
 
 function hashRateKey(secret, value) {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
+}
+
+function parseConfiguredOrigins(value, fallback) {
+  const origins = (value || fallback)
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const parsed = [];
+  for (const origin of origins) {
+    try {
+      parsed.push(new URL(origin).origin);
+    } catch (error) {
+      console.error("Ignoring invalid newsletter origin:", origin);
+    }
+  }
+  return parsed.length ? parsed : [fallback];
 }
 
 function respond(statusCode, body, headers) {

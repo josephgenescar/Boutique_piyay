@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS public.push_subscriptions (
 ALTER TABLE public.push_subscriptions ADD COLUMN IF NOT EXISTS platform text;
 CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_unique
   ON public.push_subscriptions(endpoint);
-CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_usera
   ON public.push_subscriptions(user_id);
 
 CREATE TABLE IF NOT EXISTS public.notification_delivery_logs (
@@ -248,7 +248,7 @@ BEGIN
         NEW.seller_id, NEW.seller_id, 'vendor', 'new_order',
         'Nouvo kòmand sou boutik ou', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
-        jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount),
+        jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount,'customer_email',NEW.customer_email),
         event_key || ':' || NEW.seller_id::text
       );
     END IF;
@@ -257,8 +257,16 @@ BEGIN
         NEW.buyer_id, NULL, 'customer', 'order_confirmed',
         'Kòmand ou an fèt', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
-        jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount),
+        jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount,'customer_email',NEW.customer_email),
         event_key || ':' || NEW.buyer_id::text
+      );
+    ELSIF length(trim(COALESCE(NEW.customer_email,''))) > 0 THEN
+      PERFORM public.create_boutique_notification(
+        NULL, NULL, 'customer', 'order_confirmed',
+        'Kòmand ou an fèt', order_message, '/dashboard.html',
+        NEW.id, NEW.product_id,
+        jsonb_build_object('order_group_id',NEW.order_group_id,'amount',NEW.amount,'customer_email',NEW.customer_email),
+        event_key || ':guest'
       );
     END IF;
     FOR admin IN SELECT id FROM public.profiles WHERE role = 'admin'
@@ -280,7 +288,7 @@ BEGIN
         NEW.seller_id, NEW.seller_id, 'vendor', 'order_status',
         'Estati kòmand chanje', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
-        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id),
+        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id,'customer_email',NEW.customer_email),
         event_key || ':' || NEW.seller_id::text
       );
     END IF;
@@ -289,10 +297,28 @@ BEGIN
         NEW.buyer_id, NULL, 'customer', 'order_status',
         'Mizajou sou kòmand ou', order_message, '/dashboard.html',
         NEW.id, NEW.product_id,
-        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id),
+        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id,'customer_email',NEW.customer_email),
         event_key || ':' || NEW.buyer_id::text
       );
+    ELSIF length(trim(COALESCE(NEW.customer_email,''))) > 0 THEN
+      PERFORM public.create_boutique_notification(
+        NULL, NULL, 'customer', 'order_status',
+        'Mizajou sou kòmand ou', order_message, '/dashboard.html',
+        NEW.id, NEW.product_id,
+        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id,'customer_email',NEW.customer_email),
+        event_key || ':guest'
+      );
     END IF;
+    FOR admin IN SELECT id FROM public.profiles WHERE role = 'admin'
+    LOOP
+      PERFORM public.create_boutique_notification(
+        admin.id, NULL, 'admin', 'order_status',
+        'Mizajou sou yon kòmand', order_message,
+        '/admin-stats.html', NEW.id, NEW.product_id,
+        jsonb_build_object('status',NEW.status,'order_group_id',NEW.order_group_id),
+        event_key || ':admin:' || admin.id::text
+      );
+    END LOOP;
   END IF;
   RETURN COALESCE(NEW, OLD);
 END;

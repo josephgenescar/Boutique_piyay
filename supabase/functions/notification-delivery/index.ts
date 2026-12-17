@@ -55,7 +55,7 @@ Deno.serve(async (request) => {
     const attempts = Number(log.attempts ?? 0) + 1;
     const { data: notification, error: notificationError } = await supabase
       .from("notifications")
-      .select("id,user_id,seller_id,type,title,message,action_url,metadata")
+      .select("id,user_id,seller_id,recipient_role,type,title,message,action_url,metadata")
       .eq("id", log.notification_id)
       .maybeSingle();
 
@@ -65,88 +65,106 @@ Deno.serve(async (request) => {
       continue;
     }
 
-    const userId = notification.user_id ?? notification.seller_id;
-    if (!userId) {
-      skipped++;
-      await markSkipped(supabase, log.id, attempts, "Notification has no recipient.");
-      continue;
+    const recipientRole = typeof notification.recipient_role === "string"
+      ? notification.recipient_role
+      : "";
+    let recipients: string[] = [];
+
+    if (recipientRole === "admin") {
+      recipients = await getAdminRecipients(supabase);
+    } else {
+      const userId = notification.user_id ?? notification.seller_id;
+      if (!userId) {
+        const metadataEmail = typeof notification.metadata === "object"
+          && notification.metadata !== null
+          ? String((notification.metadata as Record<string, unknown>).customer_email ?? "").trim()
+          : "";
+        if (validEmail(metadataEmail)) recipients = [metadataEmail];
+      } else {
+        const { data: preference } = await supabase
+          .from("notification_preferences")
+          .select("email_enabled")
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (preference?.email_enabled === false) {
+          skipped++;
+          await markSkipped(supabase, log.id, attempts, "User disabled email notifications.");
+          continue;
+        }
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("email")
+          .eq("id", userId)
+          .maybeSingle();
+        let recipient = profile?.email?.trim() ?? "";
+
+        if (!recipient) {
+          const { data: authUser } = await supabase.auth.admin.getUserById(userId);
+          recipient = authUser?.user?.email?.trim() ?? "";
+        }
+        if (validEmail(recipient)) recipients = [recipient];
+      }
     }
 
-    const { data: preference } = await supabase
-      .from("notification_preferences")
-      .select("email_enabled")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (preference?.email_enabled === false) {
+    if (!recipients.length) {
       skipped++;
-      await markSkipped(supabase, log.id, attempts, "User disabled email notifications.");
-      continue;
-    }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("email")
-      .eq("id", userId)
-      .maybeSingle();
-    let recipient = profile?.email?.trim() ?? "";
-
-    if (!recipient) {
-      const { data: authUser } = await supabase.auth.admin.getUserById(userId);
-      recipient = authUser?.user?.email?.trim() ?? "";
-    }
-    if (!validEmail(recipient)) {
-      skipped++;
-      await markSkipped(supabase, log.id, attempts, "Recipient has no valid email address.");
+      await markSkipped(supabase, log.id, attempts, "Notification has no valid recipient.");
       continue;
     }
 
     const brevoApiKey = Deno.env.get("BREVO_API_KEY");
     const senderEmail = Deno.env.get("BREVO_SENDER_EMAIL") ?? "";
     if (!brevoApiKey || !validEmail(senderEmail)) {
-      skipped++;
-      await markSkipped(supabase, log.id, attempts, "Brevo API key or verified sender email is not configured.");
+      failed++;
+      await markFailed(supabase, log.id, attempts, "Brevo API key or verified sender email is not configured.");
       continue;
     }
 
-    try {
-      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        headers: {
-          "api-key": brevoApiKey,
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify({
-          sender: {
-            name: Deno.env.get("BREVO_SENDER_NAME")?.trim() || "Boutique Piyay",
-            email: senderEmail,
+    let recipientSuccessCount = 0;
+    let lastError = "";
+    let lastProviderMessageId: string | null = null;
+    for (const recipient of recipients) {
+      try {
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {
+            "api-key": brevoApiKey,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
           },
-          to: [{ email: recipient }],
-          subject: notification.title,
-          htmlContent: buildEmail(notification),
-          textContent: notification.message ?? notification.title,
-        }),
-      });
+          body: JSON.stringify({
+            sender: {
+              name: Deno.env.get("BREVO_SENDER_NAME")?.trim() || "Boutique Piyay",
+              email: senderEmail,
+            },
+            to: [{ email: recipient }],
+            subject: notification.title,
+            htmlContent: buildEmail(notification),
+            textContent: notification.message ?? notification.title,
+          }),
+        });
 
-      if (!response.ok) {
-        const responseText = (await response.text()).slice(0, 1000);
+        if (!response.ok) {
+          lastError = `Brevo rejected the email: ${(await response.text()).slice(0, 1000)}`;
+          failed++;
+          continue;
+        }
+
+        const providerResult = await response.json().catch(() => ({}));
+        sent++;
+        recipientSuccessCount++;
+        lastProviderMessageId = providerResult.messageId ?? providerResult.message_id ?? null;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "Email delivery failed.";
         failed++;
-        await markFailed(supabase, log.id, attempts, `Brevo rejected the email: ${responseText}`);
-        continue;
       }
-
-      const providerResult = await response.json().catch(() => ({}));
-      sent++;
-      await markSent(
-        supabase,
-        log.id,
-        attempts,
-        providerResult.messageId ?? providerResult.message_id ?? null,
-      );
-    } catch (error) {
-      failed++;
-      await markFailed(supabase, log.id, attempts, error instanceof Error ? error.message : "Email delivery failed.");
+    }
+    if (recipientSuccessCount === recipients.length) {
+      await markSent(supabase, log.id, attempts, lastProviderMessageId);
+    } else {
+      await markFailed(supabase, log.id, attempts, lastError || "Email delivery failed.");
     }
   }
 
@@ -193,6 +211,27 @@ function json(body: unknown, status = 200) {
   });
 }
 
+async function getAdminRecipients(supabase: any): Promise<string[]> {
+  const configured = [
+    ...(Deno.env.get("ADMIN_NOTIFICATION_EMAILS") ?? "").split(","),
+    Deno.env.get("ADMIN_EMAIL") ?? "",
+  ].map((email) => email.trim()).filter(validEmail);
+
+  if (configured.length) return [...new Set(configured)];
+
+  const { data: admins, error } = await supabase
+    .from("profiles")
+    .select("email")
+    .eq("role", "admin");
+  if (error) {
+    console.error("Could not load admin email recipients:", error.message);
+    return [];
+  }
+  return [...new Set((admins ?? [])
+    .map((admin: Record<string, unknown>) => String(admin.email ?? "").trim())
+    .filter(validEmail))];
+}
+
 function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
@@ -218,10 +257,12 @@ function buildEmail(notification: Record<string, unknown>) {
   const actionUrl = absoluteUrl(typeof notification.action_url === "string"
     ? notification.action_url
     : null);
+  const logoUrl = `${(Deno.env.get("SITE_ORIGIN")
+    ?? "https://boutique-piyay.netlify.app").replace(/\/+$/, "")}/assets/images/logo.png`;
   return `<!doctype html>
   <html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,sans-serif;color:#0f172a">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:auto;background:#fff;border-radius:16px;border:1px solid #e2e8f0">
-      <tr><td style="padding:18px 24px;background:#ff4747;color:#fff;font-size:20px;font-weight:bold">Boutique Piyay</td></tr>
+      <tr><td style="padding:18px 24px;background:#fff7ed;text-align:center"><img src="${escapeHtml(logoUrl)}" alt="Boutique Piyay" width="180" style="display:block;width:180px;height:auto;margin:0 auto;border:0"></td></tr>
       <tr><td style="padding:24px">
         <h1 style="margin:0 0 10px;font-size:22px">${escapeHtml(notification.title)}</h1>
         <p style="line-height:1.6;color:#475569">${escapeHtml(notification.message)}</p>

@@ -72,7 +72,10 @@
           const error = new Error(
             typeof result.error === "string" && result.error.trim()
               ? result.error
-              : "Newsletter signup failed.",
+              : translate(
+                "footer.newsletter_error",
+                "Nou pa t ka kòmanse abònman an. Tanpri eseye ankò.",
+              ),
           );
           error.name = "NewsletterApiError";
           throw error;
