@@ -165,7 +165,7 @@ test('promotion verification confirms only a completed, matching 4Poch payment',
     assert.deepEqual(result, { status: 'paid', order_id: 'PROMO-test' });
     assert.equal(rpcCalls.length, 1);
     assert.equal(rpcCalls[0].name, 'confirm_product_promotion_payment');
-    assert.equal(rpcCalls[0].args.p_provider_transaction_id, '4poch_test_123');
+    assert.equal(rpcCalls[0].args.p_provider_transaction_id, 'boutique-piyay-4poch_test_123');
 
     for (const mismatch of [{ amount: 499 }, { currency: 'USD' }, { payment_method: 'unknown' }]) {
       axios.get = async () => ({

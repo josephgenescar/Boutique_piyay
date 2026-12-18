@@ -2,6 +2,21 @@ const axios = require('axios');
 const crypto = require('crypto');
 
 const API_BASE_URL = 'https://4poch.com/api/gateway/v1';
+const PAYMENT_REFERENCE_PREFIX = 'boutique-piyay-';
+
+function getFourPochGatewayPaymentId(paymentId) {
+  const value = String(paymentId || '').trim();
+  return value.toLowerCase().startsWith(PAYMENT_REFERENCE_PREFIX)
+    ? value.slice(PAYMENT_REFERENCE_PREFIX.length)
+    : value;
+}
+
+function getBoutiquePiyayPaymentReference(paymentId) {
+  const gatewayPaymentId = getFourPochGatewayPaymentId(paymentId);
+  return gatewayPaymentId
+    ? `${PAYMENT_REFERENCE_PREFIX}${gatewayPaymentId}`
+    : '';
+}
 
 function getFourPochCredentials(env = process.env) {
   const apiKey = String(env.POCH_API_KEY || '').trim();
@@ -62,19 +77,24 @@ async function createFourPochPayment({
   }
   assertFourPochCheckoutUrl(payment.checkout_url);
   return {
-    payment_id: String(payment.payment_id),
+    payment_id: getBoutiquePiyayPaymentReference(payment.payment_id),
+    gateway_payment_id: String(payment.payment_id),
     checkout_url: payment.checkout_url
   };
 }
 
 async function getFourPochPayment(paymentId) {
   const credentials = getFourPochCredentials();
-  const response = await requestFourPoch('get', `/payments/${encodeURIComponent(String(paymentId))}`, undefined, credentials);
+  const gatewayPaymentId = getFourPochGatewayPaymentId(paymentId);
+  const response = await requestFourPoch('get', `/payments/${encodeURIComponent(gatewayPaymentId)}`, undefined, credentials);
   const payment = response.data?.data;
   if (response.data?.success !== true || !payment?.payment_id) {
     throwGatewayResponseError(response);
   }
-  return payment;
+  return {
+    ...payment,
+    payment_id: getBoutiquePiyayPaymentReference(payment.payment_id)
+  };
 }
 
 function isFourPochPaymentCompleted(payment) {
@@ -155,6 +175,9 @@ function verifyFourPochWebhookSignature(payload, secretKey) {
 }
 
 module.exports = {
+  PAYMENT_REFERENCE_PREFIX,
+  getFourPochGatewayPaymentId,
+  getBoutiquePiyayPaymentReference,
   getFourPochCredentials,
   getFourPochReturnUrls,
   createFourPochPayment,

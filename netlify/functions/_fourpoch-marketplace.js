@@ -1,6 +1,8 @@
 const {
   getFourPochPayment,
-  isFourPochPaymentCompleted
+  isFourPochPaymentCompleted,
+  getBoutiquePiyayPaymentReference,
+  getFourPochGatewayPaymentId
 } = require('./_fourpoch-client');
 const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
@@ -10,13 +12,15 @@ async function confirmFourPochMarketplacePayment(supabase, orderGroupId, payment
     .eq('order_group_id', orderGroupId)
     .maybeSingle();
   if (paymentError) throw paymentError;
+  const prefixedPaymentId = getBoutiquePiyayPaymentReference(paymentId);
+  const storedPaymentId = getBoutiquePiyayPaymentReference(storedPayment?.provider_transaction_id);
   if (!storedPayment || storedPayment.payment_method !== 'moncash'
-    || storedPayment.provider_transaction_id !== paymentId) {
+    || storedPaymentId !== prefixedPaymentId) {
     throw new Error('4Poch payment does not match the stored order.');
   }
 
   const gatewayPayment = await getFourPochPayment(paymentId);
-  if (String(gatewayPayment.payment_id) !== paymentId) {
+  if (String(gatewayPayment.payment_id) !== prefixedPaymentId) {
     throw new Error('4Poch returned a different payment ID.');
   }
   if (!isFourPochPaymentCompleted(gatewayPayment)) {
@@ -34,7 +38,7 @@ async function confirmFourPochMarketplacePayment(supabase, orderGroupId, payment
 
   const { error: confirmationError } = await supabase.rpc('confirm_fourpoch_marketplace_payment', {
     p_order_group_id: orderGroupId,
-    p_payment_id: paymentId,
+    p_payment_id: prefixedPaymentId,
     p_amount: amount,
     p_currency: String(gatewayPayment.currency).toUpperCase(),
     p_payment_method: 'moncash'
@@ -72,10 +76,20 @@ function escapeEmailHtml(value) {
 }
 
 async function confirmFourPochMarketplacePaymentById(supabase, paymentId) {
-  const { data, error } = await supabase.from('marketplace_payments')
+  const gatewayPaymentId = getFourPochGatewayPaymentId(paymentId);
+  const prefixedPaymentId = getBoutiquePiyayPaymentReference(gatewayPaymentId);
+  let { data, error } = await supabase.from('marketplace_payments')
     .select('order_group_id')
-    .eq('provider_transaction_id', paymentId)
+    .eq('provider_transaction_id', prefixedPaymentId)
     .maybeSingle();
+  if (!error && !data && gatewayPaymentId !== prefixedPaymentId) {
+    const legacyLookup = await supabase.from('marketplace_payments')
+      .select('order_group_id')
+      .eq('provider_transaction_id', gatewayPaymentId)
+      .maybeSingle();
+    data = legacyLookup.data;
+    error = legacyLookup.error;
+  }
   if (error) throw error;
   if (!data) return { payment_status: 'unmatched', gateway_status: null };
   return confirmFourPochMarketplacePayment(supabase, data.order_group_id, paymentId);

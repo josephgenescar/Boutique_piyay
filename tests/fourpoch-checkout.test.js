@@ -8,6 +8,8 @@ const {
   createFourPochPayment,
   getFourPochPayment,
   getFourPochErrorMessage,
+  getBoutiquePiyayPaymentReference,
+  getFourPochGatewayPaymentId,
   isFourPochPaymentCompleted,
   isFourPochPaymentRetryable,
   verifyFourPochWebhookSignature
@@ -15,6 +17,8 @@ const {
 const { confirmFourPochMarketplacePayment } = require('../netlify/functions/_fourpoch-marketplace');
 
 test('4Poch credentials are required and return URLs retain order references', () => {
+  assert.equal(getBoutiquePiyayPaymentReference('4poch_test_123'), 'boutique-piyay-4poch_test_123');
+  assert.equal(getFourPochGatewayPaymentId('boutique-piyay-4poch_test_123'), '4poch_test_123');
   assert.throws(() => getFourPochCredentials({}), /POCH_API_KEY/);
   assert.deepEqual(getFourPochCredentials({
     POCH_API_KEY: ' test_gw_example ',
@@ -73,7 +77,8 @@ test('4Poch checkout creates an HTG payment with both headers and rejects untrus
         cancelUrl: 'https://shop.example/dashboard.html?promotion_payment=1&cancelled=1'
       }
     });
-    assert.equal(result.payment_id, '4poch_test_123');
+    assert.equal(result.payment_id, 'boutique-piyay-4poch_test_123');
+    assert.equal(result.gateway_payment_id, '4poch_test_123');
     assert.equal(requestBody.payment_method, '4poch_htg');
     assert.equal(requestBody.amount, 125);
     assert.equal(requestBody.currency, 'HTG');
@@ -141,6 +146,7 @@ test('4Poch status lookup also sends both gateway headers to the required API pa
       return { data: { success: true, data: { payment_id: '4poch_test_123', status: 'completed' } } };
     };
     const payment = await getFourPochPayment('4poch_test_123');
+    assert.equal(payment.payment_id, 'boutique-piyay-4poch_test_123');
     assert.equal(payment.status, 'completed');
     assert.equal(requestUrl, 'https://4poch.com/api/gateway/v1/payments/4poch_test_123');
     assert.equal(requestConfig.headers['X-API-Key'], 'test_gw_example');
@@ -167,7 +173,7 @@ test('completed sandbox payments are confirmed from the gateway status, not the 
       data: {
         success: true,
         data: {
-          payment_id: '4poch_sandbox_completed',
+          payment_id: 'boutique-piyay-4poch_sandbox_completed',
           amount: 125,
           currency: 'HTG',
           payment_method: '4poch_htg',
@@ -205,6 +211,7 @@ test('completed sandbox payments are confirmed from the gateway status, not the 
     assert.equal(result.payment_status, 'paid');
     assert.equal(calls[0].name, 'confirm_fourpoch_marketplace_payment');
     assert.equal(calls[0].params.p_payment_method, 'moncash');
+    assert.equal(calls[0].params.p_payment_id, 'boutique-piyay-4poch_sandbox_completed');
   } finally {
     axios.get = originalGet;
     for (const [key, value] of Object.entries(originalEnv)) {

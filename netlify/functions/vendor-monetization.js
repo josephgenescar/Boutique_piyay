@@ -12,7 +12,8 @@ const {
   getFourPochPayment,
   isFourPochPaymentCompleted,
   isFourPochPaymentRetryable,
-  getFourPochErrorMessage
+  getFourPochErrorMessage,
+  getBoutiquePiyayPaymentReference
 } = require('./_fourpoch-client');
 const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
@@ -336,7 +337,8 @@ async function verifyPayment({
     const paymentId = String(payment.provider_transaction_id || '');
     if (!paymentId) throw publicError(409, 'The 4Poch payment reference is missing.');
     const transaction = await getFourPochPayment(paymentId);
-    if (String(transaction.payment_id) !== paymentId) {
+    if (getBoutiquePiyayPaymentReference(String(transaction.payment_id))
+      !== getBoutiquePiyayPaymentReference(paymentId)) {
       throw publicError(502, '4Poch returned a different payment reference.');
     }
     if (isFourPochPaymentRetryable(transaction)) {
@@ -361,7 +363,7 @@ async function verifyPayment({
     }
     const { error } = await client.rpc(rpc, {
       p_order_id: id,
-      p_provider_transaction_id: paymentId
+      p_provider_transaction_id: getBoutiquePiyayPaymentReference(paymentId)
     });
     if (error) throw error;
     sendSellerPaymentEmail(client, ownerId, table, id).catch((error) => {
