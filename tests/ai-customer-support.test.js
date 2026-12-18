@@ -58,6 +58,13 @@ test('AI gives verified next steps for seller, affiliate, and new-member onboard
   assert.match(newMemberReply, /achte, vann oswa vin afilye/);
 });
 
+test('AI answers login, password, notification, and stock questions without inventing account access', () => {
+  assert.match(getSupportReply('Mwen blije modpas mwen, kijan pou m rekipere li?', 'ht'), /\/login\.html/);
+  assert.match(getSupportReply('Comment me connecter ?', 'fr'), /\/login\.html/);
+  assert.match(getSupportReply('Kijan pou m aktive son ak notification?', 'ht'), /klike klòch la/);
+  assert.match(getSupportReply('Èske pwodwi sa a toujou an stock?', 'fr'), /fiche du produit/);
+});
+
 test('message normalization removes control characters and trims input', () => {
   assert.equal(normalizeMessage('  Bonjou\u0000\u0007  '), 'Bonjou');
   assert.equal(normalizeMessage({ message: 'no' }), '');

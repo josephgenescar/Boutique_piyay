@@ -73,6 +73,16 @@ test('Netlify push functions pass the WebSocket transport through Supabase Realt
   }
 });
 
+test('notification flow hardening disables registration email queue but keeps in-app and push', () => {
+  const migration = fs.readFileSync(
+    path.resolve(__dirname, '../supabase-migration-notification-flow-hardening.sql'),
+    'utf8'
+  );
+  assert.match(migration, /p_email_delivery boolean DEFAULT true/);
+  assert.match(migration, /WHEN NEW\.role = 'affiliate' THEN 'affiliate'/);
+  assert.match(migration, /'profile:registered:' \|\| NEW\.id::text,[\s\S]*?false/);
+});
+
 test('transactional emails send one recipient per Brevo request', async () => {
   const previous = {
     apiKey: process.env.BREVO_API_KEY,

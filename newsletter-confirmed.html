@@ -10,3 +10,27 @@ title: Abònman konfime - Boutique Piyay
     <a href="/" class="btn-auth btn-signup">Boutik Piyay</a>
   </div>
 </main>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const client = window.supabaseAuth || window.supabaseMain;
+    if (!client?.auth) return;
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      if (!session?.access_token) return;
+      await fetch("/.netlify/functions/newsletter-subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: session.user.email,
+          consent: true,
+          website: "",
+          access_token: session.access_token,
+          action: "sync_confirmation",
+        }),
+      });
+    } catch (error) {
+      console.error("Unable to synchronize confirmed newsletter subscription:", error);
+    }
+  });
+</script>

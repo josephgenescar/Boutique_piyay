@@ -115,6 +115,29 @@ async function togglePushNotifications() {
   button.disabled = true;
   setPushStatus("");
   try {
+    const client = getPushClient();
+    const { data: sessionData } = client?.auth
+      ? await client.auth.getSession()
+      : { data: null };
+    if (!sessionData?.session) {
+      const redirect = window.location.pathname + window.location.search;
+      window.location.href = `/login.html?redirect=${encodeURIComponent(redirect)}`;
+      return;
+    }
+
+    try {
+      await window.PiyayNotifications?.initializeAudio?.();
+      localStorage.setItem("piyay_sound_enabled", "on");
+      await client.from("notification_preferences").upsert({
+        user_id: sessionData.session.user.id,
+        sound_enabled: true,
+        push_enabled: true,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+    } catch (error) {
+      console.warn("Notification sound or preference could not be activated:", error);
+    }
+
     const permissionRequest = Notification.permission === "default"
       ? Notification.requestPermission()
       : Promise.resolve(Notification.permission);
@@ -198,3 +221,90 @@ window.PiyayPush = {
   refresh: refreshPushButton,
   testNotification: testPushNotification,
 };
+
+function addPushActivationPrompt() {
+  if (document.getElementById("piyay-push-prompt")) return;
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+  if (Notification.permission === "denied") return;
+
+  const dismissedUntil = Number(localStorage.getItem("piyay_push_prompt_dismissed_until") || 0);
+  if (dismissedUntil > Date.now()) return;
+
+  const prompt = document.createElement("aside");
+  prompt.id = "piyay-push-prompt";
+  prompt.className = "piyay-push-prompt";
+  prompt.setAttribute("role", "dialog");
+  prompt.setAttribute("aria-label", "Aktive notifikasyon ak son");
+  prompt.innerHTML = `
+    <button type="button" class="piyay-push-prompt-close" aria-label="Fèmen">×</button>
+    <div class="piyay-push-prompt-mark" aria-hidden="true">🔔</div>
+    <div class="piyay-push-prompt-copy">
+      <strong>Aktive notifikasyon ak son</strong>
+      <span>Resevwa avi sou kòmand, nouvèl pwodwi ak mesaj pou kont ou.</span>
+    </div>
+    <button type="button" class="piyay-push-prompt-enable">
+      Aktive kounye a
+    </button>
+  `;
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .piyay-push-prompt {
+      position: fixed; right: 20px; bottom: 20px; z-index: 9996;
+      display: grid; grid-template-columns: 46px minmax(0, 1fr) auto;
+      align-items: center; gap: 12px;
+      width: min(520px, calc(100vw - 40px));
+      padding: 14px 46px 14px 14px;
+      border: 1px solid #cbd5e1; border-radius: 16px;
+      background: #fff; color: #0f172a;
+      box-shadow: 0 18px 50px rgba(15,23,42,.22);
+    }
+    .piyay-push-prompt-mark {
+      width: 46px; height: 46px; display: grid; place-items: center;
+      border-radius: 12px; background: #fff1f2; font-size: 22px;
+    }
+    .piyay-push-prompt-copy { display: grid; gap: 3px; min-width: 0; }
+    .piyay-push-prompt-copy strong { font-size: 14px; }
+    .piyay-push-prompt-copy span { color: #64748b; font-size: 12px; line-height: 1.35; }
+    .piyay-push-prompt-enable {
+      min-height: 42px; border: 0; border-radius: 10px; padding: 10px 14px;
+      background: #ef4444; color: #fff; font: inherit; font-weight: 850; cursor: pointer;
+    }
+    .piyay-push-prompt-close {
+      position: absolute; top: 8px; right: 8px;
+      width: 32px; height: 32px; border: 0; border-radius: 50%;
+      background: #f1f5f9; color: #475569; font-size: 20px; cursor: pointer;
+    }
+    @media (max-width: 620px) {
+      .piyay-push-prompt {
+        left: 12px; right: 12px; bottom: 12px;
+        width: auto; grid-template-columns: 42px minmax(0, 1fr);
+      }
+      .piyay-push-prompt-mark { width: 42px; height: 42px; }
+      .piyay-push-prompt-enable {
+        grid-column: 1 / -1; width: 100%;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+  document.body.appendChild(prompt);
+
+  prompt.querySelector(".piyay-push-prompt-close")?.addEventListener("click", () => {
+    localStorage.setItem("piyay_push_prompt_dismissed_until", String(Date.now() + 7 * 24 * 60 * 60 * 1000));
+    prompt.remove();
+  });
+  prompt.querySelector(".piyay-push-prompt-enable")?.addEventListener("click", () => {
+    prompt.remove();
+    togglePushNotifications();
+  });
+}
+
+window.addEventListener("load", () => {
+  window.setTimeout(() => {
+    if (Notification.permission === "granted") {
+      refreshPushButton();
+      return;
+    }
+    addPushActivationPrompt();
+  }, 30000);
+});

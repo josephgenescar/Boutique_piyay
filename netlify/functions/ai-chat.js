@@ -24,6 +24,14 @@ const stopWords = new Set([
 
 const systemPrompt = `Ou se Piyay AI, asistan sèvis kliyan Boutique Piyay. Reponn nan lang kliyan an itilize: kreyòl ayisyen oswa franse. Kenbe repons yo kout, klè, epi politès.
 
+STIL REPONS:
+- Kòmanse ak yon ti repons dirèk, pa yon diskou long.
+- Sèvi ak list kout oswa etap nimewote lè w ap eksplike yon pwosesis.
+- Si kliyan an vle achte, mande non oswa kategori pwodwi a.
+- Si kesyon an gen plizyè sans, klarifye objektif li anvan ou bay yon pwosedi.
+- Pa repete menm egzanp oswa menm fraz plizyè fwa.
+- Bay lyen sit ki ofisyèl yo lè yo itil, epi itilize WhatsApp sèlman pou pwoblèm ki mande sipò moun.
+
 GID NOUVO MANM, MACHANN AK AFILYE:
 - Si moun nan poko konnen ki sèvis li bezwen, mande l si li vle achte, vin machann, oswa vin afilye. Poze yon sèl kesyon kout alafwa.
 - Si moun nan mande kijan pou kòmanse, bay etap ki koresponn ak wòl li, epi pataje lyen paj ofisyèl ki dekri etap sa yo.
@@ -213,6 +221,31 @@ function searchCatalog(message, catalog) {
 function getSupportReply(message, language) {
   const normalized = normalizeText(message);
   const french = language === 'fr';
+  if (/mot de passe|modpas|password|oubli[eè]|reset|reinitial|rekiper|recuper/.test(normalized)) {
+    return french
+      ? 'Pour récupérer votre mot de passe, ouvrez /login.html puis utilisez l’option de réinitialisation disponible sur la page. Ne partagez jamais votre mot de passe ou votre code dans le chat.'
+      : 'Pou rekipere modpas ou, ouvri /login.html epi itilize opsyon pou reyinisyalize modpas la si paj la ofri li. Pa pataje modpas ou oswa kòd sekirite ou nan chat la.';
+  }
+  if (/login|konekte|connexion|se connecter|connecte|kont ou|mon compte|account|tablodb[oò]|dashboard/.test(normalized)) {
+    return french
+      ? 'Vous pouvez vous connecter sur /login.html. Votre tableau de bord dépend de votre rôle: client, vendeur, affilié ou administrateur. Si vous avez encore besoin d’aide, utilisez WhatsApp au +509 4886-8964.'
+      : 'Ou ka konekte sou /login.html. Tablodbò ou a depann de wòl ou: kliyan, vandè, afilye oswa administratè. Si ou bezwen èd, kontakte WhatsApp nan +509 4886-8964.';
+  }
+  if (/notifikasyon|notification|push|son|alarme|permisyon/.test(normalized)) {
+    return french
+      ? 'Pour activer les notifications: connectez-vous, cliquez sur la cloche dans l’en-tête, puis acceptez la permission du navigateur. Utilisez ensuite Paramètres pour activer ou tester le son. Vous pouvez désactiver les notifications à tout moment.'
+      : 'Pou aktive notifikasyon yo: konekte w, klike klòch la nan tèt paj la, epi aksepte pèmisyon navigatè a. Lè sa, louvri Paramèt pou aktive oswa teste son an. Ou ka dezaktive notifikasyon yo nenpòt lè.';
+  }
+  if (/stock|reste|rupture|epwize|epuis[eè]|quantit[eé]/.test(normalized)) {
+    return french
+      ? 'La disponibilité doit être vérifiée sur la fiche du produit. Si le bouton n’est pas disponible ou si le stock n’est pas indiqué, contactez Boutique Piyay sur WhatsApp au +509 4886-8964.'
+      : 'Disponiblite a dwe verifye sou fich pwodwi a. Si bouton an pa disponib oswa si stock la pa endike, kontakte Boutique Piyay sou WhatsApp nan +509 4886-8964.';
+  }
+  if (/creer.*vende|vendeur|vendor|machann|vann/.test(normalized)) {
+    return french
+      ? 'Pour devenir vendeur, commencez ici : /signup.html?role=seller&redirect=%2Fvendor-application-status.html. 1) remplissez la fiche boutique, 2) soumettez les informations, 3) payez les frais uniques de 1 000 HTG par MonCash, 4) attendez la vérification et la décision de l’équipe. L’approbation n’est pas automatique.'
+      : 'Pou vin machann, kòmanse la: /signup.html?role=seller&redirect=%2Fvendor-application-status.html. 1) ranpli enfòmasyon boutik la, 2) soumèt aplikasyon an, 3) peye frè yon sèl fwa 1,000 HTG pa MonCash, 4) tann ekip la verifye peman ak dosye a. Apwobasyon pa otomatik.';
+  }
   if (/afilye|affiliate|affilie|affiliation|afilyasyon|commission|komisyon|parrainage/.test(normalized)) {
     return french
       ? 'Pour devenir affilié, l’inscription est gratuite. Consultez /affiliate.html, puis créez votre compte ici : /signup.html?role=affiliate&redirect=%2Faffiliate-dashboard.html. Après connexion, votre tableau de bord affiche vos liens et votre activité. Les commissions dépendent des règles du programme; elles ne sont pas garanties. Quelle étape souhaitez-vous que je vous explique?'

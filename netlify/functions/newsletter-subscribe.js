@@ -34,6 +34,10 @@ exports.handler = async (event) => {
     return respond(400, { error: "Demann nan pa valab." }, headers);
   }
 
+  const apiKey = process.env.BREVO_API_KEY;
+  const listId = Number(process.env.BREVO_NEWSLETTER_LIST_ID);
+  const templateId = Number(process.env.BREVO_DOI_TEMPLATE_ID);
+
   let signup;
   try {
     signup = normalizeNewsletterSignup(requestBody);
@@ -42,9 +46,29 @@ exports.handler = async (event) => {
   }
   if (signup.ignored) return respond(202, { accepted: true }, headers);
 
-  const apiKey = process.env.BREVO_API_KEY;
-  const listId = Number(process.env.BREVO_NEWSLETTER_LIST_ID);
-  const templateId = Number(process.env.BREVO_DOI_TEMPLATE_ID);
+  let authenticatedUser = null;
+  try {
+    authenticatedUser = await resolveAuthenticatedNewsletterUser(requestBody.access_token);
+  } catch (error) {
+    return respond(401, { error: "Sesyon an pa valab. Tanpri konekte ankò." }, headers);
+  }
+  if (authenticatedUser) {
+    signup = { email: authenticatedUser.email, ignored: false };
+  }
+
+  if (requestBody.action === "sync_confirmation") {
+    if (!authenticatedUser) {
+      return respond(401, { error: "Sesyon an pa valab." }, headers);
+    }
+    try {
+      await syncNewsletterConfirmation(signup.email, authenticatedUser, process.env.BREVO_API_KEY, listId);
+      return respond(200, { synced: true }, headers);
+    } catch (error) {
+      console.error("Newsletter confirmation sync failed:", error.message || error);
+      return respond(502, { error: "Konfimasyon an pa t kapab verifye avèk Brevo." }, headers);
+    }
+  }
+
   if (!supabaseServiceRoleKey || !apiKey || !Number.isSafeInteger(listId) || listId < 1
     || !Number.isSafeInteger(templateId) || templateId < 1) {
     const missing = [];
@@ -83,6 +107,8 @@ exports.handler = async (event) => {
       return respond(500, { error: "Lyen konfimasyon an dwe sou sit Boutique Piyay la." }, headers);
     }
 
+    await upsertNewsletterSubscription(signup.email, authenticatedUser);
+
     const response = await fetch("https://api.brevo.com/v3/contacts/doubleOptinConfirmation", {
       method: "POST",
       headers: {
@@ -95,6 +121,7 @@ exports.handler = async (event) => {
         includeListIds: [listId],
         templateId,
         redirectionUrl: redirectUrl.href,
+        attributes: authenticatedUser?.fullName ? { FNAME: authenticatedUser.fullName } : undefined,
         contactPixelTrackingConsent: false,
       }),
     });
@@ -176,4 +203,138 @@ function parseConfiguredOrigins(value, fallback) {
 
 function respond(statusCode, body, headers) {
   return { statusCode, headers, body: JSON.stringify(body) };
+}
+
+async function resolveAuthenticatedNewsletterUser(accessToken) {
+  if (!accessToken) return null;
+  if (typeof accessToken !== "string" || accessToken.length < 20) {
+    throw new Error("Invalid Supabase access token");
+  }
+
+  const authResponse = await fetch(`${supabaseUrl.replace(/\/+$/, "")}/auth/v1/user`, {
+    method: "GET",
+    headers: {
+      apikey: supabaseServiceRoleKey,
+      Authorization: `Bearer ${accessToken}`,
+      Accept: "application/json",
+    },
+  });
+  if (!authResponse.ok) throw new Error("Supabase authentication validation failed");
+
+  const user = await authResponse.json();
+  const email = String(user.email || "").trim().toLowerCase();
+  if (!email) throw new Error("Authenticated user has no email");
+
+  let profile = null;
+  const profileResponse = await fetch(
+    `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=role,full_name,shop_name,email`,
+    {
+      method: "GET",
+      headers: {
+        apikey: supabaseServiceRoleKey,
+        Authorization: `Bearer ${supabaseServiceRoleKey}`,
+        Accept: "application/json",
+      },
+    },
+  );
+  if (profileResponse.ok) {
+    const profiles = await profileResponse.json().catch(() => []);
+    profile = Array.isArray(profiles) ? profiles[0] || null : null;
+  }
+
+  return {
+    id: user.id,
+    email,
+    role: profile?.role || user.user_metadata?.role || null,
+    fullName: profile?.full_name
+      || profile?.shop_name
+      || user.user_metadata?.full_name
+      || null,
+  };
+}
+
+async function upsertNewsletterSubscription(email, authenticatedUser, status = "pending") {
+  const now = new Date().toISOString();
+  let existing = null;
+  const existingResponse = await fetch(
+    `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/newsletter_subscriptions?email=eq.${encodeURIComponent(email)}&select=status,user_id,role,full_name`,
+    {
+      method: "GET",
+      headers: {
+        apikey: supabaseServiceRoleKey,
+        Authorization: `Bearer ${supabaseServiceRoleKey}`,
+        Accept: "application/json",
+      },
+    },
+  );
+  if (existingResponse.ok) {
+    const rows = await existingResponse.json().catch(() => []);
+    existing = Array.isArray(rows) ? rows[0] || null : null;
+  }
+
+  const effectiveStatus = status === "pending" && existing?.status === "confirmed"
+    ? "confirmed"
+    : status;
+  const payload = {
+    email,
+    status: effectiveStatus,
+    updated_at: now,
+  };
+  if (authenticatedUser?.id) payload.user_id = authenticatedUser.id;
+  if (authenticatedUser?.role) payload.role = authenticatedUser.role;
+  if (authenticatedUser?.fullName) payload.full_name = authenticatedUser.fullName;
+  if (effectiveStatus === "confirmed") payload.confirmed_at = now;
+  if (effectiveStatus === "unsubscribed") payload.unsubscribed_at = now;
+
+  const response = await fetch(
+    `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/newsletter_subscriptions?on_conflict=email`,
+    {
+      method: "POST",
+      headers: {
+        apikey: supabaseServiceRoleKey,
+        Authorization: `Bearer ${supabaseServiceRoleKey}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) {
+    const details = await response.text().catch(() => "");
+    throw new Error(`Supabase newsletter subscription upsert failed (${response.status}): ${details.slice(0, 500)}`);
+  }
+}
+
+async function syncNewsletterConfirmation(email, authenticatedUser, apiKey, listId) {
+  if (!apiKey || !Number.isSafeInteger(listId) || listId < 1) {
+    throw new Error("Brevo newsletter configuration is incomplete");
+  }
+
+  const contactResponse = await fetch(
+    `https://api.brevo.com/v3/contacts/${encodeURIComponent(email)}`,
+    {
+      method: "GET",
+      headers: {
+        "api-key": apiKey,
+        Accept: "application/json",
+      },
+    },
+  );
+  if (contactResponse.status === 404) {
+    await upsertNewsletterSubscription(email, authenticatedUser, "pending");
+    return;
+  }
+  if (!contactResponse.ok) {
+    throw new Error(`Brevo contact lookup failed (HTTP ${contactResponse.status})`);
+  }
+
+  const contact = await contactResponse.json();
+  const listIds = Array.isArray(contact.listIds) ? contact.listIds : [];
+  const status = contact.emailBlacklisted
+    ? "unsubscribed"
+    : listIds.includes(listId)
+      ? "confirmed"
+      : "pending";
+  await upsertNewsletterSubscription(email, authenticatedUser, status);
 }

@@ -64,28 +64,42 @@ function toggleAIChat() {
     }
 }
 
+function appendFormattedText(container, text) {
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+    parts.forEach((part) => {
+        if (!part) return;
+        if (part.startsWith('**') && part.endsWith('**')) {
+            const strong = document.createElement('strong');
+            strong.textContent = part.slice(2, -2);
+            container.appendChild(strong);
+            return;
+        }
+        container.appendChild(document.createTextNode(part));
+    });
+}
+
 function addAIMessage(role, text, products = []) {
     const body = document.getElementById('ai-chat-body');
     if (!body) return;
 
     const message = document.createElement('div');
-    message.style.cssText = `display:flex;flex-direction:column;align-items:${role === 'user' ? 'flex-end' : 'flex-start'};gap:10px;margin-bottom:15px;`;
+    message.className = `ai-message ai-message-${role}`;
 
     const bubble = document.createElement('div');
-    bubble.style.cssText = `max-width:90%;padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;${role === 'user' ? 'background:#ff4747;color:white;border-bottom-right-radius:4px;' : 'background:#f1f5f9;color:#1e293b;border-bottom-left-radius:4px;'}`;
+    bubble.className = `ai-bubble ai-bubble-${role}`;
     const messageText = String(text || '');
-    const internalRoutePattern = /(\/signup\.html\?role=(?:seller|affiliate)&redirect=%2F(?:vendor-application-status|affiliate-dashboard)\.html|\/affiliate\.html|\/vendre\.html)/g;
+    const linkPattern = /(\/(?:signup\.html\?role=(?:seller|affiliate)&redirect=%2F(?:vendor-application-status|affiliate-dashboard)\.html|affiliate\.html|vendre\.html|login\.html|faq\.html|kontak\.html|account\.html)|https?:\/\/[^\s]+)/g;
     let textPosition = 0;
-    for (const match of messageText.matchAll(internalRoutePattern)) {
-        bubble.appendChild(document.createTextNode(messageText.slice(textPosition, match.index)));
+    for (const match of messageText.matchAll(linkPattern)) {
+        appendFormattedText(bubble, messageText.slice(textPosition, match.index));
         const link = document.createElement('a');
         link.href = match[0];
         link.textContent = match[0];
-        link.style.cssText = 'color:#176a59;font-weight:700;text-decoration:underline;';
+        link.className = 'ai-chat-link';
         bubble.appendChild(link);
         textPosition = match.index + match[0].length;
     }
-    bubble.appendChild(document.createTextNode(messageText.slice(textPosition)));
+    appendFormattedText(bubble, messageText.slice(textPosition));
     message.appendChild(bubble);
 
     (Array.isArray(products) ? products : []).slice(0, 5).forEach((product) => {
@@ -143,8 +157,9 @@ async function sendAIMessage() {
 
     const typing = document.createElement('div');
     typing.id = 'ai-typing';
-    typing.textContent = currentLang === 'fr' ? 'Recherche en cours…' : 'M ap chèche repons lan…';
-    typing.style.cssText = 'margin:8px 0 14px;padding:8px 12px;color:#536966;font-size:13px;';
+    typing.className = 'ai-typing';
+    typing.setAttribute('aria-label', currentLang === 'fr' ? 'Piyay AI écrit une réponse' : 'Piyay AI ap ekri yon repons');
+    typing.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
     body.appendChild(typing);
     body.scrollTop = body.scrollHeight;
     window.aiRequestPending = true;

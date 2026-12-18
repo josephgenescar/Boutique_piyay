@@ -10,6 +10,29 @@ CREATE INDEX IF NOT EXISTS newsletter_signup_limits_updated_at_idx
 
 ALTER TABLE public.newsletter_signup_limits ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE IF NOT EXISTS public.newsletter_subscriptions (
+  email text PRIMARY KEY CHECK (email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'),
+  user_id uuid UNIQUE REFERENCES public.profiles(id) ON DELETE SET NULL,
+  role text,
+  full_name text,
+  status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'confirmed', 'unsubscribed')),
+  confirmed_at timestamptz,
+  unsubscribed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS newsletter_subscriptions_user_id_idx
+  ON public.newsletter_subscriptions(user_id);
+CREATE INDEX IF NOT EXISTS newsletter_subscriptions_status_idx
+  ON public.newsletter_subscriptions(status);
+
+ALTER TABLE public.newsletter_subscriptions ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.newsletter_subscriptions FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE public.newsletter_subscriptions TO service_role;
+
 CREATE OR REPLACE FUNCTION public.consume_newsletter_signup_limit(p_key_hash text)
 RETURNS boolean
 LANGUAGE plpgsql

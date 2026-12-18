@@ -19,8 +19,9 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 1. `supabase-migration-push-notifications.sql`
 2. `supabase-migration-notification-center.sql`
 3. `supabase-migration-order-notification-dedup.sql`
-4. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-5. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
+4. `supabase-migration-notification-flow-hardening.sql`
+5. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
+6. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
 
 ## Supabase Edge Function
 
@@ -119,7 +120,7 @@ Fòm abònman an nan pye paj la mande kliyan an bay konsantman klè epi konfime 
 
 1. Nan Brevo, kreye yon lis apa pou moun ki dakò resevwa nouvèl ak òf. Pa sèvi ak lis imèl tranzaksyonèl machann/admin yo.
 2. Kreye yon modèl imèl **double opt-in**. Mete lyen konfimasyon an nan bouton oswa lyen modèl la avèk valè Brevo `{{ params.DOIurl }}`. Verifye modèl la nan Brevo anvan lansman.
-3. Kouri `supabase-migration-newsletter-subscription.sql` nan Supabase SQL Editor. Li kreye yon limitè tantativ pou adrès/IP; sèlman fonksyon Netlify ki sèvi ak service-role la ka rele l.
+3. Kouri `supabase-migration-newsletter-subscription.sql` nan Supabase SQL Editor. Li kreye yon limitè tantativ pou adrès/IP ak yon rejis `newsletter_subscriptions` ki lye itilizatè Supabase ak estati abònman Brevo a. Sèl fonksyon Netlify ki sèvi ak service-role ka mete rejis sa yo.
 4. Mete varyab sa yo nan Netlify, san mete API key la nan kòd navigatè:
    - `BREVO_API_KEY`
    - `BREVO_NEWSLETTER_LIST_ID` (ID lis maketing ou kreye a)
