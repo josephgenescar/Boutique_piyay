@@ -1064,6 +1064,41 @@
                     <button class="btn-save" onclick="saveProfile()" data-i18n="dashboard.save_changes">✅ Sove Chanjman envi</button>
                 </div>
             </div>
+                    <div class="share-card" id="vendor-whatsapp-settings-card" hidden style="margin-top:20px;max-width:760px;">
+                        <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">💬 Notifikasyon WhatsApp pou boutik mwen</h3>
+                        <p>Se sèlman notifikasyon ki konsène boutik ou k ap ale nan WhatsApp sa a. Kliyan ak lòt vandè pa resevwa detay sa yo.</p>
+                        <p id="vendor-whatsapp-global-status" role="status" aria-live="polite"></p>
+                        <div class="form-group">
+                            <label class="form-label" for="vendor-whatsapp-phone">Nimewo WhatsApp (fòma entènasyonal)</label>
+                            <input class="form-input" id="vendor-whatsapp-phone" type="tel" maxlength="20" placeholder="+509XXXXXXXX" autocomplete="tel">
+                        </div>
+                        <button class="btn-save" type="button" id="vendor-whatsapp-request-code">Voye kòd verifikasyon WhatsApp</button>
+                        <div id="vendor-whatsapp-code-panel" hidden>
+                            <div class="form-group">
+                                <label class="form-label" for="vendor-whatsapp-code">Kòd 6 chif la</label>
+                                <input class="form-input" id="vendor-whatsapp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+                            </div>
+                            <button class="btn-save" type="button" id="vendor-whatsapp-verify-code">Verifye nimewo a</button>
+                        </div>
+                        <label style="display:block;margin:16px 0;">
+                            <input id="vendor-whatsapp-consent" type="checkbox">
+                            Mwen dakò resevwa notifikasyon tranzaksyonèl WhatsApp sou aktivite boutik mwen an.
+                        </label>
+                        <label style="display:block;margin:12px 0;">
+                            <input id="vendor-whatsapp-enabled" type="checkbox">
+                            Aktive notifikasyon WhatsApp pou boutik mwen.
+                        </label>
+                        <h4>Kalite notifikasyon mwen vle resevwa</h4>
+                        <div class="vendor-whatsapp-category-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">
+                            <label><input type="checkbox" data-wa-vendor-category="order_new"> Nouvo kòmand pa m</label>
+                            <label><input type="checkbox" data-wa-vendor-category="order_status"> Estati kòmand pa m</label>
+                            <label><input type="checkbox" data-wa-vendor-category="payment"> Peman ki konsène kòmand pa m</label>
+                            <label><input type="checkbox" data-wa-vendor-category="vendor_account"> Mizajou kont boutik mwen</label>
+                            <label><input type="checkbox" data-wa-vendor-category="vendor_product"> Mizajou pwodwi pa m</label>
+                        </div>
+                        <button class="btn-save" type="button" id="vendor-whatsapp-save">Sove preferans WhatsApp yo</button>
+                        <p id="vendor-whatsapp-settings-status" role="status" aria-live="polite"></p>
+                    </div>
         </div>
 
         <!-- ADSTERRA BANNER BOTTOM -->
@@ -1135,6 +1170,7 @@
     <button class="m-nav-btn" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="mobile-menu-panel" onclick="toggleMobileMenu()"><span class="m-icon">☰</span>Plis</button>
 </nav>
 
+<script src="/assets/js/whatsapp-vendor-settings.js?v=1"></script>
 <script>
     async function processBoost(type) {
         if (type === 'paid') {
@@ -1237,6 +1273,7 @@
             document.getElementById('loading-overlay').style.display = 'none';
             if (profile.role === 'seller') {
                 document.getElementById('seller-subscription-panel').style.display = 'block';
+                window.initVendorWhatsAppSettings?.(supD, currentUser);
                 loadSellerSubscription().catch(error => {
                     console.error('Seller subscription status failed:', error);
                     document.getElementById('seller-subscription-status').textContent =

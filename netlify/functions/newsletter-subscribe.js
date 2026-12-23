@@ -57,8 +57,8 @@ exports.handler = async (event) => {
   }
 
   if (requestBody.action === "sync_confirmation") {
-    if (!authenticatedUser) {
-      return respond(401, { error: "Sesyon an pa valab." }, headers);
+    if (!authenticatedUser && !isValidConfirmationToken(signup.email, requestBody.confirmation_token)) {
+      return respond(401, { error: "Lyen konfimasyon an pa valab." }, headers);
     }
     try {
       await syncNewsletterConfirmation(signup.email, authenticatedUser, process.env.BREVO_API_KEY, listId);
@@ -106,6 +106,10 @@ exports.handler = async (event) => {
     if (!configuredOrigins.includes(redirectUrl.origin) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(redirectUrl.origin)) {
       return respond(500, { error: "Lyen konfimasyon an dwe sou sit Boutique Piyay la." }, headers);
     }
+    const redirectParams = new URLSearchParams(redirectUrl.hash.slice(1));
+    redirectParams.set("newsletter_email", signup.email);
+    redirectParams.set("newsletter_token", createConfirmationToken(signup.email));
+    redirectUrl.hash = redirectParams.toString();
 
     await upsertNewsletterSubscription(signup.email, authenticatedUser);
 
@@ -183,6 +187,19 @@ async function consumeRateLimit(keyHash) {
 
 function hashRateKey(secret, value) {
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
+}
+
+function createConfirmationToken(email) {
+  return crypto.createHmac("sha256", supabaseServiceRoleKey)
+    .update(`newsletter-confirmation:${email}`)
+    .digest("hex");
+}
+
+function isValidConfirmationToken(email, token) {
+  if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) return false;
+  const expected = Buffer.from(createConfirmationToken(email), "hex");
+  const supplied = Buffer.from(token, "hex");
+  return crypto.timingSafeEqual(expected, supplied);
 }
 
 function parseConfiguredOrigins(value, fallback) {

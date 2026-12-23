@@ -17,6 +17,9 @@
 [functions."notification-delivery-scheduled"]
   schedule = "*/2 * * * *"
 
+[functions."whatsapp-delivery-scheduled"]
+  schedule = "*/2 * * * *"
+
 [[headers]]
   for = "/*"
   [headers.values]

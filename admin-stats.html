@@ -636,6 +636,7 @@ title: Sant Kontwòl Total - Boutique Piyay
     <!-- TABS -->
     <div class="tabs-bar">
       <button onclick="showTab('tab-notifications')" class="tab-btn">🔔 Notifikasyon</button>
+      <button onclick="showTab('tab-whatsapp-settings'); loadWhatsAppAdminSettings()" class="tab-btn">💬 WhatsApp Notification Settings</button>
       <button onclick="showTab('tab-push-broadcast')" class="tab-btn">📣 Voye Alèt Push</button>
       <button onclick="showTab('tab-applications')" class="tab-btn" id="applications-tab-button">📝 Aplikasyon Machann (0)</button>
       <button onclick="showTab('tab-sellers')" class="tab-btn active">👥 Vendeur & Disiplin</button>
@@ -663,6 +664,58 @@ title: Sant Kontwòl Total - Boutique Piyay
               <tr><th>Tip</th><th>Tit</th><th>Mesaj</th><th>Dat</th><th>Aksyon</th></tr>
             </thead>
             <tbody id="notifications-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-whatsapp-settings" class="tab-content" style="display:none;">
+      <div class="admin-card">
+        <div class="card-title">💬 WhatsApp Notification Settings</div>
+        <p>Mesaj yo ale sèlman bay admin ak vandè ki verifye nimewo yo epi ki dakò resevwa yo. Kliyan yo pa janm resevwa WhatsApp.</p>
+        <div id="whatsapp-api-status" role="status" aria-live="polite">N ap verifye Meta WhatsApp Cloud API…</div>
+        <form id="whatsapp-admin-settings-form">
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-admin-phone">Nimewo WhatsApp admin (fòma entènasyonal)</label>
+            <input class="form-input" id="whatsapp-admin-phone" type="tel" maxlength="20" placeholder="+509XXXXXXXX" autocomplete="tel">
+          </div>
+          <label class="form-label"><input id="whatsapp-global-enabled" type="checkbox"> Aktive notifikasyon WhatsApp</label>
+          <h3>Kategori admin yo</h3>
+          <div class="whatsapp-category-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">
+            <label><input type="checkbox" data-wa-admin-category="order_new"> Nouvo kòmand</label>
+            <label><input type="checkbox" data-wa-admin-category="order_status"> Estati kòmand</label>
+            <label><input type="checkbox" data-wa-admin-category="vendor_registration"> Nouvo aplikasyon vandè/afilye</label>
+            <label><input type="checkbox" data-wa-admin-category="account_registration"> Nouvo kont kliyan</label>
+            <label><input type="checkbox" data-wa-admin-category="product_review"> Pwodwi k ap tann apwobasyon</label>
+            <label><input type="checkbox" data-wa-admin-category="payment"> Peman ak pwoblèm peman</label>
+            <label><input type="checkbox" data-wa-admin-category="vendor_account"> Mizajou kont vandè</label>
+            <label><input type="checkbox" data-wa-admin-category="vendor_product"> Mizajou pwodwi vandè</label>
+          </div>
+          <h3>Estimasyon depans</h3>
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-unit-cost">Pri estime pou chak mesaj ki aksepte (pa Meta)</label>
+            <input class="form-input" id="whatsapp-unit-cost" type="number" min="0" max="1000" step="0.0001" value="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-cost-currency">Deviz (3 lèt, pa egzanp USD)</label>
+            <input class="form-input" id="whatsapp-cost-currency" type="text" minlength="3" maxlength="3" value="USD">
+          </div>
+          <p>Pri Meta depann de peyi ak kalite template. Antre pri aktyèl ki sou fakti Meta a; montan an se yon estimasyon, se pa fakti ofisyèl.</p>
+          <button class="btn-action btn-approve" id="whatsapp-save-settings" type="submit">Sove paramèt WhatsApp</button>
+          <button class="btn-action" id="whatsapp-test-connection" type="button">Voye yon mesaj tès reyèl bay admin</button>
+          <p id="whatsapp-admin-settings-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="admin-card">
+        <div class="card-title">📊 Estatistik mwa sa a</div>
+        <div id="whatsapp-month-stats" aria-live="polite">Chaje estatistik…</div>
+      </div>
+      <div class="admin-card">
+        <div class="card-title">📨 Jounal livrezon ak echèk</div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table">
+            <thead><tr><th>Kategori</th><th>Destinatè</th><th>Estati</th><th>Dat</th><th>Depans estime</th><th>Erè</th></tr></thead>
+            <tbody id="whatsapp-delivery-logs"></tbody>
           </table>
         </div>
       </div>
@@ -1505,3 +1558,4 @@ title: Sant Kontwòl Total - Boutique Piyay
 </script>
 <script src="/assets/js/notification-center.js?v=2"></script>
 <script src="/assets/js/push-init.js?v=2"></script>
+<script src="/assets/js/whatsapp-admin-settings.js?v=1"></script>

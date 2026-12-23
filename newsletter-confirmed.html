@@ -14,21 +14,43 @@ title: Abònman konfime - Boutique Piyay
 <script>
   document.addEventListener("DOMContentLoaded", async () => {
     const client = window.supabaseAuth || window.supabaseMain;
-    if (!client?.auth) return;
     try {
-      const { data: { session } } = await client.auth.getSession();
-      if (!session?.access_token) return;
-      await fetch("/.netlify/functions/newsletter-subscribe", {
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const confirmedEmail = hashParams.get("newsletter_email")?.trim().toLowerCase() || "";
+      const confirmationToken = hashParams.get("newsletter_token") || "";
+      const sessionResult = client?.auth
+        ? await client.auth.getSession()
+        : null;
+      const session = sessionResult?.data?.session || null;
+      const sessionEmail = session?.user?.email?.trim().toLowerCase() || "";
+      const email = confirmedEmail || sessionEmail;
+      if (!email) return;
+
+      const response = await fetch("/.netlify/functions/newsletter-subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: session.user.email,
+          email,
           consent: true,
           website: "",
-          access_token: session.access_token,
+          access_token: sessionEmail === email ? session?.access_token : undefined,
+          confirmation_token: confirmationToken || undefined,
           action: "sync_confirmation",
         }),
       });
+      if (!response.ok) {
+        throw new Error(`Newsletter confirmation sync failed (${response.status}).`);
+      }
+      if (confirmedEmail) {
+        hashParams.delete("newsletter_email");
+        hashParams.delete("newsletter_token");
+        const remainingHash = hashParams.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}${remainingHash ? `#${remainingHash}` : ""}`,
+        );
+      }
     } catch (error) {
       console.error("Unable to synchronize confirmed newsletter subscription:", error);
     }
