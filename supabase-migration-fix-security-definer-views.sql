@@ -58,10 +58,9 @@ LEFT JOIN LATERAL (
   SELECT active_promotion.id, active_promotion.expires_at
   FROM public.product_promotions active_promotion
   WHERE active_promotion.product_id = product.id
-    AND active_promotion.status = 'paid'
-    AND active_promotion.paid_at IS NOT NULL
+    AND active_promotion.status IN ('paid', 'sponsored')
     AND active_promotion.expires_at > pg_catalog.now()
-  ORDER BY active_promotion.paid_at DESC
+  ORDER BY COALESCE(active_promotion.paid_at, active_promotion.created_at) DESC
   LIMIT 1
 ) promotion ON true
 WHERE product.is_approved IS TRUE
@@ -144,15 +143,14 @@ SELECT DISTINCT ON (promotion.product_id)
   product.price,
   product.price,
   0::integer,
-  promotion.paid_at,
+  COALESCE(promotion.paid_at, promotion.created_at),
   promotion.expires_at,
   product.price
 FROM public.product_promotions promotion
 JOIN public.user_products product ON product.id = promotion.product_id
 JOIN public.profiles seller ON seller.id = promotion.seller_id
 JOIN public.vendor_subscriptions subscription ON subscription.user_id = seller.id
-WHERE promotion.status = 'paid'
-  AND promotion.paid_at IS NOT NULL
+WHERE promotion.status IN ('paid', 'sponsored')
   AND promotion.expires_at > pg_catalog.now()
   AND product.is_approved IS TRUE
   AND product.stock > 0
@@ -166,7 +164,7 @@ WHERE promotion.status = 'paid'
       AND subscription.current_period_end IS NOT NULL
       AND pg_catalog.now() <= subscription.current_period_end + interval '7 days')
   )
-ORDER BY promotion.product_id, promotion.paid_at DESC;
+ORDER BY promotion.product_id, COALESCE(promotion.paid_at, promotion.created_at) DESC;
 $$;
 ALTER FUNCTION public.get_active_paid_promotional_products() OWNER TO postgres;
 REVOKE ALL ON FUNCTION public.get_active_paid_promotional_products() FROM PUBLIC, anon, authenticated;

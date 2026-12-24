@@ -1402,15 +1402,15 @@
         try {
             const { data: promotions, error: promotionError } = await supD.from('product_promotions')
                 .select('id,status,expires_at').eq('product_id', productId)
-                .in('status', ['creating', 'pending', 'paid']);
+                .in('status', ['creating', 'pending', 'paid', 'sponsored']);
             if (promotionError) throw promotionError;
             const promotionInProgress = (promotions || []).some(promotion =>
                 ['creating', 'pending'].includes(promotion.status)
-                || (promotion.status === 'paid' && promotion.expires_at
+                || (['paid', 'sponsored'].includes(promotion.status) && promotion.expires_at
                     && new Date(promotion.expires_at) > new Date())
             );
             if (enabled && promotionInProgress) {
-                alert('Pwodwi sa a gen yon peman pwomosyon an kou oswa yon plas peye aktif. Ou pa ka aktive afilyasyon sou li an menm tan.');
+                alert('Pwodwi sa a gen yon peman pwomosyon an kou oswa yon plas an vedèt aktif. Ou pa ka aktive afilyasyon sou li an menm tan.');
                 return;
             }
             const { error } = await supD.from('user_products')
@@ -1997,7 +1997,7 @@
         const { data: promotionRows, error: promotionError } = await supD.from('product_promotions')
             .select('product_id,order_id,status,expires_at')
             .eq('seller_id', currentUser.id)
-            .in('status', ['creating', 'pending', 'paid'])
+            .in('status', ['creating', 'pending', 'paid', 'sponsored'])
             .order('created_at', { ascending: false });
         if (promotionError) console.error('Erè nan chaje pwomosyon peye yo:', promotionError);
         const promotionsByProduct = new Map();
@@ -2013,7 +2013,8 @@
         if (prods && prods.length > 0) {
             grid.innerHTML = prods.map(p => {
                 const promotion = promotionsByProduct.get(p.id);
-                const activePromotion = promotion?.status === 'paid' && new Date(promotion.expires_at) > new Date();
+                const activePromotion = ['paid', 'sponsored'].includes(promotion?.status)
+                    && new Date(promotion.expires_at) > new Date();
                 const promotionInProgress = promotion && ['creating', 'pending'].includes(promotion.status);
                 const pendingPromotion = promotion?.status === 'pending';
                 const ratePercent = Math.round(Number(p.affiliate_commission_rate || 0) * 100);
@@ -2022,7 +2023,7 @@
                 <div class="prod-card">
                     <div class="prod-img-wrap">
                         <img src="${p.image_url}" class="prod-img" onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
-                        <span class="prod-status">${activePromotion ? 'PWOMOSYON PEYE' : 'Aktif'}</span>
+                        <span class="prod-status">${activePromotion ? (promotion.status === 'sponsored' ? 'AN VEDET (ADMIN)' : 'PWOMOSYON PEYE') : 'Aktif'}</span>
                     </div>
                     <div class="prod-body">
                         <div class="prod-name">${p.title}</div>

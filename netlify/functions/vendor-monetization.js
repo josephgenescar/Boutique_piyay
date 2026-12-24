@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const {
   createMoncashPayment,
@@ -19,7 +20,9 @@ const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-e
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = serviceKey ? createClient(supabaseUrl, serviceKey) : null;
+const supabase = serviceKey
+  ? createClient(supabaseUrl, serviceKey, { realtime: { transport: ws } })
+  : null;
 const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app')
   .split(',').map((origin) => origin.trim());
 
@@ -216,10 +219,10 @@ async function createPromotionPayment(userId, body, {
   if (activeSubscriptions !== true) throw publicError(403, 'Renew your seller subscription before promoting products.');
 
   const { data: activeRows, error: activeError } = await client.from('product_promotions')
-    .select('id').eq('product_id', productId).eq('status', 'paid')
+    .select('id').eq('product_id', productId).in('status', ['paid', 'sponsored'])
     .gt('expires_at', new Date().toISOString()).limit(1);
   if (activeError) throw activeError;
-  if (activeRows?.length) throw publicError(409, 'This product already has an active paid promotion.');
+  if (activeRows?.length) throw publicError(409, 'This product already has an active homepage promotion.');
 
   const { data: openRows, error: openError } = await client.from('product_promotions')
     .select('id,order_id,status,payment_url,payment_provider,created_at')

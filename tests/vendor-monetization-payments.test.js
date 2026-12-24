@@ -6,7 +6,7 @@ const {
   verifyPayment
 } = require('../netlify/functions/vendor-monetization');
 
-function createPromotionDb(product) {
+function createPromotionDb(product, promotionResults = []) {
   const inserts = [];
   const updates = [];
   const db = {
@@ -18,7 +18,7 @@ function createPromotionDb(product) {
         gt() { return this; },
         order() { return this; },
         async maybeSingle() { return { data: product, error: null }; },
-        async limit() { return { data: [], error: null }; },
+        async limit() { return { data: promotionResults.shift() || [], error: null }; },
         insert(values) {
           inserts.push({ table, values });
           return {
@@ -140,6 +140,29 @@ test('homepage promotion charges its placement fee through 4Poch without changin
     product_id: product.id,
     payment_method: 'moncash'
   }, { client: db }), /must use the 4Poch checkout/);
+});
+
+test('admin-sponsored homepage promotion blocks a seller from opening another promotion payment', async () => {
+  const product = {
+    id: '65f4acb6-486a-4ff9-97ce-861393cf9019',
+    seller_id: 'seller-id',
+    price: 500,
+    stock: 1,
+    is_approved: true,
+    affiliate_enabled: false
+  };
+  const { db, inserts } = createPromotionDb(product, [[{
+    id: 'admin-promotion-id',
+    status: 'sponsored'
+  }]]);
+
+  await assert.rejects(() => createPromotionPayment('seller-id', {
+    product_id: product.id
+  }, {
+    client: db,
+    getFourPochConfig: () => ({})
+  }), /already has an active homepage promotion/);
+  assert.equal(inserts.length, 0);
 });
 
 test('promotion verification confirms only a completed, matching 4Poch payment', async () => {

@@ -177,6 +177,9 @@ title: Sant Kontwòl Total - Boutique Piyay
   .prod-admin-body { padding: 12px; }
   .prod-admin-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .prod-admin-price { font-size: 14px; font-weight: 900; color: var(--primary); margin-bottom: 10px; }
+  .prod-admin-seller { color: var(--gray); font-size: 11px; margin: -5px 0 10px; overflow-wrap: anywhere; }
+  .btn-feature { background: #ede9fe; color: #5b21b6; }
+  .btn-feature:hover:not(:disabled) { background: #ddd6fe; }
 
   /* SELLER AVATAR */
   .seller-avatar {
@@ -783,6 +786,9 @@ title: Sant Kontwòl Total - Boutique Piyay
     <div id="tab-all-products" class="tab-content" style="display:none;">
       <div class="admin-card">
         <div class="card-title">📦 Tout Pwodwi</div>
+        <p style="margin:-10px 0 18px;color:var(--gray);font-size:13px;">
+          Admin ka mete pwodwi ki kalifye an vedèt gratis pandan 14 jou. Sa pa kreye okenn frè oswa revni nan ledger la.
+        </p>
         <div class="prod-admin-grid" id="all-products-grid"></div>
       </div>
     </div>
@@ -1129,6 +1135,11 @@ title: Sant Kontwòl Total - Boutique Piyay
       const { data: prods }  = await supA.from('user_products').select('*');
       const { data: orders } = await supA.from('orders').select('*');
       const { data: notifications } = await supA.from('admin_notifications').select('*').order('created_at', { ascending: false });
+      const { data: promotions, error: promotionsError } = await supA.from('product_promotions')
+        .select('product_id,status,payment_provider,expires_at')
+        .in('status', ['paid', 'sponsored'])
+        .gt('expires_at', new Date().toISOString());
+      if (promotionsError) throw promotionsError;
 
       document.getElementById('stat-sellers').innerText    = users ? users.length : 0;
       document.getElementById('stat-products').innerText   = prods ? prods.length : 0;
@@ -1174,16 +1185,37 @@ title: Sant Kontwòl Total - Boutique Piyay
 
       populateBoostSellerSelect(users);
 
-      document.getElementById('all-products-grid').innerHTML = (prods || []).map(p => `
+      const activePromotionsByProduct = new Map();
+      (promotions || []).forEach(promotion => {
+        const existing = activePromotionsByProduct.get(promotion.product_id);
+        if (!existing || Date.parse(promotion.expires_at) > Date.parse(existing.expires_at)) {
+          activePromotionsByProduct.set(promotion.product_id, promotion);
+        }
+      });
+      const sellersById = new Map((users || []).map(user => [user.id, user]));
+      document.getElementById('all-products-grid').innerHTML = (prods || []).map(p => {
+        const promotion = activePromotionsByProduct.get(p.id);
+        const seller = sellersById.get(p.seller_id);
+        const sellerName = seller?.shop_name || seller?.full_name || 'Machann';
+        const promotionButton = promotion?.payment_provider === 'admin' && promotion.status === 'sponsored'
+          ? `<button type="button" onclick="window.setAdminProductFeatured('${escapeAdminHtml(p.id)}', false, this)" class="btn-action btn-feature" style="width:100%;margin-bottom:8px;">Retire nan vedèt</button>`
+          : promotion
+            ? '<div class="prod-admin-seller">⭐ Deja an vedèt ak pwomosyon vandè a</div>'
+            : `<button type="button" onclick="window.setAdminProductFeatured('${escapeAdminHtml(p.id)}', true, this)" class="btn-action btn-feature" style="width:100%;margin-bottom:8px;">⭐ Mete an vedèt gratis</button>`;
+        return `
         <div class="prod-admin-card">
-          <img class="prod-admin-img" src="${p.image_url}" alt="Pwodwi"
+          <img class="prod-admin-img" src="${escapeAdminHtml(p.image_url || '')}" alt="Pwodwi"
                onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
           <div class="prod-admin-body">
-            <div class="prod-admin-name">${p.title}</div>
-            <div class="prod-admin-price">${p.price} HTG</div>
-            <button onclick="deleteProduct('${p.id}')" class="btn-action btn-delete" style="width:100%;">🗑️ Efase</button>
+            <div class="prod-admin-name">${escapeAdminHtml(p.title)}</div>
+            <div class="prod-admin-price">${escapeAdminHtml(p.price)} HTG</div>
+            <div class="prod-admin-seller">Machann: ${escapeAdminHtml(sellerName)}</div>
+            ${promotion?.status === 'sponsored' ? `<div class="prod-admin-seller">An vedèt jiska ${escapeAdminHtml(new Date(promotion.expires_at).toLocaleDateString('fr-FR'))}</div>` : ''}
+            ${promotionButton}
+            <button onclick="deleteProduct('${escapeAdminHtml(p.id)}')" class="btn-action btn-delete" style="width:100%;">🗑️ Efase</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('') || '<p style="color:var(--gray);">Pa gen pwodwi pou montre.</p>';
 
       const visibleOrders = (orders || []).filter(order => !order.admin_archived_at);
       document.getElementById('orders-list').innerHTML = visibleOrders.map(o => `
@@ -1195,8 +1227,41 @@ title: Sant Kontwòl Total - Boutique Piyay
         </tr>`).join('') ||
         '<tr><td colspan="4" style="text-align:center;padding:24px;color:#64748b;">Pa gen kòmand aktif pou montre.</td></tr>';
 
-    } catch(e) { console.error(e); showToast('❌ Erè chajman done', 'error'); }
+    } catch(e) { console.error(e); showToast(`❌ Erè chajman done: ${e.message}`, 'error'); }
   }
+
+  async function setAdminProductFeatured(productId, featured, button) {
+    const action = featured ? 'mete pwodwi sa a an vedèt gratis pandan 14 jou' : 'retire pwodwi sa a nan vedèt';
+    if (!window.confirm(`Èske ou vle ${action}?`)) return;
+    const originalButtonText = button?.textContent;
+    if (button) {
+      button.disabled = true;
+      button.textContent = '⏳ N ap trete...';
+    }
+    try {
+      const { data: expiresAt, error } = await supA.rpc('admin_set_product_featured', {
+        p_product_id: productId,
+        p_featured: featured
+      });
+      if (error) throw error;
+      if (featured && !Number.isFinite(Date.parse(expiresAt))) {
+        throw new Error('Sèvè a pa retounen dat fen pwomosyon gratis la.');
+      }
+      showToast(featured
+        ? `✅ Pwodwi a an vedèt gratis jiska ${new Date(expiresAt).toLocaleDateString('fr-FR')}.`
+        : '✅ Pwomosyon admin nan retire.', 'success');
+      await loadAdminData();
+    } catch (error) {
+      console.error('Unable to update admin featured product:', error);
+      const failureAction = featured ? 'mete pwodwi a an vedèt' : 'retire pwodwi a nan vedèt';
+      showToast(`❌ Nou pa kapab ${failureAction}: ${error.message}`, 'error');
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalButtonText;
+      }
+    }
+  }
+  window.setAdminProductFeatured = setAdminProductFeatured;
 
   async function loadAdminPayoutCount() {
     const stat = document.getElementById('stat-withdrawals');

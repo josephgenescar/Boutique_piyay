@@ -1,10 +1,11 @@
 const { createClient } = require("@supabase/supabase-js");
+const ws = require("ws");
 
 function createSupabaseClient() {
   const url = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceRoleKey) throw new Error("Supabase server configuration is incomplete.");
-  return createClient(url, serviceRoleKey);
+  return createClient(url, serviceRoleKey, { realtime: { transport: ws } });
 }
 
 function getBearerToken(headers = {}) {

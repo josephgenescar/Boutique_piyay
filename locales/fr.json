@@ -56,7 +56,7 @@
       "stats_reviews": "Avis clients",
       "paid_promotions": {
         "title": "Promotions en vedette",
-        "subtitle": "Produits sélectionnés avec une promotion payée et vérifiée.",
+        "subtitle": "Produits sélectionnés mis en avant sur la page d’accueil.",
         "carousel": "Produits en promotion",
         "previous": "Promotions précédentes",
         "next": "Promotions suivantes",
