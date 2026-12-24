@@ -15,6 +15,9 @@ const CATEGORY_LABELS = {
   payment: "Alèt peman",
   vendor_account: "Mizajou kont vandè",
   vendor_product: "Mizajou pwodwi vandè",
+  affiliate_account: "Kont afilye",
+  affiliate_commission: "Komisyon afilye",
+  affiliate_payout: "Peman afilye",
 };
 
 exports.handler = async () => {
@@ -114,7 +117,7 @@ exports.handler = async () => {
 
 async function resolveRecipient(supabase, globalSettings, log, notification) {
   const recipientRole = notification.recipient_role;
-  if (recipientRole !== log.recipient_role || !["admin", "vendor"].includes(recipientRole)) {
+  if (recipientRole !== log.recipient_role || !["admin", "vendor", "affiliate"].includes(recipientRole)) {
     return { skipReason: "WhatsApp recipients must be administrators or vendors only." };
   }
   if (globalSettings.categories?.[log.category] !== true) {
@@ -127,6 +130,36 @@ async function resolveRecipient(supabase, globalSettings, log, notification) {
     return phone ? { phone, displayName: "Administratè Boutique Piyay" } : {
       skipReason: "Administrator WhatsApp number is not configured.",
     };
+  }
+
+  if (recipientRole === "affiliate") {
+    const userId = log.recipient_user_id;
+    if (!userId || notification.user_id !== userId) {
+      return { skipReason: "Affiliate notification recipient does not match its account." };
+    }
+    const [{ data: profile, error: profileError }, { data: preferences, error: preferencesError }] = await Promise.all([
+      supabase.from("profiles").select("id,role,full_name").eq("id", userId).maybeSingle(),
+      supabase.from("whatsapp_vendor_notification_settings").select("phone_e164,verified_at,enabled,categories")
+        .eq("user_id", userId).maybeSingle(),
+    ]);
+    if (profileError || preferencesError) {
+      return { skipReason: "Affiliate WhatsApp settings could not be verified." };
+    }
+    if (profile?.role !== "affiliate") {
+      return { skipReason: "Recipient is not an active affiliate." };
+    }
+    if (!preferences?.enabled || !preferences.verified_at) {
+      return { skipReason: "Affiliate WhatsApp notifications are disabled or the number is unverified." };
+    }
+    if (preferences.categories?.[log.category] !== true) {
+      return { skipReason: "Affiliate disabled this notification category." };
+    }
+    const phone = normalizeE164(preferences.phone_e164 || "");
+    return phone ? {
+      phone,
+      displayName: profile.full_name || "Afilye",
+      profile,
+    } : { skipReason: "Affiliate WhatsApp number is invalid." };
   }
 
   const userId = log.recipient_user_id;

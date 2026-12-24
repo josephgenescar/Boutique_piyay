@@ -72,9 +72,36 @@ CREATE TABLE IF NOT EXISTS public.whatsapp_notification_logs (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CHECK (
     (recipient_role = 'admin' AND recipient_user_id IS NULL)
-    OR (recipient_role = 'vendor' AND recipient_user_id IS NOT NULL)
+    OR (recipient_role IN ('vendor','affiliate') AND recipient_user_id IS NOT NULL)
   )
 );
+
+DO $$
+DECLARE constraint_row record;
+BEGIN
+  FOR constraint_row IN
+    SELECT conname
+    FROM pg_constraint
+    WHERE conrelid = 'public.whatsapp_notification_logs'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) ILIKE '%recipient_role%'
+  LOOP
+    EXECUTE format(
+      'ALTER TABLE public.whatsapp_notification_logs DROP CONSTRAINT %I',
+      constraint_row.conname
+    );
+  END LOOP;
+END;
+$$;
+ALTER TABLE public.whatsapp_notification_logs
+  ADD CONSTRAINT whatsapp_notification_logs_recipient_role_check
+  CHECK (recipient_role IN ('admin','vendor','affiliate'));
+ALTER TABLE public.whatsapp_notification_logs
+  ADD CONSTRAINT whatsapp_notification_logs_affiliate_target_check
+  CHECK (
+    (recipient_role = 'admin' AND recipient_user_id IS NULL)
+    OR (recipient_role IN ('vendor','affiliate') AND recipient_user_id IS NOT NULL)
+  );
 
 CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_notification_admin_event_unique
   ON public.whatsapp_notification_logs(event_key)
@@ -82,6 +109,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_notification_admin_event_unique
 CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_notification_vendor_event_unique
   ON public.whatsapp_notification_logs(event_key, recipient_user_id)
   WHERE recipient_role = 'vendor';
+CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_notification_affiliate_event_unique
+  ON public.whatsapp_notification_logs(event_key, recipient_user_id)
+  WHERE recipient_role = 'affiliate';
 CREATE INDEX IF NOT EXISTS whatsapp_notification_logs_status_created_idx
   ON public.whatsapp_notification_logs(status, created_at);
 CREATE INDEX IF NOT EXISTS whatsapp_notification_logs_provider_message_idx
@@ -227,6 +257,9 @@ AS $$
     WHEN p_type IN ('payment_issue','payment_failed','payment_confirmed','withdrawal_request','withdrawal_success') THEN 'payment'
     WHEN p_recipient_role = 'vendor' AND p_type IN ('vendor_approved','vendor_account_update') THEN 'vendor_account'
     WHEN p_recipient_role = 'vendor' AND p_type IN ('product_submitted','product_approved','product_rejected') THEN 'vendor_product'
+    WHEN p_recipient_role = 'affiliate' AND p_type IN ('registration_confirmed','affiliate_approved','affiliate_account_update') THEN 'affiliate_account'
+    WHEN p_recipient_role = 'affiliate' AND p_type IN ('affiliate_commission','affiliate_sale','affiliate_vendor_referral') THEN 'affiliate_commission'
+    WHEN p_recipient_role = 'affiliate' AND p_type IN ('affiliate_payout_requested','affiliate_payout_status','payout_requested','payout_status') THEN 'affiliate_payout'
     ELSE NULL
   END
 $$;
@@ -243,7 +276,7 @@ DECLARE
   vendor_settings public.whatsapp_vendor_notification_settings%ROWTYPE;
   dedupe_key text;
 BEGIN
-  IF NEW.recipient_role NOT IN ('admin','vendor') THEN
+  IF NEW.recipient_role NOT IN ('admin','vendor','affiliate') THEN
     RETURN NEW;
   END IF;
 
@@ -286,6 +319,26 @@ BEGIN
       notification_id, event_key, recipient_role, category
     )
     VALUES (NEW.id, dedupe_key, 'admin', notification_category)
+    ON CONFLICT DO NOTHING;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.recipient_role = 'affiliate' THEN
+    IF NEW.user_id IS NULL THEN
+      RETURN NEW;
+    END IF;
+    SELECT * INTO vendor_settings
+    FROM public.whatsapp_vendor_notification_settings
+    WHERE user_id = NEW.user_id;
+    IF NOT FOUND OR NOT vendor_settings.enabled OR vendor_settings.verified_at IS NULL
+      OR COALESCE(vendor_settings.phone_e164, '') = ''
+      OR COALESCE((vendor_settings.categories ->> notification_category)::boolean, false) IS NOT TRUE THEN
+      RETURN NEW;
+    END IF;
+    INSERT INTO public.whatsapp_notification_logs (
+      notification_id, event_key, recipient_role, recipient_user_id, category
+    )
+    VALUES (NEW.id, dedupe_key, 'affiliate', NEW.user_id, notification_category)
     ON CONFLICT DO NOTHING;
     RETURN NEW;
   END IF;
@@ -381,6 +434,111 @@ CREATE TRIGGER trigger_marketplace_payment_whatsapp_events
 AFTER INSERT OR UPDATE OF payment_status ON public.marketplace_payments
 FOR EACH ROW
 EXECUTE FUNCTION public.handle_marketplace_payment_whatsapp_events();
+
+CREATE OR REPLACE FUNCTION public.handle_affiliate_whatsapp_ledger_events()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE affiliate_user uuid;
+BEGIN
+  IF TG_OP <> 'INSERT'
+    OR NEW.account_type IS DISTINCT FROM 'affiliate'
+    OR NEW.entry_type NOT IN ('affiliate_commission','vendor_referral_commission') THEN
+    RETURN NEW;
+  END IF;
+  SELECT user_id INTO affiliate_user
+  FROM public.affiliates
+  WHERE id = NEW.account_id;
+  IF affiliate_user IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM public.create_boutique_notification(
+    affiliate_user, NULL, 'affiliate',
+    CASE WHEN NEW.entry_type = 'vendor_referral_commission'
+      THEN 'affiliate_vendor_referral'
+      ELSE 'affiliate_commission'
+    END,
+    'Nouvo komisyon afilye',
+    'Nouvo komisyon ' || NEW.amount::text || ' HTG te anrejistre nan kont afilye ou.',
+    '/affiliate-dashboard.html',
+    NEW.order_id, NULL,
+    jsonb_build_object('amount', NEW.amount, 'currency', 'HTG', 'entry_type', NEW.entry_type),
+    'affiliate:commission:' || NEW.id::text,
+    false
+  );
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Affiliate WhatsApp ledger notification failed for ledger entry %: %', NEW.id, SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.handle_affiliate_whatsapp_ledger_events()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trigger_affiliate_whatsapp_ledger_events
+  ON public.ledger_entries;
+CREATE TRIGGER trigger_affiliate_whatsapp_ledger_events
+AFTER INSERT ON public.ledger_entries
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_affiliate_whatsapp_ledger_events();
+
+CREATE OR REPLACE FUNCTION public.handle_affiliate_whatsapp_payout_events()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  affiliate_user uuid;
+  notification_type text;
+  notification_title text;
+  notification_message text;
+  event_key text;
+BEGIN
+  IF NEW.account_type IS DISTINCT FROM 'affiliate' OR NEW.affiliate_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT user_id INTO affiliate_user
+  FROM public.affiliates
+  WHERE id = NEW.affiliate_id;
+  IF affiliate_user IS NULL THEN
+    RETURN NEW;
+  END IF;
+  notification_type := 'affiliate_payout_status';
+  notification_title := 'Mizajou peman afilye';
+  notification_message := 'Demann retrè ' || NEW.amount::text || ' HTG gen estati: ' || NEW.status || '.';
+  event_key := 'affiliate:payout:' || NEW.id::text || ':' || NEW.status;
+  IF TG_OP = 'INSERT' THEN
+    notification_type := 'affiliate_payout_requested';
+    notification_title := 'Demann retrè afilye voye';
+    notification_message := 'Demann retrè ' || NEW.amount::text || ' HTG sou ' || NEW.method || ' te voye.';
+  END IF;
+  PERFORM public.create_boutique_notification(
+    affiliate_user, NULL, 'affiliate', notification_type,
+    notification_title, notification_message,
+    '/affiliate-dashboard.html', NULL, NULL,
+    jsonb_build_object(
+      'amount', NEW.amount, 'currency', 'HTG', 'status', NEW.status,
+      'payment_method', NEW.method, 'payment_reference', NEW.payment_reference
+    ),
+    event_key,
+    false
+  );
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  RAISE WARNING 'Affiliate WhatsApp payout notification failed for payout %: %', NEW.id, SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.handle_affiliate_whatsapp_payout_events()
+  FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS trigger_affiliate_whatsapp_payout_events
+  ON public.payout_requests;
+CREATE TRIGGER trigger_affiliate_whatsapp_payout_events
+AFTER INSERT OR UPDATE OF status ON public.payout_requests
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_affiliate_whatsapp_payout_events();
 
 CREATE OR REPLACE FUNCTION public.claim_whatsapp_notification_batch(p_limit integer DEFAULT 100)
 RETURNS SETOF public.whatsapp_notification_logs

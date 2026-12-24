@@ -560,6 +560,40 @@ description: Votre espace affilié privé — liens, commissions et paiements
           </article>
         </div>
 
+        <article class="ad-card" id="vendor-whatsapp-settings-card" hidden>
+          <h3>${phrase('Notifikasyon WhatsApp afilye', 'Notifications WhatsApp affilié')}</h3>
+          <p class="ad-sub">${phrase('Se sèlman aktivite kont afilye ou menm ki pral ale sou WhatsApp. Kliyan ak lòt afilye pa resevwa detay sa yo.', 'Seules les activités de votre propre compte affilié sont envoyées sur WhatsApp. Les clients et autres affiliés ne reçoivent pas ces détails.')}</p>
+          <p id="vendor-whatsapp-global-status" class="ad-help" role="status" aria-live="polite"></p>
+          <label class="ad-field" for="vendor-whatsapp-phone">${phrase('Nimewo WhatsApp (fòma entènasyonal)', 'Numéro WhatsApp (format international)')}
+            <input id="vendor-whatsapp-phone" type="tel" maxlength="20" placeholder="+509XXXXXXXX" autocomplete="tel">
+          </label>
+          <div class="ad-row">
+            <button class="ad-btn" type="button" id="vendor-whatsapp-request-code">${phrase('Voye kòd verifikasyon', 'Envoyer le code de vérification')}</button>
+          </div>
+          <div id="vendor-whatsapp-code-panel" hidden>
+            <label class="ad-field" for="vendor-whatsapp-code">${phrase('Kòd 6 chif la', 'Code à 6 chiffres')}
+              <input id="vendor-whatsapp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+            </label>
+            <button class="ad-btn" type="button" id="vendor-whatsapp-verify-code">${phrase('Verifye nimewo a', 'Vérifier le numéro')}</button>
+          </div>
+          <label class="ad-field" style="display:flex;flex-direction:row;align-items:center;gap:10px;">
+            <input id="vendor-whatsapp-consent" type="checkbox">
+            ${phrase('Mwen dakò resevwa notifikasyon tranzaksyonèl WhatsApp pou kont afilye mwen.', 'Je consens à recevoir des notifications transactionnelles WhatsApp pour mon compte affilié.')}
+          </label>
+          <label class="ad-field" style="display:flex;flex-direction:row;align-items:center;gap:10px;">
+            <input id="vendor-whatsapp-enabled" type="checkbox">
+            ${phrase('Aktive notifikasyon WhatsApp pou kont afilye mwen.', 'Activer les notifications WhatsApp pour mon compte affilié.')}
+          </label>
+          <h4>${phrase('Kalite notifikasyon mwen vle resevwa', 'Types de notifications que je souhaite recevoir')}</h4>
+          <div class="ad-row" style="margin:12px 0;">
+            <label><input type="checkbox" data-wa-vendor-category="affiliate_account"> ${phrase('Kont afilye', 'Compte affilié')}</label>
+            <label><input type="checkbox" data-wa-vendor-category="affiliate_commission"> ${phrase('Komisyon ak referans', 'Commissions et références')}</label>
+            <label><input type="checkbox" data-wa-vendor-category="affiliate_payout"> ${phrase('Demann ak peman retrè', 'Demandes et paiements de retrait')}</label>
+          </div>
+          <button class="ad-btn" type="button" id="vendor-whatsapp-save">${phrase('Sove preferans WhatsApp yo', 'Enregistrer les préférences WhatsApp')}</button>
+          <p id="vendor-whatsapp-settings-status" class="ad-message" role="status" aria-live="polite"></p>
+        </article>
+
         <article class="ad-card ad-promo">
           <div class="ad-promo-head">
             <a class="ad-promo-logo" href="/assets/images/logo.png" download="boutique-piyay-logo.png" aria-label="${phrase('Telechaje logo Boutique Piyay la', 'Télécharger le logo Boutique Piyay')}">
@@ -966,6 +1000,15 @@ description: Votre espace affilié privé — liens, commissions et paiements
     }
   });
 
-  document.addEventListener('DOMContentLoaded', loadAffiliateDashboard);
+  document.addEventListener('DOMContentLoaded', () => {
+    loadAffiliateDashboard().finally(() => {
+      sup.auth.getSession().then(({ data }) => {
+        if (data?.session?.user) {
+          window.initVendorWhatsAppSettings?.(sup, data.session.user);
+        }
+      });
+    });
+  });
   window.addEventListener('bp:language-changed', loadAffiliateDashboard);
 </script>
+<script src="/assets/js/whatsapp-vendor-settings.js?v=2"></script>

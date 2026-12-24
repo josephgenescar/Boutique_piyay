@@ -1,10 +1,15 @@
 (() => {
-  const categories = [
+  const sellerCategories = [
     "order_new",
     "order_status",
     "payment",
     "vendor_account",
     "vendor_product",
+  ];
+  const affiliateCategories = [
+    "affiliate_account",
+    "affiliate_commission",
+    "affiliate_payout",
   ];
   let supabaseClient = null;
   let vendorUser = null;
@@ -110,9 +115,10 @@
     button.disabled = true;
     setStatus("N ap sove preferans yo…");
     try {
-      const categorySettings = Object.fromEntries(categories.map((key) => [
-        key,
-        document.querySelector(`[data-wa-vendor-category="${key}"]`).checked,
+      const categoryInputs = [...document.querySelectorAll("[data-wa-vendor-category]")];
+      const categorySettings = Object.fromEntries(categoryInputs.map((input) => [
+        input.dataset.waVendorCategory,
+        input.checked,
       ]));
       await request("POST", {
         action: "save",

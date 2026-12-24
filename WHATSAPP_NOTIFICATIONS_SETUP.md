@@ -5,6 +5,7 @@
 - WhatsApp delivery is disabled until an administrator enables it in the admin dashboard.
 - Only the administrator and active vendors with a verified number and explicit consent can receive messages. Customer notification rows are never queued or sent by WhatsApp.
 - Vendor delivery rechecks that the notification owner, seller ID, and active profile all match. Order details are loaded with a seller-ID filter; customer email and phone are never included in vendor messages.
+- Affiliate delivery is restricted to active `affiliate` profiles and to their own verified, opted-in WhatsApp settings. Affiliates receive only account, commission/referral, and payout notifications.
 - Email notifications continue through the existing Supabase/Netlify email paths. WhatsApp has its own queue and logs.
 - The queue is idempotent and each message is attempted once. Failed messages are logged, not automatically retried.
 

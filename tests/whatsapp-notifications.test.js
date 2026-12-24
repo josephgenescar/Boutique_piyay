@@ -77,6 +77,33 @@ test("vendor notifications cannot cross the seller ownership boundary", async ()
   assert.match(result.skipReason, /does not match/i);
 });
 
+test("affiliate notifications only reach the matching affiliate account", async () => {
+  const result = await resolveRecipient({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { id: "affiliate-a", role: "affiliate", full_name: "Affiliate A" },
+            error: null,
+          }),
+        }),
+      }),
+    }),
+  }, {
+    enabled: true,
+    categories: { affiliate_commission: true },
+  }, {
+    recipient_role: "affiliate",
+    recipient_user_id: "affiliate-a",
+    category: "affiliate_commission",
+  }, {
+    recipient_role: "affiliate",
+    user_id: "affiliate-b",
+    seller_id: null,
+  });
+  assert.match(result.skipReason, /does not match/i);
+});
+
 test("Meta Cloud API sends an approved template without exposing credentials in the payload", async () => {
   Object.assign(process.env, {
     WHATSAPP_ACCESS_TOKEN: "server-side-test-token",

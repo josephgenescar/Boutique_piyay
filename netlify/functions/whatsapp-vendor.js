@@ -17,6 +17,11 @@ const VENDOR_CATEGORY_KEYS = [
   "vendor_account",
   "vendor_product",
 ];
+const AFFILIATE_CATEGORY_KEYS = [
+  "affiliate_account",
+  "affiliate_commission",
+  "affiliate_payout",
+];
 
 exports.handler = async (event) => {
   if (!["GET", "POST"].includes(event.httpMethod)) {
@@ -27,8 +32,10 @@ exports.handler = async (event) => {
     const supabase = createSupabaseClient();
     const { user, profile } = await authenticateUser(supabase, getBearerToken(event.headers));
     if (!user) return jsonResponse(401, { error: "Login is required." });
-    if (profile?.role !== "seller" || profile.is_active_seller !== true) {
-      return jsonResponse(403, { error: "Only active vendors can configure WhatsApp notifications." });
+    const accountRole = profile?.role;
+    if (!["seller", "affiliate"].includes(accountRole)
+      || (accountRole === "seller" && profile.is_active_seller !== true)) {
+      return jsonResponse(403, { error: "Only active vendors and affiliates can configure WhatsApp notifications." });
     }
 
     if (event.httpMethod === "GET") return await getVendorSettings(supabase, user.id, profile);
@@ -60,7 +67,9 @@ async function getVendorSettings(supabase, userId, profile) {
       verified: Boolean(settings.verified_at),
       verifiedAt: settings.verified_at || null,
       enabled: settings.enabled === true,
-      categories: settings.categories || Object.fromEntries(VENDOR_CATEGORY_KEYS.map((key) => [key, true])),
+      categories: settings.categories || Object.fromEntries(
+        (profile.role === "affiliate" ? AFFILIATE_CATEGORY_KEYS : VENDOR_CATEGORY_KEYS).map((key) => [key, true])
+      ),
     },
     globalEnabled: globalResult.data?.enabled === true,
   });
@@ -211,6 +220,17 @@ async function verifyPhone(supabase, userId, body) {
     .maybeSingle();
   if (previousError) throw previousError;
 
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  const defaultCategories = Object.fromEntries(
+    (profile?.role === "affiliate" ? AFFILIATE_CATEGORY_KEYS : VENDOR_CATEGORY_KEYS)
+      .map((key) => [key, true])
+  );
+
   const { error } = await supabase.from("whatsapp_vendor_notification_settings").upsert({
     user_id: userId,
     phone_e164: challenge.phone_e164,
@@ -218,7 +238,7 @@ async function verifyPhone(supabase, userId, body) {
     enabled: false,
     consented_at: null,
     disabled_at: new Date().toISOString(),
-    categories: previous?.categories || Object.fromEntries(VENDOR_CATEGORY_KEYS.map((key) => [key, true])),
+    categories: previous?.categories || defaultCategories,
     updated_at: new Date().toISOString(),
   }, { onConflict: "user_id" });
   if (error) throw error;
@@ -233,8 +253,13 @@ async function verifyPhone(supabase, userId, body) {
 
 function normalizeVendorCategories(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const keys = value.affiliate_account !== undefined
+    || value.affiliate_commission !== undefined
+    || value.affiliate_payout !== undefined
+    ? AFFILIATE_CATEGORY_KEYS
+    : VENDOR_CATEGORY_KEYS;
   const result = {};
-  for (const key of VENDOR_CATEGORY_KEYS) {
+  for (const key of keys) {
     if (typeof value[key] !== "boolean") return null;
     result[key] = value[key];
   }
