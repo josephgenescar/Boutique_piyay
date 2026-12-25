@@ -2041,7 +2041,7 @@ title: Akèy - Boutique Piyay
                 <h3 class="paid-promo-title">${title}</h3>
                 <p class="paid-promo-shop">${escapePaidPromoText(product.shop_name || 'Boutique Piyay')}</p>
                 <div class="paid-promo-prices">
-                  <span class="paid-promo-price">${Number(product.product_price).toLocaleString('fr-HT')} HTG</span>
+                  <span class="paid-promo-price">${Number(product.promotional_price ?? product.original_price).toLocaleString('fr-HT')} HTG</span>
                 </div>
               </div>`;
           return placeholder
@@ -2078,7 +2078,7 @@ title: Akèy - Boutique Piyay
 
   async function loadPaidPromotions() {
     const { data, error } = await supabaseHome.from('active_paid_promotional_products')
-      .select('promotion_id,product_id,seller_id,title,image_url,shop_name,stock,product_price,paid_at,expires_at')
+      .select('promotion_id,product_id,seller_id,title,image_url,shop_name,stock,original_price,promotional_price,paid_at,expires_at')
       .order('paid_at', { ascending: true });
     if (error) {
       console.error('Pa t ka chaje pwomosyon peye yo:', error);

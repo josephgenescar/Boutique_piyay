@@ -52,6 +52,12 @@ Use the same `WHATSAPP_WEBHOOK_VERIFY_TOKEN` in Meta and Netlify. Subscribe the 
 
 ## Admin and vendor setup
 
+If Supabase reports `create_boutique_notification(...) is not unique`, apply
+`supabase-migration-notification-function-overload-repair.sql` once. It removes
+the superseded 11-argument notification overload and keeps the canonical
+12-argument function used by registration, order, payment, WhatsApp, affiliate,
+and payout notification triggers.
+
 1. Deploy the site and functions after applying the SQL migration.
 2. Open **Admin → WhatsApp Notification Settings**, set the admin's international number, enter the per-message estimate/currency from Meta billing, choose categories, and save.
 3. Confirm the Meta API status is connected. Use **Voye yon mesaj tès reyèl bay admin** to send one actual utility-template message; the UI asks for confirmation first.

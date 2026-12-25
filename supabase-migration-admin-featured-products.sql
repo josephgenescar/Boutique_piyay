@@ -4,6 +4,9 @@ BEGIN;
 
 ALTER TABLE public.product_promotions
   ADD COLUMN IF NOT EXISTS payment_provider text NOT NULL DEFAULT 'moncash';
+ALTER TABLE public.product_promotions
+  ADD COLUMN IF NOT EXISTS original_price numeric(12,2),
+  ADD COLUMN IF NOT EXISTS promotional_price numeric(12,2);
 
 ALTER TABLE public.product_promotions
   DROP CONSTRAINT IF EXISTS product_promotions_status_check,
@@ -68,8 +71,11 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.status IN ('creating', 'pending', 'sponsored')
-    OR (NEW.status = 'paid' AND NEW.expires_at > pg_catalog.now()) THEN
+  IF NEW.payment_provider <> 'admin'
+    AND (
+      NEW.status IN ('creating', 'pending')
+      OR (NEW.status = 'paid' AND NEW.expires_at > pg_catalog.now())
+    ) THEN
     SELECT product.affiliate_enabled INTO affiliate_enabled
     FROM public.user_products product
     WHERE product.id = NEW.product_id
@@ -108,7 +114,6 @@ DECLARE
   product_is_approved boolean;
   product_stock integer;
   product_price numeric(12,2);
-  product_affiliate_enabled boolean;
   seller_is_active boolean;
   active_expires_at timestamptz;
   active_payment_provider text;
@@ -132,9 +137,9 @@ BEGIN
   END IF;
 
   SELECT product.seller_id, product.is_approved, product.stock, product.price,
-         product.affiliate_enabled, seller.is_active_seller
+         seller.is_active_seller
   INTO product_seller_id, product_is_approved, product_stock, product_price,
-       product_affiliate_enabled, seller_is_active
+       seller_is_active
   FROM public.user_products product
   JOIN public.profiles seller ON seller.id = product.seller_id
   WHERE product.id = p_product_id
@@ -144,9 +149,6 @@ BEGIN
   END IF;
   IF product_is_approved IS NOT TRUE OR product_stock < 1 OR seller_is_active IS NOT TRUE THEN
     RAISE EXCEPTION 'Only approved products in stock from active sellers can be featured.';
-  END IF;
-  IF product_affiliate_enabled IS TRUE THEN
-    RAISE EXCEPTION 'Disable product affiliate sales before featuring this product.';
   END IF;
   IF NOT EXISTS (
     SELECT 1

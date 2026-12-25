@@ -56,6 +56,10 @@ REVOKE ALL ON FUNCTION public.create_boutique_notification(uuid,uuid,text,text,t
 GRANT EXECUTE ON FUNCTION public.create_boutique_notification(uuid,uuid,text,text,text,text,text,uuid,uuid,jsonb,text,boolean)
   TO service_role;
 
+DROP FUNCTION IF EXISTS public.create_boutique_notification(
+  uuid,uuid,text,text,text,text,text,uuid,uuid,jsonb,text
+);
+
 CREATE OR REPLACE FUNCTION public.handle_profile_notification_events()
 RETURNS trigger
 LANGUAGE plpgsql
