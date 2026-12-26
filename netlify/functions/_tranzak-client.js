@@ -56,6 +56,20 @@ async function createTranzakPayment({
     || !response.data?.payment_url) {
     throwTranzakResponseError(response);
   }
+  let paymentUrl;
+  try {
+    paymentUrl = new URL(response.data.payment_url);
+  } catch {
+    throwTranzakResponseError(response);
+  }
+  if (paymentUrl.protocol !== 'https:' || paymentUrl.port
+    || paymentUrl.username || paymentUrl.password
+    || (paymentUrl.hostname !== 'tranzak.co'
+      && !paymentUrl.hostname.endsWith('.tranzak.co'))) {
+    const error = new Error('Tranzak returned a payment URL outside the trusted Tranzak domain.');
+    error.response = { status: 502, data: response.data };
+    throw error;
+  }
   return {
     transaction_id: String(response.data.transaction_id),
     payment_id: String(response.data.transaction_id),

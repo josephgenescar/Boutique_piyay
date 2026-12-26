@@ -1169,6 +1169,9 @@ window.submitOrder = async function() {
       throw new Error('Tranzak pa retounen lyen peman an.');
     }
     const checkoutUrl = new URL(checkoutLink);
+    if (checkoutUrl.hostname === '4poch.com' || checkoutUrl.hostname.endsWith('.4poch.com')) {
+      throw new Error('Sèvitè a toujou ap voye lyen 4Poch. Redeploy Netlify ak nouvo kòd Tranzak la.');
+    }
     if (checkoutUrl.protocol !== 'https:' || (checkoutUrl.hostname !== 'tranzak.co' && !checkoutUrl.hostname.endsWith('.tranzak.co'))
       || checkoutUrl.port || checkoutUrl.username || checkoutUrl.password) {
       throw new Error('Tranzak pa retounen yon lyen peman ki valab.');

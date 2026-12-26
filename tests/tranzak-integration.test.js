@@ -81,6 +81,35 @@ test('Tranzak status and webhook helpers distinguish completed, retryable, and s
   assert.equal(verifyTranzakWebhookSignature(rawBody, '0'.repeat(64), secret), false);
 });
 
+test('Tranzak rejects payment URLs outside the trusted Tranzak domain', async () => {
+  const originalPost = axios.post;
+  const originalKey = process.env.TRANZAK_API_KEY;
+  process.env.TRANZAK_API_KEY = 'tk_test_example';
+  try {
+    axios.post = async () => ({
+      status: 201,
+      data: {
+        success: true,
+        transaction_id: '17843268616391',
+        status: 'processing',
+        amount: '500.00',
+        currency: 'HTG',
+        payment_url: 'https://attacker.example/pay'
+      }
+    });
+    await assert.rejects(() => createTranzakPayment({
+      amount: 500,
+      orderId: 'BP-TEST',
+      customerName: 'Test',
+      paymentMethod: 'moncash'
+    }), /outside the trusted Tranzak domain/);
+  } finally {
+    axios.post = originalPost;
+    if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalKey;
+  }
+});
+
 test('Tranzak NatCash uses the official natcash payment method', async () => {
   const originalPost = axios.post;
   const originalKey = process.env.TRANZAK_API_KEY;
