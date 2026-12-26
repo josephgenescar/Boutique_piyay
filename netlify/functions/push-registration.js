@@ -5,7 +5,7 @@ const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.su
 const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
   ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { realtime: { transport: ws } })
   : null;
-const allowedOrigins = (process.env.SITE_ORIGIN || "https://boutique-piyay.netlify.app")
+const allowedOrigins = (process.env.SITE_ORIGIN || "https://boutiquepiyay.com")
   .split(",").map((origin) => origin.trim()).filter(Boolean);
 
 exports.handler = async (event) => {

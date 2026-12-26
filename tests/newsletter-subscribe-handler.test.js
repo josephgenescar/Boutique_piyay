@@ -6,7 +6,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
 process.env.BREVO_API_KEY = 'test-brevo-api-key';
 process.env.BREVO_NEWSLETTER_LIST_ID = '42';
 process.env.BREVO_DOI_TEMPLATE_ID = '7';
-process.env.SITE_ORIGIN = 'https://boutique-piyay.netlify.app';
+process.env.SITE_ORIGIN = 'https://boutiquepiyay.com';
 delete process.env.BREVO_DOI_REDIRECT_URL;
 
 const { handler } = require('../netlify/functions/newsletter-subscribe');

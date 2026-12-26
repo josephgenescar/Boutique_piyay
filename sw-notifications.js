@@ -63,7 +63,7 @@ self.addEventListener("push", (event) => {
     icon: TYPE_ICONS[type] ?? "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
     tag: type ?? "general",
-    data: { url: data.click_url ?? "https://boutique-piyay.netlify.app", ...data },
+    data: { url: data.click_url ?? "https://boutiquepiyay.com", ...data },
     actions: TYPE_ACTIONS[type] ?? [],
     requireInteraction: ["new_order", "delivery_coming"].includes(type),
     vibrate: [200, 100, 200],
@@ -79,7 +79,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url ?? "https://boutique-piyay.netlify.app";
+  const url = event.notification.data?.url ?? "https://boutiquepiyay.com";
 
   event.waitUntil(
     clients

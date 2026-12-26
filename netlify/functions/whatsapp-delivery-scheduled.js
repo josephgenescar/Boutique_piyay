@@ -291,7 +291,7 @@ function buildTemplateParameters(log, notification, recipient, details) {
 }
 
 function safeDashboardUrl(path) {
-  const configuredOrigin = process.env.SITE_ORIGIN || process.env.URL || "https://boutique-piyay.netlify.app";
+  const configuredOrigin = process.env.SITE_ORIGIN || process.env.URL || "https://boutiquepiyay.com";
   const siteOrigin = new URL(configuredOrigin.split(",")[0].trim()).origin;
   try {
     const result = new URL(path || "/admin-stats.html", siteOrigin);

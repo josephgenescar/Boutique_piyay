@@ -20,8 +20,9 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 2. `supabase-migration-notification-center.sql`
 3. `supabase-migration-order-notification-dedup.sql`
 4. `supabase-migration-notification-flow-hardening.sql`
-5. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-6. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
+5. Si `supabase-migration-whatsapp-notifications.sql` deja aplike, kouri `supabase-migration-affiliate-email-notifications.sql` pou mete imel pou komisyon ak retrè afilye yo.
+6. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
+7. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
 
 ## Supabase Edge Function
 
@@ -42,8 +43,8 @@ BREVO_API_KEY = kle API Brevo a
 BREVO_SENDER_EMAIL = adrès sender verifye nan Brevo
 BREVO_SENDER_NAME = Boutique Piyay
 INTERNAL_NOTIFICATION_SECRET = menm valè ak INTERNAL_SECRET nan Netlify
-NOTIFICATION_DELIVERY_URL = https://boutique-piyay.netlify.app/.netlify/functions/process-notification-delivery
-SITE_ORIGIN = https://boutique-piyay.netlify.app
+NOTIFICATION_DELIVERY_URL = https://boutiquepiyay.com/.netlify/functions/process-notification-delivery
+SITE_ORIGIN = https://boutiquepiyay.com
 ```
 
 `NOTIFICATION_DELIVERY_URL` se pò pon pou livrezon Web Push ki deja itilize kle VAPID Netlify yo. Si li pa konfigire, Edge Function ap pwosese imel sèlman; repons lan ap bay yon erè klè pou pati push la.
@@ -125,7 +126,7 @@ Fòm abònman an nan pye paj la mande kliyan an bay konsantman klè epi konfime 
    - `BREVO_API_KEY`
    - `BREVO_NEWSLETTER_LIST_ID` (ID lis maketing ou kreye a)
    - `BREVO_DOI_TEMPLATE_ID` (ID modèl double opt-in la)
-   - `BREVO_DOI_REDIRECT_URL` (pa egzanp `https://boutique-piyay.netlify.app/newsletter-confirmed.html`)
+   - `BREVO_DOI_REDIRECT_URL` (pa egzanp `https://boutiquepiyay.com/newsletter-confirmed.html`)
    - `NEWSLETTER_RATE_LIMIT_SECRET` (opsyonèl; si li pa la, fonksyon an sèvi ak kle service-role la pou hache idantifyan limitè yo)
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, ak `SITE_ORIGIN` jan etap push yo eksplike pi wo a
 5. Redeploy sit la ak fonksyon yo. Fè yon tès ak yon adrès ou kontwole: ranpli fòm nan, klike lyen konfimasyon an, verifye adrès la parèt kòm konfime nan bon lis Brevo a, epi teste lyen dezabònman Brevo a.

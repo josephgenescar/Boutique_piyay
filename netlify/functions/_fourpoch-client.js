@@ -35,7 +35,7 @@ function getFourPochCredentials(env = process.env) {
 }
 
 function getFourPochReturnUrls(orderId, checkoutReference, env = process.env) {
-  const siteOrigin = String(env.SITE_ORIGIN || env.URL || 'https://boutique-piyay.netlify.app').split(',')[0].trim();
+  const siteOrigin = String(env.SITE_ORIGIN || env.URL || 'https://boutiquepiyay.com').split(',')[0].trim();
   const redirectUrl = new URL('/merci.html', siteOrigin);
   const cancelUrl = new URL('/merci.html', siteOrigin);
   for (const url of [redirectUrl, cancelUrl]) {

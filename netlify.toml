@@ -56,6 +56,13 @@
   to = "/admin-stats.html"
   status = 301
 
+# Redirect the legacy Netlify subdomain to the verified custom domain.
+[[redirects]]
+  from = "https://boutique-piyay.netlify.app/*"
+  to = "https://boutiquepiyay.com/:splat"
+  status = 301
+  force = true
+
 # ❌ 404 TOUJOURS AN DERNIER
 [[redirects]]
   from = "/*"

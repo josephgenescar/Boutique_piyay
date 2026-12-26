@@ -53,7 +53,7 @@ self.addEventListener('push', (event) => {
     badge: '/assets/images/pwa-192.png',
     tag: notificationId ? `piyay-${notificationId}` : `piyay-${type ?? 'general'}-${Date.now()}`,
     renotify: false,
-    data: { url: data.click_url ?? 'https://boutique-piyay.netlify.app', ...data },
+    data: { url: data.click_url ?? 'https://boutiquepiyay.com', ...data },
     actions: TYPE_ACTIONS[type] ?? [],
     requireInteraction: ['new_order', 'new_product', 'product_updated'].includes(type),
     vibrate: [200, 100, 200],

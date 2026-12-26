@@ -4,7 +4,7 @@ const { createClient } = require('@supabase/supabase-js');
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const supabase = serviceKey ? createClient(supabaseUrl, serviceKey) : null;
-const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app')
+const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutiquepiyay.com')
   .split(',').map((origin) => origin.trim()).filter(Boolean);
 
 exports.handler = async (event) => {

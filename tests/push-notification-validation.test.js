@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const { normalizeBroadcast } = require('../netlify/functions/_push-validation');
 const { sendTransactionalEmail } = require('../netlify/functions/_transactional-email');
 
-const siteOrigin = 'https://boutique-piyay.netlify.app';
+const siteOrigin = 'https://boutiquepiyay.com';
 
 test('service worker uses a stable, silent-replacement tag for duplicate push events', async () => {
   const listeners = {};
@@ -81,6 +81,19 @@ test('notification flow hardening disables registration email queue but keeps in
   assert.match(migration, /p_email_delivery boolean DEFAULT true/);
   assert.match(migration, /WHEN NEW\.role = 'affiliate' THEN 'affiliate'/);
   assert.match(migration, /'profile:registered:' \|\| NEW\.id::text,[\s\S]*?false/);
+});
+
+test('affiliate commission and payout notification migrations queue email delivery', () => {
+  const migrationPaths = [
+    '../supabase-migration-whatsapp-notifications.sql',
+    '../supabase-migration-affiliate-email-notifications.sql',
+  ];
+
+  for (const migrationPath of migrationPaths) {
+    const migration = fs.readFileSync(path.resolve(__dirname, migrationPath), 'utf8');
+    assert.match(migration, /'affiliate:commission:' \|\| NEW\.id::text\s*\n\s*\)/);
+    assert.match(migration, /jsonb_build_object\([\s\S]*?'payment_reference', NEW\.payment_reference[\s\S]*?\),\s*\n\s*event_key\s*\n\s*\)/);
+  }
 });
 
 test('transactional emails send one recipient per Brevo request', async () => {

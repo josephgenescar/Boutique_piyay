@@ -94,7 +94,7 @@ test('AI endpoint answers payment questions from verified policy without model o
   const response = await handler({
     httpMethod: 'POST',
     headers: {
-      origin: 'https://boutique-piyay.netlify.app',
+      origin: 'https://boutiquepiyay.com',
       'x-nf-client-connection-ip': 'ai-support-payment-test'
     },
     body: JSON.stringify({

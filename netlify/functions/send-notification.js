@@ -117,7 +117,7 @@ exports.handler = async (event) => {
       title: template.title,
       body: template.body,
       type,
-      data: { ...data, click_url: `https://boutique-piyay.netlify.app${template.click_url}` },
+      data: { ...data, click_url: `https://boutiquepiyay.com${template.click_url}` },
     });
 
     // 3. Voye bay tout aparèy

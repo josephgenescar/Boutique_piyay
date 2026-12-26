@@ -465,8 +465,7 @@ BEGIN
     '/affiliate-dashboard.html',
     NEW.order_id, NULL,
     jsonb_build_object('amount', NEW.amount, 'currency', 'HTG', 'entry_type', NEW.entry_type),
-    'affiliate:commission:' || NEW.id::text,
-    false
+    'affiliate:commission:' || NEW.id::text
   );
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN
@@ -522,8 +521,7 @@ BEGIN
       'amount', NEW.amount, 'currency', 'HTG', 'status', NEW.status,
       'payment_method', NEW.method, 'payment_reference', NEW.payment_reference
     ),
-    event_key,
-    false
+    event_key
   );
   RETURN NEW;
 EXCEPTION WHEN OTHERS THEN

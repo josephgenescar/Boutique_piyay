@@ -130,7 +130,7 @@ exports.handler = async (event) => {
 };
 
 function absoluteUrl(path) {
-  const siteUrl = (process.env.URL || "https://boutique-piyay.netlify.app").replace(/\/+$/, "");
+  const siteUrl = (process.env.URL || "https://boutiquepiyay.com").replace(/\/+$/, "");
   if (!path) return siteUrl + "/dashboard.html";
   return /^https?:\/\//i.test(path) ? path : siteUrl + "/" + path.replace(/^\/+/, "");
 }

@@ -5,7 +5,7 @@ const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.su
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const configuredOrigins = parseConfiguredOrigins(
   process.env.SITE_ORIGIN,
-  "https://boutique-piyay.netlify.app",
+  "https://boutiquepiyay.com",
 );
 
 exports.handler = async (event) => {
@@ -96,7 +96,7 @@ exports.handler = async (event) => {
       return respond(429, { error: "Twòp tantativ. Tanpri eseye ankò pita." }, headers);
     }
 
-    const siteOrigin = configuredOrigins[0] || "https://boutique-piyay.netlify.app";
+    const siteOrigin = configuredOrigins[0] || "https://boutiquepiyay.com";
     const redirectUrl = process.env.BREVO_DOI_REDIRECT_URL
       ? new URL(process.env.BREVO_DOI_REDIRECT_URL)
       : new URL("/newsletter-confirmed.html", siteOrigin);

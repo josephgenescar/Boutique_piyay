@@ -21,7 +21,7 @@ async function sendTransactionalEmail({ to, subject, html, text }) {
 
   const senderEmail = getSenderEmail() || DEFAULT_FROM_EMAIL;
   const senderName = getSenderName();
-  const siteUrl = (process.env.SITE_ORIGIN || process.env.URL || "https://boutique-piyay.netlify.app")
+  const siteUrl = (process.env.SITE_ORIGIN || process.env.URL || "https://boutiquepiyay.com")
     .split(",")[0].trim().replace(/\/+$/, "");
   const logoUrl = `${siteUrl}/assets/images/logo.png`;
   const brandedHtml = html?.trim().toLowerCase().startsWith("<!doctype")

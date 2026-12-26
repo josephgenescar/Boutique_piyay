@@ -24,9 +24,7 @@ test('homepage promotion cards use the live public view price columns', () => {
     homepage,
     /\.select\('promotion_id,product_id,seller_id,title,image_url,shop_name,stock,original_price,promotional_price,paid_at,expires_at'\)/
   );
-  assert.match(
-    homepage,
-    /while \(!paidPromoProducts\.length && completedPage\.length < pageSize\)/,
-  );
+  assert.match(homepage, /data-paid-promo-slot/);
+  assert.match(homepage, /rotatePaidPromoSlot\(slotIndex\)/);
   assert.doesNotMatch(homepage, /stock,product_price/);
 });

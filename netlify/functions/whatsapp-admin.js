@@ -187,7 +187,7 @@ async function sendTestMessage(supabase) {
         "Tès sa a konfime Meta WhatsApp Cloud API a kapab livre mesaj bay nimewo admin lan.",
         id.slice(0, 8),
         "Pa gen peman oswa kòmand ki asosye ak tès sa a.",
-        process.env.SITE_ORIGIN || process.env.URL || "https://boutique-piyay.netlify.app",
+        process.env.SITE_ORIGIN || process.env.URL || "https://boutiquepiyay.com",
       ],
     });
     const { error: updateError } = await supabase.from("whatsapp_notification_logs")

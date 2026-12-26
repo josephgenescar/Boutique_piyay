@@ -4,7 +4,7 @@ const test = require('node:test');
 process.env.DATABASE_URL = 'postgres://test';
 process.env.SUPABASE_URL = 'https://example.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
-process.env.SITE_ORIGIN = 'https://boutique-piyay.netlify.app';
+process.env.SITE_ORIGIN = 'https://boutiquepiyay.com';
 process.env.IMAGEKIT_PUBLIC_KEY = 'test-public-key';
 process.env.IMAGEKIT_PRIVATE_KEY = 'test-private-key';
 process.env.IMAGEKIT_URL_ENDPOINT = 'https://ik.example.com';
@@ -116,11 +116,11 @@ test('seller upload authorization is short-lived and rejects untrusted origins',
     httpMethod: 'GET',
     headers: {
       authorization: 'Bearer valid-token',
-      origin: 'https://boutique-piyay.netlify.app'
+      origin: 'https://boutiquepiyay.com'
     }
   });
   assert.equal(authorized.statusCode, 200);
-  assert.equal(authorized.headers['Access-Control-Allow-Origin'], 'https://boutique-piyay.netlify.app');
+  assert.equal(authorized.headers['Access-Control-Allow-Origin'], 'https://boutiquepiyay.com');
   assert.ok(imagekitExpire > now && imagekitExpire <= now + 300);
   assert.equal(imagekitCalls, 1);
 

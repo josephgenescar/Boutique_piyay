@@ -789,9 +789,11 @@ title: Akèy - Boutique Piyay
     .paid-promo-heading p { margin: 4px 0 0; color: var(--gray); font-size: 12px; }
     .paid-promo-carousel { display: flex; align-items: center; gap: 10px; }
     .paid-promo-viewport { min-width: 0; flex: 1; overflow: hidden; border-radius: 18px; }
-    .paid-promo-track { display: flex; transition: transform .55s cubic-bezier(.22,.75,.25,1); }
-    .paid-promo-page { flex: 0 0 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
-    .paid-promo-card { min-width: 0; overflow: hidden; border: 1px solid #e8edf3; border-radius: 16px; background: #fff; box-shadow: 0 8px 26px rgba(15,23,42,.07); color: inherit; text-decoration: none; }
+    .paid-promo-track { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    .paid-promo-slot { min-width: 0; overflow: hidden; border-radius: 16px; }
+    .paid-promo-slot-track { width: 200%; height: 100%; display: flex; transition: transform .55s cubic-bezier(.22,.75,.25,1); will-change: transform; }
+    .paid-promo-slot-slide { flex: 0 0 50%; min-width: 0; height: 100%; }
+    .paid-promo-card { display: block; height: 100%; min-width: 0; overflow: hidden; border: 1px solid #e8edf3; border-radius: 16px; background: #fff; box-shadow: 0 8px 26px rgba(15,23,42,.07); color: inherit; text-decoration: none; }
     .paid-promo-card:hover { box-shadow: 0 13px 30px rgba(15,23,42,.13); transform: translateY(-2px); }
     .paid-promo-image { position: relative; aspect-ratio: 1.55; overflow: hidden; background: #f1f5f9; }
     .paid-promo-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -813,14 +815,22 @@ title: Akèy - Boutique Piyay
     .paid-promo-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: #cbd5e1; cursor: pointer; }
     .paid-promo-dot[aria-current="true"] { width: 21px; border-radius: 8px; background: var(--primary); }
     @media (max-width: 760px) {
-      .paid-promo-page { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .paid-promo-track { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+      .paid-promo-title { font-size: 12px; }
+      .paid-promo-shop { font-size: 10px; }
+      .paid-promo-price { font-size: 13px; }
     }
     @media (max-width: 520px) {
       .paid-promo-heading { align-items: start; flex-direction: column; }
       .paid-promo-carousel { gap: 6px; }
-      .paid-promo-control { flex-basis: 30px; width: 30px; height: 30px; font-size: 19px; }
-      .paid-promo-page { grid-template-columns: minmax(0,1fr); }
+      .paid-promo-track { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+      .paid-promo-control { display: none; }
       .paid-promo-image { aspect-ratio: 1.9; }
+      .paid-promo-info { padding: 8px; }
+      .paid-promo-title { font-size: 10px; }
+      .paid-promo-shop { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .paid-promo-price { font-size: 11px; }
+      .paid-promo-dots { display: none; }
     }
 
     /* ══════════════════════════════
@@ -1395,20 +1405,31 @@ title: Akèy - Boutique Piyay
       position: relative;
       margin: 10px 0 14px;
       overflow: hidden;
+      height: 180px;
+      max-height: 180px;
+      border: 1px solid rgba(8, 181, 42, 0.16);
       border-radius: 16px;
-      background: #f3f0ff;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.10);
+      background: linear-gradient(135deg, #101D3A 0%, #087A27 55%, #08B52A 100%);
+      box-shadow: 0 12px 32px rgba(16, 29, 58, 0.16);
     }
     .sponsored-ad-track {
       display: flex;
+      width: 100%;
+      height: 180px;
       transition: transform 0.55s ease;
+      will-change: transform;
     }
     .sponsored-ad-slide {
       position: relative;
       display: block;
       flex: 0 0 100%;
-      height: clamp(150px, 16vw, 210px);
+      width: 100%;
+      height: 180px;
+      min-height: 180px;
+      max-height: 180px;
       overflow: hidden;
+      isolation: isolate;
+      backface-visibility: hidden;
       color: #fff;
       text-decoration: none;
     }
@@ -1417,7 +1438,7 @@ title: Akèy - Boutique Piyay
       inset: -12px;
       background: var(--sponsored-ad-image) center / cover no-repeat;
       content: '';
-      filter: blur(12px);
+      filter: blur(3px);
       transform: scale(1.04);
     }
     .sponsored-ad-slide img {
@@ -1429,7 +1450,7 @@ title: Akèy - Boutique Piyay
       object-fit: contain;
       object-position: center;
     }
-    .sponsored-ad-slide:hover::before { filter: blur(8px); }
+    .sponsored-ad-slide:hover::before { filter: blur(0); }
     .sponsored-ad-copy {
       position: absolute;
       z-index: 1;
@@ -1442,13 +1463,14 @@ title: Akèy - Boutique Piyay
       display: inline-block;
       margin-bottom: 12px;
       padding: 6px 10px;
-      border: 1px solid rgba(255,255,255,0.65);
+      border: 1px solid rgba(255,214,0,0.75);
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.32);
+      background: rgba(16, 29, 58, 0.78);
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
+      color: #FFD600;
     }
     .sponsored-ad-copy strong {
       display: block;
@@ -1458,12 +1480,14 @@ title: Akèy - Boutique Piyay
     }
     .sponsored-ad-cta {
       display: inline-flex;
-      margin-top: 16px;
-      padding: 10px 16px;
-      border-radius: 8px;
-      background: #ff4747;
+      margin-top: 6px;
+      padding: 7px 12px;
+      border: 1px solid #FFFFFF;
+      border-radius: 999px;
+      background: #08B52A;
       font-size: 13px;
       font-weight: 800;
+      box-shadow: 0 10px 24px rgba(8,181,42,0.28);
     }
     .sponsored-ad-control {
       position: absolute;
@@ -1483,7 +1507,7 @@ title: Akèy - Boutique Piyay
       line-height: 1;
       cursor: pointer;
     }
-    .sponsored-ad-control:hover { background: #ff4747; }
+    .sponsored-ad-control:hover { background: #087A27; }
     .sponsored-ad-previous { left: 12px; }
     .sponsored-ad-next { right: 12px; }
     .sponsored-ad-dots {
@@ -1509,8 +1533,9 @@ title: Akèy - Boutique Piyay
     .sponsored-ad a:focus-visible,
     .sponsored-ad button:focus-visible { outline: 3px solid #ff4747; outline-offset: 3px; }
     @media (max-width: 600px) {
-      .sponsored-ad { margin: 8px 0 12px; border-radius: 12px; }
-      .sponsored-ad-slide { height: 142px; }
+      .sponsored-ad { height: 142px; max-height: 142px; margin: 8px 0 12px; border-radius: 12px; }
+      .sponsored-ad-track { height: 142px; }
+      .sponsored-ad-slide { height: 142px; min-height: 142px; max-height: 142px; }
       .sponsored-ad-copy { left: 54px; width: calc(100% - 108px); }
       .sponsored-ad-label { margin-bottom: 8px; font-size: 10px; }
       .sponsored-ad-cta { margin-top: 12px; padding: 9px 12px; font-size: 12px; }
@@ -1731,7 +1756,7 @@ title: Akèy - Boutique Piyay
         <a class="sponsored-ad-slide" style="--sponsored-ad-image: url('/assets/images/fe-lajan-smartlink.png')" href="https://asiafilm.org/4/3fb6d5a7a19f14387c49574fe301d26d" target="_blank" rel="sponsored noopener noreferrer" aria-label="Fè lajan ak SmartLink" aria-hidden="false">
           <img src="/assets/images/fe-lajan-smartlink.png" alt="Fè lajan ak SmartLink - monetize si ou, san efò" fetchpriority="high">
         </a>
-        <a class="sponsored-ad-slide" style="--sponsored-ad-image: url('/assets/images/konektem-smart-connected-checkout.png')" href="https://konektem.netlify.app" target="_blank" rel="sponsored noopener noreferrer" aria-label="Konektem - Logiciel caisse connecté" aria-hidden="true" inert>
+        <a class="sponsored-ad-slide" style="--sponsored-ad-image: url('/assets/images/konektem-smart-connected-checkout.png')" href="https://konektem.netlify.app" target="_blank" rel="sponsored noopener noreferrer" aria-label="KONEKTEM – Votre logiciel de caisse intelligent" aria-hidden="true" inert>
           <img src="/assets/images/konektem-smart-connected-checkout.png" alt="Konektem, logiciel caisse connecté pou kontwole lavant, pwodwi ak kliyan" loading="lazy">
         </a>
       </div>
@@ -1947,9 +1972,12 @@ title: Akèy - Boutique Piyay
   let boostedAutoplay = null;
   let boostedBannerAutoplay = null;
   let paidPromoProducts = [];
-  let paidPromoPages = [];
-  let paidPromoIndex = 0;
-  let paidPromoAutoplay = null;
+  let paidPromoSlotIndices = [0, 1, 2];
+  let paidPromoSlotTimers = [];
+  let paidPromoSlotStartingTimers = [];
+  let paidPromoSlotSliding = [false, false, false];
+  let paidPromoRefreshTimer = null;
+  let paidPromoChannel = null;
 
   const paidPromoPlaceholders = [
     { image_url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=85', href: '/kategori/habillement/', titleKey: 'home.paid_promotions.demo_fashion', placeholder: true },
@@ -1968,32 +1996,66 @@ title: Akèy - Boutique Piyay
     })[character]);
   }
 
-  function getPaidPromoPageSize() {
-    if (window.innerWidth <= 520) return 1;
-    if (window.innerWidth <= 760) return 2;
-    return 3;
+  function buildPaidPromoCard(product, slotIndex) {
+    const placeholder = product?.placeholder === true;
+    if (placeholder) {
+      const title = escapePaidPromoText(paidPromoText(product.titleKey, 'Produit de démonstration'));
+      const card = `<div class="paid-promo-image">
+          <img src="${escapePaidPromoText(product.image_url)}" alt="${title}" loading="lazy">
+          <span class="paid-promo-demo-badge">${escapePaidPromoText(paidPromoText('home.paid_promotions.demo_badge', 'Démo'))}</span>
+        </div>
+        <div class="paid-promo-info">
+          <h3 class="paid-promo-title">${title}</h3>
+          <p class="paid-promo-demo-note">${escapePaidPromoText(paidPromoText('home.paid_promotions.demo_note', 'Image d’exemple uniquement. Un produit sponsorisé remplacera cette démo.'))}</p>
+        </div>`;
+      return `<a class="paid-promo-card paid-promo-demo-card" href="${escapePaidPromoText(product.href)}" aria-label="${title}">${card}</a>`;
+    }
+
+    const title = escapePaidPromoText(product.title);
+    const card = `<div class="paid-promo-image">
+        <img src="${escapePaidPromoText(product.image_url)}" alt="${title}" loading="lazy" decoding="async">
+      </div>
+      <div class="paid-promo-info">
+        <h3 class="paid-promo-title">${title}</h3>
+        <p class="paid-promo-shop">${escapePaidPromoText(product.shop_name || 'Boutique Piyay')}</p>
+        <div class="paid-promo-prices">
+          <span class="paid-promo-price">${Number(product.promotional_price ?? product.original_price).toLocaleString('fr-HT')} HTG</span>
+        </div>
+      </div>`;
+    return `<a class="paid-promo-card" href="/pwodwi-machann.html?id=${encodeURIComponent(product.product_id)}" aria-label="${title}">${card}</a>`;
   }
 
-  function buildPaidPromoPages(products, pageSize) {
-    const remaining = [...products];
-    const pages = [];
-    while (remaining.length) {
-      const page = [];
-      const sellers = new Set();
-      for (let index = 0; index < remaining.length && page.length < pageSize;) {
-        const candidate = remaining[index];
-        if (!sellers.has(candidate.seller_id)) {
-          sellers.add(candidate.seller_id);
-          page.push(candidate);
-          remaining.splice(index, 1);
-        } else {
-          index++;
-        }
-      }
-      while (page.length < pageSize && remaining.length) page.push(remaining.shift());
-      pages.push(page);
+  function getPaidPromoProductForSlot(slotIndex) {
+    if (!paidPromoProducts.length) {
+      return paidPromoPlaceholders[slotIndex % paidPromoPlaceholders.length];
     }
-    return pages;
+    if (paidPromoSlotIndices[slotIndex] >= paidPromoProducts.length) {
+      paidPromoSlotIndices[slotIndex] = paidPromoProducts.length === 1
+        ? 0
+        : slotIndex % paidPromoProducts.length;
+    }
+    return paidPromoProducts[paidPromoSlotIndices[slotIndex] % paidPromoProducts.length];
+  }
+
+  function reconcilePaidPromoSlotIndices() {
+    const count = paidPromoProducts.length;
+    if (!count) {
+      paidPromoSlotIndices = [0, 1, 2];
+      return;
+    }
+    paidPromoSlotIndices = paidPromoSlotIndices.map((index, slotIndex) =>
+      count === 1 ? 0 : ((Number(index) || slotIndex) % count)
+    );
+  }
+
+  function renderPaidPromoSlot(slotIndex) {
+    const slot = document.querySelector(`[data-paid-promo-slot="${slotIndex}"]`);
+    if (!slot) return;
+    const product = getPaidPromoProductForSlot(slotIndex);
+    slot.innerHTML = `
+      <div class="paid-promo-slot-track" style="width:100%;transform:translateX(0)">
+        <div class="paid-promo-slot-slide" style="flex-basis:100%">${buildPaidPromoCard(product, slotIndex)}</div>
+      </div>`;
   }
 
   function renderPaidPromotions() {
@@ -2002,78 +2064,74 @@ title: Akèy - Boutique Piyay
     const previous = document.getElementById('paid-promo-previous');
     const next = document.getElementById('paid-promo-next');
     const carousel = document.getElementById('paid-promo-carousel');
-    if (!track || !dots || !previous || !next || !carousel) return;
-
-    const pageSize = getPaidPromoPageSize();
-    const activePages = paidPromoProducts.length
-      ? buildPaidPromoPages(paidPromoProducts, pageSize)
-      : buildPaidPromoPages(paidPromoPlaceholders, pageSize);
-    paidPromoPages = activePages.map((page, pageIndex) => {
-      const completedPage = [...page];
-      let demoIndex = pageIndex;
-      while (!paidPromoProducts.length && completedPage.length < pageSize) {
-        completedPage.push(paidPromoPlaceholders[demoIndex % paidPromoPlaceholders.length]);
-        demoIndex++;
-      }
-      return completedPage;
-    });
-    paidPromoIndex = Math.min(paidPromoIndex, paidPromoPages.length - 1);
-    track.innerHTML = paidPromoPages.map((page, pageIndex) => `
-      <div class="paid-promo-page" role="group" aria-roledescription="diapositive" aria-label="${escapePaidPromoText(paidPromoText('home.paid_promotions.slide', 'Groupe {current} sur {total}', { current: pageIndex + 1, total: paidPromoPages.length }))}">
-        ${page.map(product => {
-          const placeholder = product.placeholder === true;
-          const title = escapePaidPromoText(placeholder
-            ? paidPromoText(product.titleKey, 'Produit de démonstration')
-            : product.title);
-          const card = placeholder
-            ? `<div class="paid-promo-image">
-                <img src="${escapePaidPromoText(product.image_url)}" alt="${title}" loading="lazy">
-                <span class="paid-promo-demo-badge">${escapePaidPromoText(paidPromoText('home.paid_promotions.demo_badge', 'Démo'))}</span>
-              </div>
-              <div class="paid-promo-info">
-                <h3 class="paid-promo-title">${title}</h3>
-                <p class="paid-promo-demo-note">${escapePaidPromoText(paidPromoText('home.paid_promotions.demo_note', 'Image d’exemple uniquement. Un produit sponsorisé remplacera cette démo.'))}</p>
-              </div>`
-            : `<div class="paid-promo-image">
-                <img src="${escapePaidPromoText(product.image_url)}" alt="${title}" loading="lazy">
-              </div>
-              <div class="paid-promo-info">
-                <h3 class="paid-promo-title">${title}</h3>
-                <p class="paid-promo-shop">${escapePaidPromoText(product.shop_name || 'Boutique Piyay')}</p>
-                <div class="paid-promo-prices">
-                  <span class="paid-promo-price">${Number(product.promotional_price ?? product.original_price).toLocaleString('fr-HT')} HTG</span>
-                </div>
-              </div>`;
-          return placeholder
-            ? `<a class="paid-promo-card paid-promo-demo-card" href="${escapePaidPromoText(product.href)}">${card}</a>`
-            : `<a class="paid-promo-card" href="/pwodwi-machann.html?id=${encodeURIComponent(product.product_id)}">${card}</a>`;
-        }).join('')}
-      </div>`).join('');
-    dots.innerHTML = paidPromoPages.map((_, index) =>
-      `<button class="paid-promo-dot" type="button" aria-label="${escapePaidPromoText(paidPromoText('home.paid_promotions.show_group', 'Afficher le groupe {index}', { index: index + 1 }))}" aria-current="${index === paidPromoIndex}" data-paid-promo-index="${index}"></button>`
+    if (!track || !carousel) return;
+    reconcilePaidPromoSlotIndices();
+    track.innerHTML = [0, 1, 2].map(slotIndex =>
+      `<div class="paid-promo-slot" data-paid-promo-slot="${slotIndex}" aria-live="polite"></div>`
     ).join('');
-    dots.querySelectorAll('[data-paid-promo-index]').forEach(button => {
-      button.addEventListener('click', () => showPaidPromoPage(Number(button.dataset.paidPromoIndex)));
-    });
-    previous.hidden = paidPromoPages.length < 2;
-    next.hidden = paidPromoPages.length < 2;
-    dots.hidden = paidPromoPages.length < 2;
-    track.style.transform = `translateX(-${paidPromoIndex * 100}%)`;
-    clearInterval(paidPromoAutoplay);
-    if (paidPromoPages.length > 1 && !document.hidden
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      paidPromoAutoplay = setInterval(() => showPaidPromoPage(paidPromoIndex + 1), 4500);
-    }
+    [0, 1, 2].forEach(renderPaidPromoSlot);
+    if (dots) dots.hidden = true;
+    if (previous) previous.hidden = true;
+    if (next) next.hidden = true;
   }
 
-  function showPaidPromoPage(index) {
-    if (!paidPromoPages.length) return;
-    paidPromoIndex = (index + paidPromoPages.length) % paidPromoPages.length;
-    const track = document.getElementById('paid-promo-track');
-    if (track) track.style.transform = `translateX(-${paidPromoIndex * 100}%)`;
-    document.querySelectorAll('#paid-promo-dots .paid-promo-dot').forEach((dot, dotIndex) => {
-      dot.setAttribute('aria-current', String(dotIndex === paidPromoIndex));
+  function rotatePaidPromoSlot(slotIndex) {
+    if (paidPromoSlotSliding[slotIndex] || paidPromoProducts.length < 2) return;
+    const slot = document.querySelector(`[data-paid-promo-slot="${slotIndex}"]`);
+    if (!slot) return;
+    const nextIndex = paidPromoProducts.length === 1
+      ? 0
+      : (paidPromoSlotIndices[slotIndex] + 1) % paidPromoProducts.length;
+    const currentProduct = getPaidPromoProductForSlot(slotIndex);
+    const nextProduct = paidPromoProducts[nextIndex];
+    if (!currentProduct || !nextProduct
+      || currentProduct.product_id === nextProduct.product_id) return;
+
+    paidPromoSlotSliding[slotIndex] = true;
+    const track = slot.querySelector('.paid-promo-slot-track');
+    track.style.width = '200%';
+    track.innerHTML = `
+      <div class="paid-promo-slot-slide">${buildPaidPromoCard(currentProduct, slotIndex)}</div>
+      <div class="paid-promo-slot-slide">${buildPaidPromoCard(nextProduct, slotIndex)}</div>`;
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(0)';
+    void track.offsetWidth;
+    requestAnimationFrame(() => {
+      track.style.transition = 'transform .55s cubic-bezier(.22,.75,.25,1)';
+      track.style.transform = 'translateX(-50%)';
     });
+    window.setTimeout(() => {
+      paidPromoSlotIndices[slotIndex] = nextIndex;
+      track.style.transition = 'none';
+      track.style.width = '100%';
+      track.innerHTML = `<div class="paid-promo-slot-slide" style="flex-basis:100%">${buildPaidPromoCard(nextProduct, slotIndex)}</div>`;
+      track.style.transform = 'translateX(0)';
+      paidPromoSlotSliding[slotIndex] = false;
+    }, 600);
+  }
+
+  function startPaidPromoSlotTimers() {
+    paidPromoSlotTimers.forEach(timer => clearInterval(timer));
+    paidPromoSlotStartingTimers.forEach(timer => clearTimeout(timer));
+    paidPromoSlotTimers = [];
+    paidPromoSlotStartingTimers = [];
+    [0, 1, 2].forEach(slotIndex => {
+      const startTimer = window.setTimeout(() => {
+        if (document.hidden) return;
+        paidPromoSlotTimers[slotIndex] = window.setInterval(
+          () => { if (!document.hidden) rotatePaidPromoSlot(slotIndex); },
+          5000
+        );
+      }, slotIndex * 250);
+      paidPromoSlotStartingTimers.push(startTimer);
+    });
+  }
+
+  function stopPaidPromoSlotTimers() {
+    paidPromoSlotTimers.forEach(timer => clearInterval(timer));
+    paidPromoSlotStartingTimers.forEach(timer => clearTimeout(timer));
+    paidPromoSlotTimers = [];
+    paidPromoSlotStartingTimers = [];
   }
 
   async function loadPaidPromotions() {
@@ -2089,19 +2147,14 @@ title: Akèy - Boutique Piyay
       );
     }
     renderPaidPromotions();
+    startPaidPromoSlotTimers();
   }
 
-  document.getElementById('paid-promo-previous')?.addEventListener('click', () => showPaidPromoPage(paidPromoIndex - 1));
-  document.getElementById('paid-promo-next')?.addEventListener('click', () => showPaidPromoPage(paidPromoIndex + 1));
-  document.getElementById('paid-promo-carousel')?.addEventListener('mouseenter', () => clearInterval(paidPromoAutoplay));
-  document.getElementById('paid-promo-carousel')?.addEventListener('mouseleave', renderPaidPromotions);
-  document.getElementById('paid-promo-carousel')?.addEventListener('focusin', () => clearInterval(paidPromoAutoplay));
-  document.getElementById('paid-promo-carousel')?.addEventListener('focusout', event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) renderPaidPromotions();
-  });
+  document.getElementById('paid-promo-previous')?.addEventListener('click', () => [0, 1, 2].forEach(rotatePaidPromoSlot));
+  document.getElementById('paid-promo-next')?.addEventListener('click', () => [0, 1, 2].forEach(rotatePaidPromoSlot));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearInterval(paidPromoAutoplay);
-    else renderPaidPromotions();
+    if (document.hidden) stopPaidPromoSlotTimers();
+    else startPaidPromoSlotTimers();
   });
   let paidPromoResizeTimer;
   window.addEventListener('resize', () => {
@@ -2109,6 +2162,21 @@ title: Akèy - Boutique Piyay
     paidPromoResizeTimer = setTimeout(renderPaidPromotions, 150);
   });
   window.addEventListener('bp:translations-loaded', renderPaidPromotions);
+
+  function initPaidPromoDynamicUpdates() {
+    if (paidPromoRefreshTimer) clearInterval(paidPromoRefreshTimer);
+    paidPromoRefreshTimer = window.setInterval(loadPaidPromotions, 60000);
+    if (paidPromoChannel || !supabaseHome?.channel) return;
+    paidPromoChannel = supabaseHome
+      .channel('homepage-paid-promotions')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'product_promotions'
+      }, () => loadPaidPromotions())
+      .subscribe();
+  }
+  initPaidPromoDynamicUpdates();
 
   function buildSellerMap() {
     sellerMap = {};

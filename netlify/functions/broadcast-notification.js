@@ -64,7 +64,7 @@ exports.handler = async (event) => {
       title: isNewProduct ? "Nouvo pwodwi sou Boutique Piyay" : "Pwodwi jwenn mizajou",
       body: `${String(product.title || "Pwodwi").slice(0, 100)} — gade li sou Boutique Piyay.`,
       type,
-      data: { click_url: `https://boutique-piyay.netlify.app/pwodwi-machann.html?id=${product.id}` },
+      data: { click_url: `https://boutiquepiyay.com/pwodwi-machann.html?id=${product.id}` },
     });
     if (result.skipped) return respond(503, { ...result, message: "VAPID poko konfigire." }, headers);
     return respond(200, { ...result, recipients: subscriptions?.length || 0 }, headers);

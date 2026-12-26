@@ -7,7 +7,7 @@ const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.su
 const supabase = process.env.SUPABASE_SERVICE_ROLE_KEY
   ? createClient(supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { realtime: { transport: ws } })
   : null;
-const configuredSiteOrigin = (process.env.SITE_ORIGIN || "https://boutique-piyay.netlify.app").split(",")[0].trim();
+const configuredSiteOrigin = (process.env.SITE_ORIGIN || "https://boutiquepiyay.com").split(",")[0].trim();
 const siteOrigin = new URL(configuredSiteOrigin).origin;
 const profileRoles = { clients: "client", sellers: "seller", affiliates: "affiliate", admins: "admin" };
 

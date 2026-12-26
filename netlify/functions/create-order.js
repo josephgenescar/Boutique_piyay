@@ -24,7 +24,7 @@ const quoteSupabaseUrl = process.env.SUPABASE_PUBLIC_URL || 'https://letyferfjpx
 const quoteSupabaseKey = process.env.SUPABASE_PUBLIC_ANON_KEY
   || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg';
 const quoteSupabase = createClient(quoteSupabaseUrl, quoteSupabaseKey, { realtime: { transport: ws } });
-const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutique-piyay.netlify.app').split(',').map((origin) => origin.trim());
+const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutiquepiyay.com').split(',').map((origin) => origin.trim());
 
 exports.handler = async (event) => {
   const requestOrigin = event.headers.origin || event.headers.Origin || '';

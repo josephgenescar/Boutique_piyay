@@ -163,7 +163,7 @@ exports.handler = async (event) => {
     .map(([label, value]) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value || 'Pa bay')}</p>`)
     .join('');
   const isSellerApplication = requestedRole === 'seller';
-  const siteUrl = (process.env.URL || 'https://boutique-piyay.netlify.app').replace(/\/+$/, '');
+  const siteUrl = (process.env.URL || 'https://boutiquepiyay.com').replace(/\/+$/, '');
 
   try {
     const applicantSubject = isSellerApplication
