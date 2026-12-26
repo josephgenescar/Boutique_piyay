@@ -22,6 +22,13 @@ For an already installed database, confirm the vendor registration, affiliate, a
 
 The admin orders tab can archive all orders, including pending and approved ones, from its active list. Archiving preserves the order, payment, and append-only ledger records; it does not erase financial history. The RPC and archive columns are installed by `supabase-schema-marketplace-ledger.sql`.
 
+## Tranzak Payment Deployment
+
+1. Create a test website and API key in the Tranzak developer dashboard. Configure the public webhook URL as `https://<site-domain>/.netlify/functions/tranzak-webhook`.
+2. In Netlify private environment variables, set `TRANZAK_API_KEY` to a `tk_test_...` key and `TRANZAK_WEBHOOK_SECRET` to the test webhook secret. Set `TRANZAK_BASE_URL=https://tranzak.co` only if the project needs an explicit base URL.
+3. Apply `supabase-migration-tranzak-marketplace-payments.sql` once in Supabase SQL Editor. It creates the Tranzak order-confirmation RPC while preserving existing 4Poch and MonCash compatibility.
+4. Redeploy Netlify after changing private environment variables. Treat a browser redirect as pending; only a signed webhook or a completed Tranzak payment read is proof of payment.
+
 ## Money Rules
 
 - Amounts are HTG `numeric(12,2)`. PostgreSQL `round(numeric, 2)` rounds half away from zero.

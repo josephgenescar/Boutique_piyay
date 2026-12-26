@@ -1,0 +1,126 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const axios = require('axios');
+const {
+  getTranzakCredentials,
+  createTranzakPayment,
+  getTranzakPayment,
+  verifyTranzakWebhookSignature,
+  isTranzakPaymentCompleted,
+  isTranzakPaymentRetryable
+} = require('../netlify/functions/_tranzak-client');
+const fs = require('node:fs');
+
+test('Tranzak requires a server-side test or live API key', () => {
+  assert.throws(() => getTranzakCredentials({}), /TRANZAK_API_KEY/);
+  assert.throws(() => getTranzakCredentials({ TRANZAK_API_KEY: 'secret' }), /tk_test_|tk_live_/);
+  assert.deepEqual(
+    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_test_example ' }),
+    { apiKey: 'tk_test_example' }
+  );
+});
+
+test('Tranzak creates an HTG MonCash payment and stores the transaction reference', async () => {
+  const originalPost = axios.post;
+  const originalKey = process.env.TRANZAK_API_KEY;
+  process.env.TRANZAK_API_KEY = 'tk_test_example';
+  try {
+    let requestUrl;
+    let requestBody;
+    let requestConfig;
+    axios.post = async (url, body, config) => {
+      requestUrl = url;
+      requestBody = body;
+      requestConfig = config;
+      return {
+        status: 201,
+        data: {
+          success: true,
+          transaction_id: '17843268616389',
+          status: 'processing',
+          amount: '500.00',
+          currency: 'HTG',
+          payment_url: 'https://tranzak.co/pay/17843268616389'
+        }
+      };
+    };
+    const payment = await createTranzakPayment({
+      amount: 500,
+      orderId: 'PROMO-test',
+      customerName: 'Boutique Piyay seller',
+      paymentMethod: 'moncash'
+    });
+    assert.equal(requestUrl, 'https://tranzak.co/api/gateway/v1/payments');
+    assert.equal(requestConfig.headers['X-Api-Key'], 'tk_test_example');
+    assert.equal(requestBody.currency, 'HTG');
+    assert.equal(requestBody.amount, 500);
+    assert.equal(requestBody.payment_method, 'moncash');
+    assert.equal(requestBody.reference, 'PROMO-test');
+    assert.equal(payment.transaction_id, '17843268616389');
+    assert.equal(payment.payment_url, 'https://tranzak.co/pay/17843268616389');
+  } finally {
+    axios.post = originalPost;
+    if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalKey;
+  }
+});
+
+test('Tranzak status and webhook helpers distinguish completed, retryable, and signed events', async () => {
+  assert.equal(isTranzakPaymentCompleted({ status: 'completed' }), true);
+  assert.equal(isTranzakPaymentCompleted({ status: 'processing' }), false);
+  assert.equal(isTranzakPaymentRetryable({ status: 'failed' }), true);
+
+  const secret = 'whsec_test_secret';
+  const rawBody = Buffer.from(JSON.stringify({
+    event: 'payment.success',
+    data: { transaction_id: '17843268616389', status: 'completed' }
+  }));
+  const signature = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  assert.equal(verifyTranzakWebhookSignature(rawBody, signature, secret), true);
+  assert.equal(verifyTranzakWebhookSignature(rawBody, '0'.repeat(64), secret), false);
+});
+
+test('Tranzak NatCash uses the official natcash payment method', async () => {
+  const originalPost = axios.post;
+  const originalKey = process.env.TRANZAK_API_KEY;
+  process.env.TRANZAK_API_KEY = 'tk_test_example';
+  try {
+    let requestBody;
+    axios.post = async (_url, body) => {
+      requestBody = body;
+      return {
+        status: 201,
+        data: {
+          success: true,
+          transaction_id: '17843268616390',
+          status: 'processing',
+          amount: '500.00',
+          currency: 'HTG',
+          payment_url: 'https://tranzak.co/pay/17843268616390'
+        }
+      };
+    };
+    const payment = await createTranzakPayment({
+      amount: 500,
+      orderId: 'BP-NATCASH',
+      customerName: 'Boutique Piyay client',
+      paymentMethod: 'natcash'
+    });
+    assert.equal(requestBody.payment_method, 'natcash');
+    assert.equal(requestBody.currency, 'HTG');
+    assert.equal(payment.transaction_id, '17843268616390');
+  } finally {
+    axios.post = originalPost;
+    if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalKey;
+  }
+});
+
+test('Tranzak SQL confirmation accepts MonCash and NatCash without duplicate ledger sales', () => {
+  const migration = fs.readFileSync('supabase-migration-tranzak-marketplace-payments.sql', 'utf8');
+  assert.match(migration, /v_payment\.payment_method NOT IN \('moncash', 'natcash'\)/);
+  assert.match(migration, /lower\(COALESCE\(p_payment_method, ''\)\) NOT IN \('moncash', 'natcash'\)/);
+  const grossSaleEntries = migration.match(/Gross sale clearing entry/g) || [];
+  assert.equal(grossSaleEntries.length, 1);
+});

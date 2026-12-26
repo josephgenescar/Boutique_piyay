@@ -1060,7 +1060,7 @@ window.showInvoice = function(receiptData, totalAmount) {
   setText('invoice-customer-phone', receiptData.phone);
   setText('invoice-customer-zone', receiptData.zone);
   setText('invoice-customer-address', receiptData.address);
-  setText('payment-status', 'An atant konfimasyon 4Poch');
+  setText('payment-status', 'An atant konfimasyon Tranzak');
   setText('receipt-payment-state', 'AN ATANT PEMAN');
   setText('subtotal', money(totalAmount));
   setText('tax-rate', '0 HTG');
@@ -1110,7 +1110,7 @@ window.submitOrder = async function() {
   const cart = getCart();
   const button = document.getElementById('btn-pay');
   const originalButtonText = button?.textContent;
-  if (!name || !phone || !zone || !address || method !== 'moncash' || !cart.length) {
+  if (!name || !phone || !zone || !address || !['moncash', 'natcash'].includes(method) || !cart.length) {
     alert('Tanpri ranpli enfòmasyon livrezon yo epi verifye panier an.');
     return;
   }
@@ -1118,7 +1118,9 @@ window.submitOrder = async function() {
 
   if (button) {
     button.disabled = true;
-    button.textContent = 'Ap prepare peman 4Poch HTG la...';
+    button.textContent = method === 'natcash'
+      ? 'Ap prepare peman Tranzak NatCash HTG la...'
+      : 'Ap prepare peman Tranzak MonCash HTG la...';
   }
   try {
     let idempotencyKey = localStorage.getItem('bp_checkout_idempotency');
@@ -1164,12 +1166,12 @@ window.submitOrder = async function() {
     }
     const checkoutLink = result.payment?.checkout_url;
     if (typeof checkoutLink !== 'string' || !checkoutLink.trim()) {
-      throw new Error('4Poch pa retounen lyen peman an.');
+      throw new Error('Tranzak pa retounen lyen peman an.');
     }
     const checkoutUrl = new URL(checkoutLink);
-    if (checkoutUrl.protocol !== 'https:' || checkoutUrl.hostname !== '4poch.com'
+    if (checkoutUrl.protocol !== 'https:' || (checkoutUrl.hostname !== 'tranzak.co' && !checkoutUrl.hostname.endsWith('.tranzak.co'))
       || checkoutUrl.port || checkoutUrl.username || checkoutUrl.password) {
-      throw new Error('4Poch pa retounen yon lyen peman ki valab.');
+      throw new Error('Tranzak pa retounen yon lyen peman ki valab.');
     }
     window.location.assign(checkoutUrl.href);
   } catch (error) {
@@ -1177,7 +1179,7 @@ window.submitOrder = async function() {
     alert(`Erè: ${error.message}`);
     if (button) {
       button.disabled = false;
-      button.textContent = originalButtonText || 'KONFIME & PEYE AK 4POCH HTG →';
+      button.textContent = originalButtonText || 'KONFIME & PEYE →';
     }
   }
 };

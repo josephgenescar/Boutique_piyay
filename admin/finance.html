@@ -231,7 +231,7 @@
       </nav>
       <div class="finance-overview" id="financeOverview" role="tabpanel">
         <h2>Rezime kontwòl</h2>
-        <p>Chwazi yon seksyon anlè a pou wè detay yo. Pou jere demann retrè, peze <strong>Demann retrè</strong>. Peman 4Poch ki konfime yo se enfòmasyon; peman manyèl ak retrè ki mande aksyon ap parèt nan alèt yo.</p>
+        <p>Chwazi yon seksyon anlè a pou wè detay yo. Pou jere demann retrè, peze <strong>Demann retrè</strong>. Peman gateway ki konfime yo se enfòmasyon; peman manyèl ak retrè ki mande aksyon ap parèt nan alèt yo.</p>
         <div class="overview-key">
           <span><b>Vèt:</b> peman konfime oswa lajan ki disponib.</span>
           <span><b>Jòn:</b> verifye enfòmasyon oswa pran desizyon.</span>
@@ -247,8 +247,8 @@
       </section>
 
       <section class="section-fourpoch" data-finance-panel="payments">
-        <div class="section-heading"><span class="section-index">02</span><div><h2>Peman 4Poch kliyan yo</h2><p>Montre peman platfòm nan konfime ak machann/afilye ki konekte ak kòmand lan.</p></div></div>
-        <p class="subtle">Kliyan an peye pou kòmand lan atravè 4Poch. Lè peman an konfime, sistèm nan konekte tranzaksyon an ak kòmand la epi montre pati chak machann ak kòd afilye ki anrejistre a.</p>
+        <div class="section-heading"><span class="section-index">02</span><div><h2>Peman Tranzak/4Poch kliyan yo</h2><p>Montre peman platfòm nan konfime ak machann/afilye ki konekte ak kòmand lan.</p></div></div>
+        <p class="subtle">Kliyan an peye pou kòmand lan atravè Tranzak oswa 4Poch. Lè peman an konfime, sistèm nan konekte tranzaksyon an ak kòmand la epi montre pati chak machann ak kòd afilye ki anrejistre a.</p>
         <div id="fourPochQueue"></div>
         <p id="fourPochQueueError" class="helper-note danger" hidden role="alert"></p>
       </section>
@@ -532,15 +532,15 @@
   }
 
   function renderFourPochPayments(payments) {
-    const statusLabels = { paid:'Peye · 4Poch konfime' };
+    const statusLabels = { paid:'Peye · Gateway konfime' };
     document.getElementById('fourPochQueue').innerHTML = payments.length ? payments.map((payment) => `
       <article class="item payment-received">
         <div class="item-head"><strong>${esc(payment.order_group_id)} · ${money(payment.expected_amount)}</strong><span>${esc(statusLabels[payment.payment_status] || payment.payment_status)} · HTG</span></div>
-        <p><b>ID tranzaksyon 4Poch:</b> ${esc(payment.provider_transaction_id || 'Pa disponib')}<br>
+        <p><b>ID tranzaksyon gateway:</b> ${esc(payment.provider_transaction_id || 'Pa disponib')}<br>
         <b>Kliyan:</b> ${esc(payment.customer_name || 'Non pa disponib')} · ${esc(payment.customer_phone || 'Telefòn pa disponib')}<br>
         <b>Dat peman:</b> ${esc(payment.paid_at ? new Date(payment.paid_at).toLocaleString('ht-HT') : 'Pa peye')}</p>
         ${renderPaymentAttribution(payment)}
-      </article>`).join('') : '<p class="subtle">Pa gen peman 4Poch konfime nan 30 dènye jou yo.</p>';
+      </article>`).join('') : '<p class="subtle">Pa gen peman gateway konfime nan 30 dènye jou yo.</p>';
   }
 
   function renderVendorRegistrationPayments(payments) {

@@ -1444,7 +1444,7 @@
                 alert('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.');
                 return;
             }
-            alert('4Poch pa retounen lyen peman an.');
+            alert('Tranzak pa retounen lyen peman an.');
         } catch (error) {
             alert(error.message || 'Nou pa t kapab kreye peman pwomosyon an.');
         } finally {
@@ -1460,7 +1460,7 @@
                 alert('Peman an verifye. Pwomosyon an ap aktif pandan 14 jou.');
             } else if (result.status === 'failed') {
                 sessionStorage.removeItem('bp_pending_promotion_order');
-                alert('Peman 4Poch la echwe oswa ekspire. Ou ka relanse peman pwomosyon an.');
+                alert('Peman Tranzak la echwe oswa ekspire. Ou ka relanse peman pwomosyon an.');
             } else {
                 alert('Peman an poko konfime. Eseye verifye ankò pita.');
             }
@@ -2042,7 +2042,7 @@
                         <label>Pousantaj afilye: <input id="affiliate-rate-${p.id}" type="number" min="1" max="100" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
                         <div class="product-monetization-actions">
                             <button type="button" onclick="saveProductAffiliateSettings('${p.id}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>Sove afilyasyon</button>
-                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${p.id}', this)">Mete sou akèy — 500 HTG / 14 jou (4Poch)</button>` : ''}
+                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${p.id}', this)">Mete sou akèy — 500 HTG / 14 jou (Tranzak)</button>` : ''}
                         </div>
                     </div>
                 </div>`;

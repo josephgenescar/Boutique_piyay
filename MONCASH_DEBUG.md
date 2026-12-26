@@ -1,4 +1,4 @@
-# 4Poch HTG sandbox checkout
+# Tranzak HTG sandbox and legacy provider checkout
 
 The marketplace checkout creates a server-priced order through `netlify/functions/create-order.js`, then the server creates a 4Poch HTG payment. The browser only receives `checkout_url` and redirects to it. The external gateway request uses `payment_method: "4poch_htg"`; the app keeps its existing internal `moncash` payment record for compatibility with its order and ledger schema.
 

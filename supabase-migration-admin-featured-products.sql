@@ -17,11 +17,11 @@ ALTER TABLE public.product_promotions
   ADD CONSTRAINT product_promotions_status_check
     CHECK (status IN ('creating', 'pending', 'paid', 'sponsored', 'failed', 'expired', 'canceled', 'refunded')),
   ADD CONSTRAINT product_promotions_payment_provider_check
-    CHECK (payment_provider IN ('moncash', '4poch', 'admin')),
+    CHECK (payment_provider IN ('moncash', '4poch', 'tranzak', 'admin')),
   ADD CONSTRAINT product_promotions_expected_amount_check
     CHECK (
       (payment_provider = 'admin' AND expected_amount = 0)
-      OR (payment_provider IN ('moncash', '4poch') AND expected_amount = 500)
+      OR (payment_provider IN ('moncash', '4poch', 'tranzak') AND expected_amount = 500)
     );
 
 DO $$

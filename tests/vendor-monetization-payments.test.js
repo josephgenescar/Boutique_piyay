@@ -96,7 +96,7 @@ async function verifyFourPochPayment() {
   return { result, ...state };
 }
 
-test('homepage promotion charges its placement fee through 4Poch without changing product price', async () => {
+test('homepage promotion charges its placement fee through the configured gateway without changing product price', async () => {
   const product = {
     id: '65f4acb6-486a-4ff9-97ce-861393cf9019',
     seller_id: 'seller-id',
@@ -122,14 +122,14 @@ test('homepage promotion charges its placement fee through 4Poch without changin
   });
 
   assert.equal(result.redirect_url, 'https://4poch.com/gateway/pay/4poch_promotion_123');
-  assert.equal(result.payment_provider, '4poch');
+  assert.equal(result.payment_provider, 'tranzak');
   assert.equal(chargedAmount, 500);
   assert.equal(product.price, 500);
   assert.deepEqual(inserts[0].values, {
     product_id: product.id,
     seller_id: 'seller-id',
     order_id: result.order_id,
-    payment_provider: '4poch',
+    payment_provider: 'tranzak',
     expected_amount: 500,
     status: 'creating'
   });
@@ -139,7 +139,7 @@ test('homepage promotion charges its placement fee through 4Poch without changin
   await assert.rejects(() => createPromotionPayment('seller-id', {
     product_id: product.id,
     payment_method: 'moncash'
-  }, { client: db }), /must use the 4Poch checkout/);
+  }, { client: db }), /Tranzak checkout/);
 });
 
 test('admin-sponsored homepage promotion blocks a seller from opening another promotion payment', async () => {

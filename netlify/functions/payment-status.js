@@ -1,7 +1,7 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
+const { confirmTranzakMarketplacePayment, getTranzakErrorMessage } = require('./_tranzak-marketplace');
 const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
-const { getFourPochErrorMessage } = require('./_fourpoch-client');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -48,7 +48,11 @@ exports.handler = async (event) => {
     let status = payment.payment_status;
     let gatewayStatus = null;
     if (payment.provider_transaction_id && status !== 'paid') {
-      const verified = await confirmFourPochMarketplacePayment(supabase, orderGroupId, payment.provider_transaction_id);
+      const isLegacyFourPoch = String(payment.provider_transaction_id).startsWith('boutique-piyay-')
+        || String(payment.provider_transaction_id).startsWith('4poch');
+      const verified = isLegacyFourPoch
+        ? await confirmFourPochMarketplacePayment(supabase, orderGroupId, payment.provider_transaction_id)
+        : await confirmTranzakMarketplacePayment(supabase, orderGroupId, payment.provider_transaction_id);
       status = verified.payment_status;
       gatewayStatus = verified.gateway_status;
     }
@@ -61,10 +65,10 @@ exports.handler = async (event) => {
       currency: payment.currency
     }, headers);
   } catch (error) {
-    console.error('Unable to verify 4Poch payment return:', error.message || error);
+    console.error('Unable to verify Tranzak payment return:', error.message || error);
     return respond(502, {
       error: error.response
-        ? getFourPochErrorMessage(error)
+        ? getTranzakErrorMessage(error)
         : 'Nou pa t kapab verifye peman an kounye a. Eseye rechaje paj la.'
     }, headers);
   }

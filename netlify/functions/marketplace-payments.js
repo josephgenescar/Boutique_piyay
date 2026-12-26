@@ -424,7 +424,11 @@ async function getRequest(event, headers) {
     if (!fourPochPaymentsError) {
       detailedFourPochPayments = (fourPochPayments || []).map((payment) => ({
         ...payment,
-        provider: '4Poch',
+        provider: String(payment.provider_transaction_id || '').startsWith('boutique-piyay-')
+          ? '4Poch'
+          : /^\d+$/.test(String(payment.provider_transaction_id || ''))
+            ? 'Tranzak'
+            : 'Gateway',
         ...(attributionByGroup.get(payment.order_group_id) || {})
       }));
     }

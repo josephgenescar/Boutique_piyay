@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS public.product_promotions (
   seller_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   order_id text NOT NULL UNIQUE,
   payment_provider text NOT NULL DEFAULT 'moncash'
-    CHECK (payment_provider IN ('moncash', '4poch')),
+    CHECK (payment_provider IN ('moncash', '4poch', 'tranzak')),
   expected_amount numeric(12,2) NOT NULL DEFAULT 500 CHECK (expected_amount = 500),
   currency text NOT NULL DEFAULT 'HTG' CHECK (currency = 'HTG'),
   original_price numeric(12,2),
@@ -85,7 +85,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.product_promotions
       ADD CONSTRAINT product_promotions_payment_provider_check
-      CHECK (payment_provider IN ('moncash', '4poch'));
+      CHECK (payment_provider IN ('moncash', '4poch', 'tranzak'));
   END IF;
 END;
 $$;

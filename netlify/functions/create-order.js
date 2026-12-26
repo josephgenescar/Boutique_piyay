@@ -1,14 +1,20 @@
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const {
-  getFourPochCredentials,
-  createFourPochPayment,
+  getTranzakCredentials,
+  createTranzakPayment,
+  getTranzakPayment,
+  isTranzakPaymentCompleted,
+  isTranzakPaymentRetryable,
+  getTranzakErrorMessage
+} = require('./_tranzak-client');
+const { confirmTranzakMarketplacePayment } = require('./_tranzak-marketplace');
+const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
+const {
   getFourPochPayment,
   isFourPochPaymentCompleted,
-  isFourPochPaymentRetryable,
-  getFourPochErrorMessage
+  isFourPochPaymentRetryable
 } = require('./_fourpoch-client');
-const { confirmFourPochMarketplacePayment } = require('./_fourpoch-marketplace');
 const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
@@ -41,9 +47,11 @@ exports.handler = async (event) => {
     }
     if (!supabase) return respond(500, { error: 'Payment service is not configured' }, headers);
     const paymentMethod = String(body.payment_method || '').toLowerCase();
-    if (paymentMethod !== 'moncash') return respond(400, { error: 'Only 4Poch HTG is available at checkout.' }, headers);
+    if (!['moncash', 'natcash'].includes(paymentMethod)) {
+      return respond(400, { error: 'Only Tranzak MonCash or NatCash HTG is available at checkout.' }, headers);
+    }
     try {
-      getFourPochCredentials();
+      getTranzakCredentials();
     } catch (error) {
       return respond(503, { error: error.message }, headers);
     }
@@ -74,20 +82,21 @@ exports.handler = async (event) => {
     }).catch((emailError) => {
       console.error('Unable to start order email notifications:', emailError);
     });
-    const payment = await getOrCreateFourPochPayment({
+    const payment = await getOrCreateTranzakPayment({
       order: data,
       checkoutReference: idempotencyKey,
       customerName: String(body.customer?.name || '').trim(),
       customerPhone: String(body.customer?.phone || '').trim(),
-      customerEmail: auth.user?.email
+      customerEmail: auth.user?.email,
+      paymentMethod
     });
     return respond(201, { data, payment }, headers);
   } catch (error) {
     console.error('Create marketplace order failed:', error.message);
     if (error.response) {
-      console.error('4Poch response body:', JSON.stringify(error.response.data));
+      console.error('Tranzak response body:', JSON.stringify(error.response.data));
       return respond(502, {
-        error: getFourPochErrorMessage(error)
+        error: getTranzakErrorMessage(error)
       }, headers);
     }
     return respond(400, {
@@ -145,7 +154,7 @@ function escapeEmailHtml(value) {
   }[character]));
 }
 
-async function getOrCreateFourPochPayment({ order, checkoutReference, customerName, customerPhone, customerEmail }) {
+async function getOrCreateTranzakPayment({ order, checkoutReference, customerName, customerPhone, customerEmail, paymentMethod = 'moncash' }) {
   const { data: existing, error: lookupError } = await supabase.from('marketplace_payments')
     .select('provider_transaction_id,provider_checkout_url,payment_status')
     .eq('order_group_id', order.order_group_id)
@@ -153,7 +162,7 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
   if (lookupError) throw lookupError;
   if (!existing) throw new Error('Order payment record was not found.');
   if (existing.payment_status === 'paid') {
-    return { provider: '4poch', payment_status: 'paid', payment_id: existing.provider_transaction_id };
+    return { provider: 'tranzak', payment_status: 'paid', payment_id: existing.provider_transaction_id };
   }
   if (existing.payment_status !== 'pending_payment') {
     throw new Error('Kòmand sa a deja soumèt oswa li pa disponib pou peman ankò.');
@@ -161,39 +170,66 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
 
   let previousPaymentId = existing.provider_transaction_id;
   if (previousPaymentId) {
-    const previousPayment = await getFourPochPayment(previousPaymentId);
-    if (isFourPochPaymentCompleted(previousPayment)) {
-      const verified = await confirmFourPochMarketplacePayment(
+    const isLegacyFourPoch = String(previousPaymentId).startsWith('boutique-piyay-')
+      || String(previousPaymentId).startsWith('4poch');
+    if (isLegacyFourPoch) {
+      const previousPayment = await getFourPochPayment(previousPaymentId);
+      if (isFourPochPaymentCompleted(previousPayment)) {
+        const verified = await confirmFourPochMarketplacePayment(
+          supabase,
+          order.order_group_id,
+          previousPaymentId
+        );
+        if (verified.payment_status === 'paid') {
+          return {
+            provider: '4poch',
+            payment_status: 'paid',
+            payment_id: previousPaymentId
+          };
+        }
+      }
+      if (!isFourPochPaymentRetryable(previousPayment)) {
+        const checkoutUrl = existing.provider_checkout_url;
+        if (checkoutUrl) {
+          return { provider: '4poch', payment_id: previousPaymentId, checkout_url: checkoutUrl };
+        }
+      }
+    } else {
+    const previousPayment = await getTranzakPayment(previousPaymentId);
+    if (isTranzakPaymentCompleted(previousPayment)) {
+      const verified = await confirmTranzakMarketplacePayment(
         supabase,
         order.order_group_id,
         previousPaymentId
       );
       if (verified.payment_status === 'paid') {
         return {
-          provider: '4poch',
+          provider: 'tranzak',
           payment_status: 'paid',
           payment_id: previousPaymentId
         };
       }
+      }
     }
-    if (!isFourPochPaymentRetryable(previousPayment)) {
-      const checkoutUrl = existing.provider_checkout_url || previousPayment.checkout_url;
-      if (!checkoutUrl) throw new Error('4Poch pa retounen lyen checkout pou peman sa a.');
+    if (!isTranzakPaymentRetryable(previousPayment)) {
+      const checkoutUrl = existing.provider_checkout_url || previousPayment.payment_url;
+      if (!checkoutUrl) throw new Error('Tranzak pa retounen lyen checkout pou peman sa a.');
       return {
-        provider: '4poch',
+        provider: 'tranzak',
         payment_id: previousPaymentId,
         checkout_url: checkoutUrl
       };
     }
   }
 
-  const newPayment = await createFourPochPayment({
+  const newPayment = await createTranzakPayment({
     amount: order.total_amount,
     orderId: order.order_group_id,
-    checkoutReference,
     customerName,
     customerPhone,
-    customerEmail
+    customerEmail,
+    paymentMethod: paymentMethod,
+    metadata: { checkout_reference: checkoutReference }
   });
   let updateQuery = supabase.from('marketplace_payments')
     .update({
@@ -212,19 +248,19 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
   if (updateError) throw updateError;
 
   if (updated?.provider_transaction_id === newPayment.payment_id) {
-    const verified = await confirmFourPochMarketplacePayment(
+    const verified = await confirmTranzakMarketplacePayment(
       supabase,
       order.order_group_id,
       newPayment.payment_id
     );
     if (verified.payment_status === 'paid') {
       return {
-        provider: '4poch',
+        provider: 'tranzak',
         payment_status: 'paid',
         payment_id: newPayment.payment_id
       };
     }
-    return { ...newPayment, provider: '4poch' };
+    return { ...newPayment, provider: 'tranzak' };
   }
 
   const { data: saved, error: savedError } = await supabase.from('marketplace_payments')
@@ -234,12 +270,12 @@ async function getOrCreateFourPochPayment({ order, checkoutReference, customerNa
   if (savedError) throw savedError;
   if (saved?.provider_transaction_id && saved.provider_checkout_url) {
     return {
-      provider: '4poch',
+      provider: 'tranzak',
       payment_id: saved.provider_transaction_id,
       checkout_url: saved.provider_checkout_url
     };
   }
-  throw new Error('4Poch peman an te kreye, men referans li pa t ka sove.');
+  throw new Error('Tranzak peman an te kreye, men referans li pa t ka sove.');
 }
 
 async function getIdentity(authorization = '') {
