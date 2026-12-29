@@ -2001,7 +2001,8 @@
             supplierFeeRates = null;
             console.error('Pa t ka chaje tarif yo pou estimasyon pri machann nan:', error);
         }
-        let { data: prods, error: productsError } = await supD.from('user_products').select('*').eq('seller_id', currentUser.id);
+        let { data: prods, error: productsError } = await supD.from('user_products').select('*')
+            .eq('seller_id', currentUser.id).is('archived_at', null);
         if (productsError) {
             console.error('Erè nan chaje pwodwi machann nan:', productsError);
             grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">⚠️</div><div class="empty-title"></div></div>';
@@ -2020,7 +2021,8 @@
         });
         const boostExpired = await clearExpiredBoosts(prods);
         if (boostExpired) {
-            const { data: refreshed, error: refreshError } = await supD.from('user_products').select('*').eq('seller_id', currentUser.id);
+            const { data: refreshed, error: refreshError } = await supD.from('user_products').select('*')
+                .eq('seller_id', currentUser.id).is('archived_at', null);
             if (refreshError) console.error('Erè nan rechaje pwodwi machann nan:', refreshError);
             else prods = refreshed;
         }
@@ -2136,21 +2138,48 @@
     }
 
     async function deleteProduct(id) {
-        if (confirm("Efase?")) {
-            console.log('Tentative de suppression produit:', id);
-            try {
-                const { error } = await supD.from('user_products').delete().eq('id', id);
-                if (error) {
-                    console.error('Erreur suppression produit:', error);
-                    alert('❌ Erè nan efasman: ' + error.message);
-                } else {
-                    console.log('Produit supprimé avec succès');
-                    loadAll();
-                }
-            } catch (err) {
-                console.error('Erreur catch:', err);
-                alert('❌ Erè: ' + err.message);
+        const confirmed = confirm(
+            "Retire pwodwi sa a nan boutik la? Si gen kòmand ki deja mare ak li, n ap konsève istwa kòmand yo."
+        );
+        if (!confirmed) return;
+
+        try {
+            const { data: deletedProduct, error } = await supD.from('user_products').delete()
+                .eq('id', id)
+                .eq('seller_id', currentUser.id)
+                .select('id')
+                .maybeSingle();
+            if (!error && deletedProduct) {
+                await loadAll();
+                return;
             }
+            if (!error) throw new Error('Pwodwi a pa jwenn oswa ou pa gen dwa efase li.');
+
+            if (error.code !== '23503') throw error;
+
+            const { data: archivedProduct, error: archiveError } = await supD.from('user_products')
+                .update({
+                    archived_at: new Date().toISOString(),
+                    is_approved: false,
+                    stock: 0,
+                    is_boosted: false,
+                    boost_expires_at: null,
+                    is_flash_sale: false,
+                    flash_start_at: null
+                })
+                .eq('id', id)
+                .eq('seller_id', currentUser.id)
+                .is('archived_at', null)
+                .select('id')
+                .maybeSingle();
+            if (archiveError) throw archiveError;
+            if (!archivedProduct) throw new Error('Pwodwi a pa jwenn oswa li deja retire.');
+
+            alert('✅ Pwodwi a retire nan boutik la. Nou kenbe l nan baz la pou konsève istwa kòmand yo.');
+            await loadAll();
+        } catch (err) {
+            console.error('Erè nan efasman oswa achivaj pwodwi a:', err);
+            alert('❌ Erè nan efasman: ' + err.message);
         }
     }
 
