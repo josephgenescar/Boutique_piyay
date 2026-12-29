@@ -117,21 +117,13 @@ Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif
 
 ## Etap pou abònman imel kliyan yo
 
-Fòm abònman an nan pye paj la mande kliyan an bay konsantman klè epi konfime adrès li nan imel. Adrès la antre nan lis maketing la sèlman apre kliyan an klike lyen Brevo voye a. Pa ajoute kliyan kòmand yo oswa moun ki aktive push yo nan lis maketing sa a otomatikman.
+Fòm abònman an nan pye paj la mande kliyan an bay konsantman klè, epi fonksyon Netlify la anrejistre adrès la dirèkteman nan tablo Supabase `newsletter_subscriptions`. Abònman an vin aktif touswit apre kliyan an soumèt fòm nan; pa gen imèl konfimasyon, lis Brevo, ni kont Supabase Auth ki kreye. Pa ajoute kliyan kòmand yo oswa moun ki aktive push yo nan lis maketing sa a otomatikman.
 
-1. Nan Brevo, kreye yon lis apa pou moun ki dakò resevwa nouvèl ak òf. Pa sèvi ak lis imèl tranzaksyonèl machann/admin yo.
-2. Kreye yon modèl imèl **double opt-in**. Mete lyen konfimasyon an nan bouton oswa lyen modèl la avèk valè Brevo `{{ params.DOIurl }}`. Verifye modèl la nan Brevo anvan lansman.
-3. Kouri `supabase-migration-newsletter-subscription.sql` nan Supabase SQL Editor. Li kreye yon limitè tantativ pou adrès/IP ak yon rejis `newsletter_subscriptions` ki lye itilizatè Supabase ak estati abònman Brevo a. Sèl fonksyon Netlify ki sèvi ak service-role ka mete rejis sa yo.
-4. Mete varyab sa yo nan Netlify, san mete API key la nan kòd navigatè:
-   - `BREVO_API_KEY`
-   - `BREVO_NEWSLETTER_LIST_ID` (ID lis maketing ou kreye a)
-   - `BREVO_DOI_TEMPLATE_ID` (ID modèl double opt-in la)
-   - `BREVO_DOI_REDIRECT_URL` (pa egzanp `https://boutiquepiyay.com/newsletter-confirmed.html`)
-   - `NEWSLETTER_RATE_LIMIT_SECRET` (opsyonèl; si li pa la, fonksyon an sèvi ak kle service-role la pou hache idantifyan limitè yo)
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, ak `SITE_ORIGIN` jan etap push yo eksplike pi wo a
-5. Redeploy sit la ak fonksyon yo. Fè yon tès ak yon adrès ou kontwole: ranpli fòm nan, klike lyen konfimasyon an, verifye adrès la parèt kòm konfime nan bon lis Brevo a, epi teste lyen dezabònman Brevo a.
+1. Kouri `supabase-migration-newsletter-subscription.sql` nan Supabase SQL Editor. Li kreye tablo `newsletter_subscriptions` ak limitè tantativ pou adrès/IP. Sèl fonksyon Netlify ki sèvi ak service-role ka ekri nan tablo sa yo.
+2. Nan Netlify, konfigire `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `NEWSLETTER_RATE_LIMIT_SECRET` (opsyonèl; kle service-role la sèvi kòm sekrè limitè si sa a pa la). Pa mete service-role key la nan navigatè oswa nan Git.
+3. Redeploy sit la ak fonksyon yo. Fè yon tès ak yon adrès ou kontwole: ranpli fòm nan, verifye mesaj siksè a parèt, epi tcheke adrès la nan `newsletter_subscriptions` ak estati `confirmed`.
 
-Si kliyan an pa konfime imel la, abònman maketing lan pa fini. Paj `newsletter-confirmed.html` la se paj Brevo louvri apre konfimasyon an.
+Brevo rete disponib pou lòt imèl sistèm yo, tankou avi notifikasyon. Li pa patisipe nan enskripsyon bilten kliyan yo.
 
 Brevo pa ranplase Web Push/VAPID nan solisyon sa a. Se de chanèl separe: push pou alèt telefòn; Brevo pou imèl tranzaksyonèl. Voye SMS atravè Brevo ta mande yon lòt chwa sou pri, nimewo moun k ap voye a, ak konsantman kliyan; li pa aktive pa migrasyon sa a.
 

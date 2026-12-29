@@ -32,32 +32,6 @@
     if (prompt?.open) prompt.close();
   }
 
-  async function applyAuthenticatedEmail() {
-    const client = window.supabaseAuth || window.supabaseMain;
-    if (!client?.auth) return null;
-    try {
-      const { data: { session } } = await client.auth.getSession();
-      const email = session?.user?.email?.trim().toLowerCase();
-      if (!email) return null;
-      forms.forEach((form) => {
-        const emailInput = form.querySelector('input[name="email"]');
-        if (emailInput) {
-          emailInput.value = email;
-          emailInput.readOnly = true;
-        }
-      });
-      return session.access_token;
-    } catch (error) {
-      console.error("Unable to identify authenticated newsletter email:", error);
-      return null;
-    }
-  }
-
-  let authenticatedAccessToken = null;
-  applyAuthenticatedEmail().then((token) => {
-    authenticatedAccessToken = token;
-  });
-
   function shouldPrompt() {
     if (safeStorageGet(submittedKey) === "true") return false;
     const dismissedUntil = Number(safeStorageGet(dismissedKey) || 0);
@@ -81,10 +55,9 @@
       submitButton.disabled = true;
       submitButton.textContent = translate(
         "footer.newsletter_submitting",
-        "N ap voye imel konfimasyon an...",
+        "N ap anrejistre abònman an...",
       );
       try {
-        authenticatedAccessToken = await applyAuthenticatedEmail();
         const response = await fetch("/.netlify/functions/newsletter-subscribe", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -92,7 +65,6 @@
             email: emailInput.value,
             consent: consentInput.checked,
             website: honeypotInput.value,
-            access_token: authenticatedAccessToken || undefined,
           }),
         });
         const result = await response.json().catch(() => ({}));
@@ -111,7 +83,7 @@
 
         status.textContent = translate(
           "footer.newsletter_success",
-          "Tcheke bwat imel ou pou konfime abònman an.",
+          "Mèsi! Adrès imel ou anrejistre pou nouvèl ak òf Boutique Piyay.",
         );
         status.dataset.state = "success";
         safeStorageSet(submittedKey, "true");

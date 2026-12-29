@@ -191,11 +191,11 @@
     "newsletter_submit": "Abòne ak imel",
     "newsletter_prompt_close": "Fèmen fenèt abònman an",
     "newsletter_prompt_later": "Petèt pita",
-    "newsletter_submitting": "N ap voye imel konfimasyon an...",
-    "newsletter_success": "Tcheke bwat imel ou epi klike sou lyen konfimasyon an pou fini abònman an.",
+    "newsletter_submitting": "N ap anrejistre abònman an...",
+    "newsletter_success": "Mèsi! Adrès imel ou anrejistre pou nouvèl ak òf Boutique Piyay.",
     "newsletter_error": "Nou pa t ka kòmanse abònman an. Tanpri verifye imel la epi eseye ankò.",
-    "newsletter_confirmed_title": "Abònman an konfime",
-    "newsletter_confirmed_text": "Mèsi! W ap resevwa nouvèl sou nouvo pwodwi ak òf Boutique Piyay. Ou ka dezabòne nenpòt lè nan imel nou yo."
+    "newsletter_confirmed_title": "Abònman an anrejistre",
+    "newsletter_confirmed_text": "Mèsi! Adrès imel ou anrejistre pou nouvèl ak òf Boutique Piyay."
   },
   "index": {
     "flash_title": "⚡ Vante Flash",

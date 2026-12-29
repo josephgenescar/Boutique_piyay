@@ -191,11 +191,11 @@
     "newsletter_submit": "M’abonner par e-mail",
     "newsletter_prompt_close": "Fermer la fenêtre d’inscription",
     "newsletter_prompt_later": "Peut-être plus tard",
-    "newsletter_submitting": "Envoi de l’e-mail de confirmation...",
-    "newsletter_success": "Consultez votre boîte e-mail et cliquez sur le lien de confirmation pour finaliser l’inscription.",
+    "newsletter_submitting": "Enregistrement de votre inscription...",
+    "newsletter_success": "Merci ! Votre adresse e-mail est enregistrée pour recevoir les nouveautés et offres de Boutique Piyay.",
     "newsletter_error": "Impossible de démarrer l’inscription. Vérifiez l’adresse e-mail et réessayez.",
-    "newsletter_confirmed_title": "Inscription confirmée",
-    "newsletter_confirmed_text": "Merci ! Vous recevrez les nouveautés et offres de Boutique Piyay. Vous pouvez vous désabonner à tout moment depuis nos e-mails."
+    "newsletter_confirmed_title": "Inscription enregistrée",
+    "newsletter_confirmed_text": "Merci ! Votre adresse e-mail est enregistrée pour recevoir les nouveautés et offres de Boutique Piyay."
   },
   "index": {
     "flash_title": "⚡ Vente Flash",
