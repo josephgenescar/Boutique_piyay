@@ -1132,7 +1132,10 @@ title: Sant Kontwòl Total - Boutique Piyay
   async function loadAdminData() {
     try {
       const { data: users }  = await supA.from('profiles').select('*');
-      const { data: prods }  = await supA.from('user_products').select('*');
+      const { data: prods, error: productsError } = await supA.from('user_products')
+        .select('*')
+        .is('archived_at', null);
+      if (productsError) throw productsError;
       const { data: orders } = await supA.from('orders').select('*');
       const { data: notifications } = await supA.from('admin_notifications').select('*').order('created_at', { ascending: false });
       const { data: promotions, error: promotionsError } = await supA.from('product_promotions')
@@ -1317,18 +1320,41 @@ title: Sant Kontwòl Total - Boutique Piyay
 
     try {
       console.log('Deleting product:', id);
-      const { error } = await supA.from('user_products').delete().eq('id', id);
-      if (error) {
-        console.error('Error deleting product:', error);
-        throw new Error(error.message || 'Failed to delete product');
+      const { data: deletedProduct, error } = await supA.from('user_products')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+      if (!error && deletedProduct) {
+        showToast('🗑️ Pwodwi efase', 'success');
+        await loadAdminData();
+        return;
       }
+      if (!error) throw new Error('Pwodwi a pa jwenn oswa ou pa gen dwa efase li.');
+      if (error.code !== '23503') throw error;
 
-      console.log('Product deleted successfully');
-      showToast('🗑️ Pwodwi efase', 'success');
-      loadAdminData();
+      const { data: archivedProduct, error: archiveError } = await supA.from('user_products')
+        .update({
+          archived_at: new Date().toISOString(),
+          is_approved: false,
+          stock: 0,
+          is_boosted: false,
+          boost_expires_at: null,
+          is_flash_sale: false,
+          flash_start_at: null
+        })
+        .eq('id', id)
+        .is('archived_at', null)
+        .select('id')
+        .maybeSingle();
+      if (archiveError) throw archiveError;
+      if (!archivedProduct) throw new Error('Pwodwi a pa jwenn oswa li deja retire.');
+
+      showToast('✅ Pwodwi a retire nan lis la. Nou kenbe l pou konsève istwa kòmand yo.', 'success');
+      await loadAdminData();
     } catch (error) {
       console.error('Delete product error:', error);
-      showToast('❌ ' + error.message, 'error');
+      showToast(`❌ Erè pandan efasman an: ${error.message}`, 'error');
     }
   }
 
