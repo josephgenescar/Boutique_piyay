@@ -2,6 +2,7 @@ const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const { getPaymentProvider } = require('./_payment-provider');
 const { calculateOrderFundAllocation } = require('./_fund-allocation');
+const { calculatePayoutFee } = require('./_marketplace-fees');
 const { sendTransactionalEvent, getProfileEmails } = require('./_transactional-event-email');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
@@ -218,10 +219,19 @@ exports.handler = async (event) => {
     }
 
     if (action === 'save-settings') {
-      const allowed = ['moncash_number', 'moncash_qr_url', 'natcash_number', 'natcash_qr_url', 'payment_expiry_hours', 'refund_hold_days', 'minimum_payout', 'default_commission_rate', 'default_affiliate_rate'];
+      const allowed = [
+        'moncash_number', 'moncash_qr_url', 'natcash_number', 'natcash_qr_url',
+        'payment_expiry_hours', 'refund_hold_days', 'minimum_payout',
+        'default_commission_rate', 'default_affiliate_rate',
+        'tranzak_collection_fee_rate', 'moncash_withdrawal_fee_rate', 'natcash_withdrawal_fee_rate'
+      ];
       const update = {};
       for (const key of allowed) if (body.settings?.[key] !== undefined) update[key] = body.settings[key];
-      for (const key of ['payment_expiry_hours', 'refund_hold_days', 'minimum_payout', 'default_commission_rate', 'default_affiliate_rate']) {
+      for (const key of [
+        'payment_expiry_hours', 'refund_hold_days', 'minimum_payout',
+        'default_commission_rate', 'default_affiliate_rate',
+        'tranzak_collection_fee_rate', 'moncash_withdrawal_fee_rate', 'natcash_withdrawal_fee_rate'
+      ]) {
         if (update[key] !== undefined && !Number.isFinite(Number(update[key]))) return respond(400, { error: `Invalid ${key}` }, headers);
         if (update[key] !== undefined) update[key] = Number(update[key]);
       }
@@ -229,6 +239,11 @@ exports.handler = async (event) => {
       if (update.refund_hold_days !== undefined && (update.refund_hold_days < 0 || update.refund_hold_days > 90)) return respond(400, { error: 'Refund hold must be between 0 and 90 days' }, headers);
       if (update.minimum_payout !== undefined && update.minimum_payout < 0) return respond(400, { error: 'Minimum payout cannot be negative' }, headers);
       if (['default_commission_rate', 'default_affiliate_rate'].some((key) => update[key] !== undefined && (update[key] < 0 || update[key] > 1))) return respond(400, { error: 'Commission rates must be between 0 and 100 percent' }, headers);
+      if ([
+        'tranzak_collection_fee_rate', 'moncash_withdrawal_fee_rate', 'natcash_withdrawal_fee_rate'
+      ].some((key) => update[key] !== undefined && (update[key] < 0 || update[key] > 1))) {
+        return respond(400, { error: 'Marketplace fee rates must be between 0 and 100 percent' }, headers);
+      }
       update.updated_at = new Date().toISOString();
       update.updated_by = identity.user.id;
       const { error } = await supabase.from('payment_settings').update(update).eq('id', true);
@@ -263,7 +278,8 @@ async function getRequest(event, headers) {
   const params = event.queryStringParameters || {};
   if (params.view === 'instructions') {
     const { data, error } = await supabase.from('payment_settings')
-      .select('moncash_number,moncash_qr_url,natcash_number,natcash_qr_url,payment_expiry_hours,refund_hold_days,minimum_payout').eq('id', true).single();
+      .select('moncash_number,moncash_qr_url,natcash_number,natcash_qr_url,payment_expiry_hours,refund_hold_days,minimum_payout,tranzak_collection_fee_rate,moncash_withdrawal_fee_rate,natcash_withdrawal_fee_rate')
+      .eq('id', true).single();
     if (error) throw error;
     return respond(200, { settings: data }, headers);
   }
@@ -273,14 +289,22 @@ async function getRequest(event, headers) {
   if (params.view === 'supplier') {
     const { data: profile } = await supabase.from('profiles').select('role,is_active_seller').eq('id', identity.user.id).maybeSingle();
     if (profile?.role !== 'seller' || profile.is_active_seller !== true) return respond(403, { error: 'Active supplier account required' }, headers);
-    const [{ data: balance }, { data: payoutSettings }, { data: payouts }, { data: sales }, { data: paymentSettings }] = await Promise.all([
+    const [{ data: balance }, { data: payoutSettings }, { data: payouts }, { data: sales }, { data: paymentSettings, error: paymentSettingsError }] = await Promise.all([
       supabase.from('supplier_balances').select('*').eq('supplier_id', identity.user.id).maybeSingle(),
       supabase.from('supplier_payout_settings').select('method,account_name,account_number').eq('supplier_id', identity.user.id).maybeSingle(),
       supabase.from('payout_requests').select('*').eq('supplier_id', identity.user.id).order('requested_at', { ascending: false }).limit(50),
-      supabase.from('order_items').select('id,order_id,order_group_id,product_id,quantity,unit_price,line_total,commission_amount,supplier_net,item_status,created_at').eq('supplier_id', identity.user.id).order('created_at', { ascending: false }).limit(100),
-      supabase.from('payment_settings').select('minimum_payout').eq('id', true).single()
+      supabase.from('order_items').select('id,order_id,order_group_id,product_id,quantity,unit_price,line_total,commission_amount,affiliate_amount,affiliate_rate,payment_processing_fee_rate,payment_processing_fee,supplier_net,item_status,created_at').eq('supplier_id', identity.user.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('payment_settings').select('minimum_payout,tranzak_collection_fee_rate,moncash_withdrawal_fee_rate,natcash_withdrawal_fee_rate').eq('id', true).single()
     ]);
-    return respond(200, { balance: balance || { pending_balance: 0, available_balance: 0, total_paid_out: 0 }, payout_settings: payoutSettings, payouts: payouts || [], sales: sales || [], minimum_payout: Number(paymentSettings?.minimum_payout || 100) }, headers);
+    if (paymentSettingsError) throw paymentSettingsError;
+    return respond(200, {
+      balance: balance || { pending_balance: 0, available_balance: 0, total_paid_out: 0 },
+      payout_settings: payoutSettings,
+      payouts: payouts || [],
+      sales: sales || [],
+      minimum_payout: Number(paymentSettings?.minimum_payout || 100),
+      fee_rates: paymentSettings
+    }, headers);
   }
   if (params.view === 'affiliate') {
     const account = await getAffiliateAccount(supabase, identity.user.id);
@@ -297,7 +321,7 @@ async function getRequest(event, headers) {
       supabase.from('affiliate_payout_settings').select('method,account_name,account_number').eq('affiliate_id', affiliate.id).maybeSingle(),
       supabase.from('payout_requests').select('*').eq('affiliate_id', affiliate.id).order('requested_at', { ascending: false }).limit(50),
       supabase.from('affiliate_click_visitors').select('affiliate_id', { count: 'exact', head: true }).eq('affiliate_id', affiliate.id),
-      supabase.from('payment_settings').select('minimum_payout').eq('id', true).single()
+      supabase.from('payment_settings').select('minimum_payout,tranzak_collection_fee_rate,moncash_withdrawal_fee_rate,natcash_withdrawal_fee_rate').eq('id', true).single()
     ]);
     const dashboardQueryError = [
       ['affiliate balance', balanceError],
@@ -339,6 +363,7 @@ async function getRequest(event, headers) {
       balance: balance || { pending_balance: 0, available_balance: 0, total_paid_out: 0 },
       payout_settings: payoutSettings,
       payouts: payouts || [],
+      fee_rates: paymentSettings,
       transactions: transactions.slice(0, 50),
       total_commission: totalCommission,
       pending_withdrawal: pendingWithdrawal,
@@ -491,15 +516,32 @@ async function getRequest(event, headers) {
       totals.available_balance += balance.available_balance;
       totals.total_paid_out += balance.total_paid_out;
     }
-    const enrichPayout = (payout) => {
+    const enrichPayout = (payout, estimateMissingFee = false) => {
       const isAffiliate = payout.account_type === 'affiliate';
       const affiliate = isAffiliate ? affiliateAccountsById.get(payout.affiliate_id) : null;
       const profile = isAffiliate
         ? affiliateProfilesById.get(affiliate?.user_id)
         : supplierProfilesById.get(payout.supplier_id);
       const balance = getAccountBalance(isAffiliate ? 'affiliate' : 'supplier', isAffiliate ? payout.affiliate_id : payout.supplier_id);
+      const hasFeeSnapshot = payout.withdrawal_fee_amount !== null
+        && payout.withdrawal_fee_amount !== undefined
+        && payout.net_amount !== null
+        && payout.net_amount !== undefined;
+      const payoutFee = hasFeeSnapshot
+        ? {
+          rate: payout.withdrawal_fee_rate === null ? null : Number(payout.withdrawal_fee_rate),
+          fee: Number(payout.withdrawal_fee_amount),
+          net: Number(payout.net_amount)
+        }
+        : estimateMissingFee && ['requested', 'approved'].includes(payout.status)
+          ? calculatePayoutFee(payout.amount, payout.method, settings)
+          : { rate: null, fee: null, net: null };
       return {
         ...payout,
+        withdrawal_fee_rate: payoutFee.rate,
+        withdrawal_fee_amount: payoutFee.fee,
+        net_amount: payoutFee.net,
+        withdrawal_fee_is_estimate: !hasFeeSnapshot && payoutFee.fee !== null,
         owner_name: profile?.full_name || profile?.shop_name || profile?.email || null,
         owner_email: profile?.email || null,
         shop_name: profile?.shop_name || null,
@@ -508,8 +550,8 @@ async function getRequest(event, headers) {
         total_paid_out: Number(balance?.total_paid_out || 0)
       };
     };
-    const detailedPayouts = payouts.map(enrichPayout);
-    const detailedPayoutHistory = (payoutHistory || []).map(enrichPayout);
+    const detailedPayouts = payouts.map((payout) => enrichPayout(payout, true));
+    const detailedPayoutHistory = (payoutHistory || []).map((payout) => enrichPayout(payout));
     for (const payout of detailedPayouts) {
       const totals = payoutTotals[payout.account_type];
       if (!totals) continue;
@@ -656,7 +698,7 @@ async function getAdminOrderTracking(params, headers) {
       .select('id,order_id,supplier_id,storage_path,mime_type,status,submitted_at,resolved_by,resolved_at,rejection_reason')
       .in('order_id', orderIds).order('submitted_at', { ascending: false }),
     supabase.from('order_items')
-      .select('id,order_id,product_id,quantity,unit_price,line_total,commission_amount,commission_allocation_model,supplier_net,affiliate_amount')
+      .select('id,order_id,product_id,quantity,unit_price,line_total,commission_amount,commission_allocation_model,supplier_net,affiliate_amount,payment_processing_fee_rate,payment_processing_fee')
       .in('order_id', orderIds),
     supabase.from('audit_log')
       .select('actor_id,action,entity_type,entity_id,details,created_at')
@@ -945,7 +987,7 @@ async function getMarketplacePaymentAttribution(database, orderGroupIds) {
   const [{ data: orders, error: ordersError }, { data: items, error: itemsError }] = await Promise.all([
     database.from('orders').select('id,order_group_id,seller_id,customer_name,customer_phone').in('order_group_id', orderGroupIds),
     database.from('order_items')
-      .select('id,order_id,order_group_id,product_id,supplier_id,quantity,line_total,supplier_net,affiliate_id,affiliate_amount')
+      .select('id,order_id,order_group_id,product_id,supplier_id,quantity,line_total,supplier_net,affiliate_id,affiliate_amount,payment_processing_fee_rate,payment_processing_fee')
       .in('order_group_id', orderGroupIds)
   ]);
   if (ordersError) throw new Error(`Pa kapab idantifye machann kòmand yo: ${ordersError.message}`);
@@ -1013,15 +1055,22 @@ async function getMarketplacePaymentAttribution(database, orderGroupIds) {
         group.sellers.set(sellerId, {
           name: seller?.shop_name || seller?.full_name || 'Boutik san non',
           supplier_net: 0,
+          payment_processing_fee_rate: 0,
+          payment_processing_fee: 0,
           products: []
         });
       }
       const sellerDetail = group.sellers.get(sellerId);
       sellerDetail.supplier_net += Number(item.supplier_net || 0);
+      sellerDetail.payment_processing_fee_rate = Number(item.payment_processing_fee_rate || 0);
+      sellerDetail.payment_processing_fee += Number(item.payment_processing_fee || 0);
       sellerDetail.products.push({
         title,
         quantity: Number(item.quantity || 0),
-        supplier_net: Number(item.supplier_net || 0)
+        gross: Number(item.line_total || 0),
+        supplier_net: Number(item.supplier_net || 0),
+        payment_processing_fee_rate: Number(item.payment_processing_fee_rate || 0),
+        payment_processing_fee: Number(item.payment_processing_fee || 0)
       });
     }
 

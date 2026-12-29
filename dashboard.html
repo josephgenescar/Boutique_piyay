@@ -981,15 +981,16 @@
                             <label class="form-label" for="payout-method">Metòd retrè</label>
                             <select class="form-input" id="payout-method">
                                 <option value="moncash">MonCash</option>
+                                <option value="natcash">NatCash</option>
                             </select>
                         </div>
-                        <p class="payout-method-note">Pou kounye a, retrè yo disponib sèlman sou MonCash. Si w te anrejistre yon lòt metòd anvan, antre enfòmasyon MonCash ou epi sove yo ankò.</p>
+                        <p class="payout-method-note">Frè retrè a dedui nan montan brit ou mande a. Ekran an ap montre pousantaj la, frè estime a ak montan nèt ou ap resevwa anvan ou voye demann lan.</p>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-name">Non sou kont MonCash lan</label>
+                            <label class="form-label" for="payout-account-name">Non sou kont peman an</label>
                             <input class="form-input" id="payout-account-name" maxlength="120" autocomplete="name" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-number">Nimewo telefòn MonCash</label>
+                            <label class="form-label" for="payout-account-number">Nimewo kont oswa telefòn</label>
                             <input class="form-input" id="payout-account-number" maxlength="120" autocomplete="off" required>
                         </div>
                         <button class="wallet-btn secondary payout-save-button" type="button" onclick="savePayoutSettings()">Sove enfòmasyon peman</button>
@@ -997,10 +998,11 @@
                     <div class="payout-request">
                         <h3 class="payout-section-title">Mande yon retrè</h3>
                         <div class="form-group">
-                            <label class="form-label" for="payout-request-amount">Montan (HTG)</label>
+                            <label class="form-label" for="payout-request-amount">Montan brit pou mande (HTG)</label>
                             <input class="form-input" id="payout-request-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
                         </div>
                         <p id="supplier-minimum-payout" class="payout-request-hint"></p>
+                        <p id="supplier-payout-fee-preview" class="payout-request-hint" aria-live="polite">Antre montan an pou wè estimasyon frè ak montan nèt la.</p>
                         <button class="wallet-btn primary" type="button" onclick="requestSupplierPayout()">Voye demann retrè</button>
                     </div>
                 </div>
@@ -1236,6 +1238,7 @@
     let selectedProdId = null;
     let supplierMinimumPayout = 100;
     let supplierAvailableBalance = 0;
+    let supplierFeeRates = null;
     const ORDERS_PER_PAGE = 10;
     let ordersPage = 1;
     let ordersTotalCount = 0;
@@ -1395,8 +1398,10 @@
         const enabled = document.getElementById(`affiliate-enabled-${productId}`).checked;
         const rateInput = document.getElementById(`affiliate-rate-${productId}`);
         const ratePercent = Number(rateInput.value);
-        if (enabled && (!Number.isInteger(ratePercent) || ratePercent < 1 || ratePercent > 100)) {
-            alert('Pousantaj afilye a dwe ant 1% ak 100%.');
+        const collectionRate = Number(supplierFeeRates?.tranzak_collection_fee_rate);
+        const maxAffiliateRate = Number.isFinite(collectionRate) ? Math.floor((1 - collectionRate) * 100) : 0;
+        if (enabled && (!Number.isInteger(ratePercent) || ratePercent < 1 || ratePercent > maxAffiliateRate)) {
+            alert(`Pousantaj afilye a dwe ant 1% ak ${maxAffiliateRate}% pou frè peman an pa fè balans machann nan vin negatif.`);
             return;
         }
         try {
@@ -1987,6 +1992,15 @@
 
     async function loadAll() {
         const grid = document.getElementById('prods-grid');
+        try {
+            const response = await fetch('/.netlify/functions/marketplace-payments?view=instructions');
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Frè peman yo pa disponib.');
+            supplierFeeRates = result.settings;
+        } catch (error) {
+            supplierFeeRates = null;
+            console.error('Pa t ka chaje tarif yo pou estimasyon pri machann nan:', error);
+        }
         let { data: prods, error: productsError } = await supD.from('user_products').select('*').eq('seller_id', currentUser.id);
         if (productsError) {
             console.error('Erè nan chaje pwodwi machann nan:', productsError);
@@ -2018,6 +2032,16 @@
                 const promotionInProgress = promotion && ['creating', 'pending'].includes(promotion.status);
                 const pendingPromotion = promotion?.status === 'pending';
                 const ratePercent = Math.round(Number(p.affiliate_commission_rate || 0) * 100);
+                const grossCents = Math.round(Number(p.price || 0) * 100);
+                const affiliateCents = p.affiliate_enabled ? Math.round(grossCents * Number(p.affiliate_commission_rate || 0)) : 0;
+                const collectionRate = Number(supplierFeeRates?.tranzak_collection_fee_rate);
+                const feeCents = Number.isFinite(collectionRate) ? Math.round(grossCents * collectionRate) : null;
+                const sellerCents = feeCents === null ? null : grossCents - affiliateCents - feeCents;
+                const maxAffiliateRate = Number.isFinite(collectionRate) ? Math.floor((1 - collectionRate) * 100) : 95;
+                const collectionPercent = Number.isFinite(collectionRate) ? (collectionRate * 100).toLocaleString('fr-FR') : '—';
+                const sellerNetPreview = sellerCents === null || sellerCents < 0
+                    ? 'Estimasyon frè pa disponib; verifye tarif yo oswa pousantaj la.'
+                    : `Afilye ${((affiliateCents) / 100).toLocaleString('fr-FR')} HTG · Frè peman ${collectionPercent}% (${((feeCents) / 100).toLocaleString('fr-FR')} HTG) · Machann rete ak ${((sellerCents) / 100).toLocaleString('fr-FR')} HTG avan retrè.`;
 
                 return `
                 <div class="prod-card">
@@ -2039,7 +2063,8 @@
                     </div>
                     <div class="product-monetization">
                         <label><input id="affiliate-enabled-${p.id}" type="checkbox" ${p.affiliate_enabled ? 'checked' : ''} ${activePromotion || promotionInProgress ? 'disabled' : ''}> Pèmèt afilye vann pwodwi sa a</label>
-                        <label>Pousantaj afilye: <input id="affiliate-rate-${p.id}" type="number" min="1" max="100" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
+                        <label>Pousantaj afilye: <input id="affiliate-rate-${p.id}" type="number" min="1" max="${maxAffiliateRate}" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
+                        <div class="product-promotion-state">${sellerNetPreview}</div>
                         <div class="product-monetization-actions">
                             <button type="button" onclick="saveProductAffiliateSettings('${p.id}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>Sove afilyasyon</button>
                             ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${p.id}', this)">Mete sou akèy — 500 HTG / 14 jou (Tranzak)</button>` : ''}
@@ -2218,6 +2243,7 @@
         try {
             const data = await sellerFinanceRequest('/.netlify/functions/marketplace-payments?view=supplier');
             const balance = data.balance || {};
+            supplierFeeRates = data.fee_rates || null;
             const format = (amount) => `${Number(amount || 0).toLocaleString()} HTG`;
             const payouts = Array.isArray(data.payouts) ? data.payouts : [];
             const sales = Array.isArray(data.sales) ? data.sales : [];
@@ -2234,11 +2260,11 @@
             document.getElementById('payout-request-amount').max = String(supplierAvailableBalance);
             document.getElementById('supplier-minimum-payout').textContent = `Minimòm retrè: ${format(supplierMinimumPayout)} · Disponib: ${format(supplierAvailableBalance)}`;
             const payoutSettings = data.payout_settings;
-            document.getElementById('payout-method').value = 'moncash';
-            document.getElementById('payout-account-name').value =
-                payoutSettings?.method === 'moncash' ? payoutSettings.account_name || '' : '';
-            document.getElementById('payout-account-number').value =
-                payoutSettings?.method === 'moncash' ? payoutSettings.account_number || '' : '';
+            document.getElementById('payout-method').value =
+                ['moncash', 'natcash'].includes(payoutSettings?.method) ? payoutSettings.method : 'moncash';
+            document.getElementById('payout-account-name').value = payoutSettings?.account_name || '';
+            document.getElementById('payout-account-number').value = payoutSettings?.account_number || '';
+            updateSupplierPayoutEstimate();
             const paidSales = sales.filter((sale) => ['paid', 'shipped', 'delivered', 'completed'].includes(String(sale.item_status || '').toLowerCase()));
             const productIds = [...new Set(paidSales.map((sale) => sale.product_id).filter(Boolean))];
             let productsById = new Map();
@@ -2256,7 +2282,7 @@
                 const createdAt = new Date(sale.created_at);
                 const dateLabel = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('ht-HT');
                 return `<div class="finance-row">
-                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon afilye: ${format(sale.commission_amount)}</small></div>
+                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon afilye: ${format(sale.affiliate_amount)} · Frè peman ${(Number(sale.payment_processing_fee_rate || 0) * 100).toLocaleString('fr-FR')}%: ${format(sale.payment_processing_fee)}</small></div>
                     <span class="finance-row-amount">Nèt<br>${format(sale.supplier_net)}</span>
                 </div>`;
             }).join('') : '<p class="finance-empty">Pa gen vant peye pou kounye a.</p>';
@@ -2265,6 +2291,8 @@
                 const dateLabel = Number.isNaN(payoutDate.getTime()) ? 'Dat pa disponib' : payoutDate.toLocaleDateString('ht-HT');
                 const details = [
                     payout.method,
+                    payout.withdrawal_fee_amount == null ? '' : `Frè: ${format(payout.withdrawal_fee_amount)}`,
+                    payout.net_amount == null ? '' : `Nèt resevwa: ${format(payout.net_amount)}`,
                     payout.destination ? `Destinasyon: ${payout.destination}` : '',
                     payout.payment_reference ? `Referans: ${payout.payment_reference}` : '',
                     payout.note || ''
@@ -2285,6 +2313,28 @@
             return false;
         }
     }
+
+    function updateSupplierPayoutEstimate() {
+        const preview = document.getElementById('supplier-payout-fee-preview');
+        const amount = Number(document.getElementById('payout-request-amount')?.value);
+        const method = document.getElementById('payout-method')?.value;
+        if (!preview || !Number.isFinite(amount) || amount <= 0) {
+            if (preview) preview.textContent = 'Antre montan an pou wè estimasyon frè ak montan nèt la.';
+            return;
+        }
+        const rate = method === 'moncash'
+            ? Number(supplierFeeRates?.moncash_withdrawal_fee_rate)
+            : Number(supplierFeeRates?.natcash_withdrawal_fee_rate);
+        if (!Number.isFinite(rate)) {
+            preview.textContent = 'Frè retrè a pa disponib kounye a. Rafrechi paj la anvan ou mande retrè.';
+            return;
+        }
+        const fee = Math.round(Math.round(amount * 100) * rate) / 100;
+        preview.textContent = `Montan brit: ${amount.toLocaleString()} HTG · Frè ${method === 'moncash' ? 'MonCash' : 'NatCash'}: ${fee.toLocaleString()} HTG · Ou resevwa nèt: ${(amount - fee).toLocaleString()} HTG.`;
+    }
+
+    document.getElementById('payout-request-amount').addEventListener('input', updateSupplierPayoutEstimate);
+    document.getElementById('payout-method').addEventListener('change', updateSupplierPayoutEstimate);
 
     async function savePayoutSettings() {
         const status = document.getElementById('supplier-finance-status');

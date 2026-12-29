@@ -355,6 +355,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
   let sup = null;
   let referralLinkText = '';
   let activeAffiliateTab = 0;
+  let affiliateFeeRates = null;
   let toastTimer = null;
   const phrase = (ht, fr) => window.currentLang === 'fr' ? fr : ht;
 
@@ -464,6 +465,7 @@ description: Votre espace affilié privé — liens, commissions et paiements
 
   function renderAffiliateDashboard(container, finance, session) {
     const affiliate = finance.affiliate;
+    affiliateFeeRates = finance.fee_rates || null;
     const transactions = Array.isArray(finance.transactions) ? finance.transactions : [];
     const withdrawals = Array.isArray(finance.payouts) ? finance.payouts : [];
     referralLinkText = affiliate.referral_code;
@@ -654,9 +656,9 @@ description: Votre espace affilié privé — liens, commissions et paiements
               <div><span class="ad-payout-kicker">${phrase('Peman afilye', 'Paiement affilié')}</span><h3>${phrase('Mande yon retrè', 'Demander un retrait')}</h3></div>
             </div>
             <p class="ad-sub">${phrase('Minimòm', 'Minimum')}: ${formatCurrency(minimumPayout)} · ${phrase('Disponib', 'Disponible')}: ${formatCurrency(availableBalance)}</p>
-            <p class="ad-sub">${phrase('Pou kounye a, n ap trete retrè yo sou MonCash sèlman. Si w te sove yon lòt metòd anvan, antre enfòmasyon MonCash ou.', 'Pour le moment, les retraits sont traités uniquement par MonCash. Si vous aviez enregistré un autre moyen, saisissez vos coordonnées MonCash.')}</p>
+            <p class="ad-sub">${phrase('Frè retrè a dedui nan montan brit ou mande a. Ekran an ap montre frè estime a ak montan nèt ou ap resevwa.', 'Les frais de retrait sont déduits du montant brut demandé. Le montant des frais et le montant net estimé s’affichent avant la demande.')}</p>
             <form id="withdrawalForm" class="ad-form">
-              <label class="ad-field" for="withdrawalAmount">${phrase('Montan (HTG)', 'Montant (HTG)')}
+              <label class="ad-field" for="withdrawalAmount">${phrase('Montan brit pou mande (HTG)', 'Montant brut demandé (HTG)')}
                 <span class="ad-amount">
                   <input type="number" id="withdrawalAmount" min="${minimumPayout}" max="${availableBalance}" step="1" value="${canWithdraw ? minimumPayout : ''}" required>
                   <button type="button" class="ad-btn ad-btn-ghost" id="withdrawAll" ${canWithdraw ? '' : 'disabled'}>${phrase('Tout', 'Tout')}</button>
@@ -665,14 +667,16 @@ description: Votre espace affilié privé — liens, commissions et paiements
               <label class="ad-field" for="withdrawalMethod">${phrase('Metòd peman', 'Moyen de paiement')}
                 <select id="withdrawalMethod">
                   <option value="moncash">MonCash</option>
+                  <option value="natcash">NatCash</option>
                 </select>
               </label>
-              <label class="ad-field" for="withdrawalAccountName">${phrase('Non ki sou kont MonCash lan', 'Nom associé au compte MonCash')}
+              <label class="ad-field" for="withdrawalAccountName">${phrase('Non sou kont peman an', 'Nom associé au compte de paiement')}
                 <input type="text" id="withdrawalAccountName" maxlength="120" required>
               </label>
-              <label class="ad-field" for="withdrawalNumber"><span id="withdrawalDestinationLabel">${phrase('Nimewo telefòn MonCash', 'Numéro de téléphone MonCash')}</span>
+              <label class="ad-field" for="withdrawalNumber"><span id="withdrawalDestinationLabel">${phrase('Nimewo kont oswa telefòn', 'Numéro de compte ou téléphone')}</span>
                 <input type="tel" id="withdrawalNumber" maxlength="120" inputmode="tel" autocomplete="tel" placeholder="509XXXXXXXX" required>
               </label>
+              <p class="ad-sub" id="affiliatePayoutFeePreview" aria-live="polite">${phrase('Antre montan an pou wè frè ak montan nèt la.', 'Saisissez un montant pour voir les frais et le montant net.')}</p>
               <button type="submit" class="ad-btn" id="withdrawalSubmit" ${canWithdraw ? '' : 'disabled'}>${phrase('Mande retrè', 'Demander le retrait')}</button>
               <p id="withdrawalMessage" class="ad-message" role="status" aria-live="polite">${canWithdraw ? '' : phrase(`Ou ka mande retrè lè balans ou rive ${formatCurrency(minimumPayout)}.`, `Vous pourrez demander un retrait lorsque votre solde atteindra ${formatCurrency(minimumPayout)}.`)}</p>
             </form>
@@ -715,15 +719,15 @@ description: Votre espace affilié privé — liens, commissions et paiements
         `Invitez un vendeur sur Boutique Piyay. Les frais d’inscription sont de 1 000 HTG une seule fois; après vérification et approbation, il bénéficie de 3 mois d’essai gratuit. Vous recevez ensuite 375 HTG pour l’inscription approuvée et 10 % de chaque renouvellement mensuel vérifié : ${referralLink}`
       ))}`;
     const payoutSettings = finance.payout_settings;
-    const hasMonCashSettings = payoutSettings?.method === 'moncash';
-    document.getElementById('withdrawalMethod').value = 'moncash';
-    document.getElementById('withdrawalAccountName').value = hasMonCashSettings
-      ? payoutSettings.account_name || ''
-      : session.user.user_metadata?.full_name || '';
-    document.getElementById('withdrawalNumber').value = hasMonCashSettings
-      ? payoutSettings.account_number || ''
-      : '';
+    document.getElementById('withdrawalMethod').value =
+      ['moncash', 'natcash'].includes(payoutSettings?.method) ? payoutSettings.method : 'moncash';
+    document.getElementById('withdrawalAccountName').value =
+      payoutSettings?.account_name || session.user.user_metadata?.full_name || '';
+    document.getElementById('withdrawalNumber').value = payoutSettings?.account_number || '';
     updateAffiliateDestinationLabel();
+    document.getElementById('withdrawalAmount').addEventListener('input', updateAffiliatePayoutEstimate);
+    document.getElementById('withdrawalMethod').addEventListener('change', updateAffiliatePayoutEstimate);
+    updateAffiliatePayoutEstimate();
     initializeAffiliateTabs();
     activateAffiliateTab(activeAffiliateTab);
     document.getElementById('copyReferralButton').addEventListener('click', copyReferralLink);
@@ -851,8 +855,30 @@ description: Votre espace affilié privé — liens, commissions et paiements
     const label = document.getElementById('withdrawalDestinationLabel');
     const input = document.getElementById('withdrawalNumber');
     if (!label || !input) return;
-    label.textContent = phrase('Nimewo telefòn MonCash', 'Numéro de téléphone MonCash');
+    label.textContent = phrase('Nimewo kont oswa telefòn', 'Numéro de compte ou téléphone');
     input.placeholder = '509XXXXXXXX';
+  }
+
+  function updateAffiliatePayoutEstimate() {
+    const preview = document.getElementById('affiliatePayoutFeePreview');
+    const amount = Number(document.getElementById('withdrawalAmount')?.value);
+    const method = document.getElementById('withdrawalMethod')?.value;
+    if (!preview || !Number.isFinite(amount) || amount <= 0) {
+      if (preview) preview.textContent = phrase('Antre montan an pou wè frè ak montan nèt la.', 'Saisissez un montant pour voir les frais et le montant net.');
+      return;
+    }
+    const rate = method === 'moncash'
+      ? Number(affiliateFeeRates?.moncash_withdrawal_fee_rate)
+      : Number(affiliateFeeRates?.natcash_withdrawal_fee_rate);
+    if (!Number.isFinite(rate)) {
+      preview.textContent = phrase('Frè retrè a pa disponib kounye a. Rafrechi paj la anvan ou mande retrè.', 'Les frais de retrait ne sont pas disponibles. Actualisez la page avant de demander le retrait.');
+      return;
+    }
+    const fee = Math.round(Math.round(amount * 100) * rate) / 100;
+    preview.textContent = phrase(
+      `Montan brit: ${amount.toLocaleString()} HTG · Frè ${method === 'moncash' ? 'MonCash' : 'NatCash'}: ${fee.toLocaleString()} HTG · Ou resevwa nèt: ${(amount - fee).toLocaleString()} HTG.`,
+      `Montant brut : ${amount.toLocaleString()} HTG · Frais ${method === 'moncash' ? 'MonCash' : 'NatCash'} : ${fee.toLocaleString()} HTG · Montant net reçu : ${(amount - fee).toLocaleString()} HTG.`
+    );
   }
 
   function statusBadge(status) {
@@ -906,8 +932,9 @@ description: Votre espace affilié privé — liens, commissions et paiements
     }
     return withdrawals.map((withdrawal) => `
       <article class="ad-record">
-        <div class="ad-record-top"><span>${escapeHtml(withdrawal.method || 'Peman')}</span><span>${formatCurrency(withdrawal.amount)}</span></div>
+        <div class="ad-record-top"><span>${escapeHtml(withdrawal.method || 'Peman')} · Brit ${formatCurrency(withdrawal.amount)}</span><span>${withdrawal.net_amount == null ? 'Nèt pa disponib' : formatCurrency(withdrawal.net_amount)}</span></div>
         <p>${statusBadge(withdrawal.status)} ${formatDate(withdrawal.requested_at || withdrawal.created_at)}</p>
+        ${withdrawal.withdrawal_fee_amount == null ? '' : `<p>${phrase('Frè retrè', 'Frais de retrait')}: ${formatCurrency(withdrawal.withdrawal_fee_amount)}</p>`}
         ${withdrawal.destination ? `<p>${phrase('Destinasyon', 'Destination')}: ${escapeHtml(withdrawal.destination)}</p>` : ''}
         ${withdrawal.note ? `<p>${escapeHtml(withdrawal.note)}</p>` : ''}
       </article>

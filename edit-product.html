@@ -29,6 +29,9 @@ title: Modifye Pwodwi - Boutique Piyay
                     <input type="number" id="editOldPrice" placeholder="Eg: 2000" style="width: 100%; padding: 12px; border: 2px solid #f1f5f9; border-radius: 12px; background: #f8fafc;">
                 </div>
             </div>
+            <div id="sellerFeePreview" role="status" aria-live="polite" style="margin-bottom:20px; padding:14px; border:1px solid #dbeafe; border-radius:12px; background:#f8fbff; color:#1e3a5f; font-size:13px; line-height:1.6;">
+                Estimasyon frè ak montan nèt la ap parèt la.
+            </div>
 
             <div style="display: grid; grid-template-columns: 1fr; margin-bottom: 20px;">
                 <div class="form-group">
@@ -66,6 +69,48 @@ title: Modifye Pwodwi - Boutique Piyay
     );
     let prodId = new URLSearchParams(window.location.search).get('id');
     let originalFlashStatus = false;
+    let activeProduct = null;
+    let marketplaceFeeRates = null;
+
+    function formatHtg(amount) {
+        return `${Number(amount).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} HTG`;
+    }
+
+    function updateSellerFeePreview() {
+        const preview = document.getElementById('sellerFeePreview');
+        const price = Number(document.getElementById('editPrice').value);
+        if (!Number.isFinite(price) || price <= 0) {
+            preview.textContent = 'Antre yon pri valab pou wè estimasyon frè yo.';
+            return;
+        }
+        if (!marketplaceFeeRates || !activeProduct) {
+            preview.textContent = 'Tarif frè yo pa disponib kounye a. Rafrechi paj la oswa mande administratè a verifye migrasyon frè yo.';
+            return;
+        }
+        const affiliateRate = activeProduct.affiliate_enabled
+            ? Number(activeProduct.affiliate_commission_rate || 0)
+            : 0;
+        const grossCents = Math.round(price * 100);
+        const affiliateCents = Math.round(grossCents * affiliateRate);
+        const collectionCents = Math.round(grossCents * Number(marketplaceFeeRates.tranzak_collection_fee_rate));
+        const sellerCents = grossCents - affiliateCents - collectionCents;
+        const moncashRate = Number(marketplaceFeeRates.moncash_withdrawal_fee_rate);
+        const natcashRate = Number(marketplaceFeeRates.natcash_withdrawal_fee_rate);
+        if (sellerCents < 0) {
+            preview.textContent = 'Pousantaj afilye a plis pase pri a ka kouvri. Bese pousantaj la oswa ogmante pri a anvan ou vann.';
+            return;
+        }
+        const moncashNet = (sellerCents - Math.round(sellerCents * moncashRate)) / 100;
+        const natcashNet = (sellerCents - Math.round(sellerCents * natcashRate)) / 100;
+        const collectionPercent = (Number(marketplaceFeeRates.tranzak_collection_fee_rate) * 100).toLocaleString('fr-FR');
+        const moncashPercent = (moncashRate * 100).toLocaleString('fr-FR');
+        const natcashPercent = (natcashRate * 100).toLocaleString('fr-FR');
+        preview.innerHTML = `<strong>Estimasyon pou yon vant nan ${formatHtg(price)} (avan livrezon):</strong><br>
+            Komisyon afilye: ${formatHtg(affiliateCents / 100)} · Frè peman ${collectionPercent}% machann nan pote: ${formatHtg(collectionCents / 100)}<br>
+            Machann nan rete ak ${formatHtg(sellerCents / 100)} anvan retrè. Apre frè retrè, estimasyon an se ${formatHtg(moncashNet)} sou MonCash oswa ${formatHtg(natcashNet)} sou NatCash.<br>
+            Frè retrè yo itilize pou estimasyon sa a: MonCash ${moncashPercent}%, NatCash ${natcashPercent}%.<br>
+            <small>Estimasyon sa a pa chanje pri kliyan an; montan final la depann de metòd peman an ak tarif Tranzak ki anrejistre.</small>`;
+    }
 
     async function loadProd() {
         let user = null;
@@ -79,6 +124,7 @@ title: Modifye Pwodwi - Boutique Piyay
 
         const { data: p, error } = await supE.from('user_products').select('*').eq('id', prodId).single();
         if (error || p?.seller_id !== user.id) { alert("Ou pa gen dwa modifye pwodwi sa a."); window.location.href = "/dashboard.html"; return; }
+        activeProduct = p;
 
         document.getElementById('editTitle').value = p.title;
         document.getElementById('editPrice').value = p.price;
@@ -86,6 +132,16 @@ title: Modifye Pwodwi - Boutique Piyay
         document.getElementById('editOldPrice').value = p.old_price || "";
         document.getElementById('editCat').value = p.category;
         document.getElementById('editDesc').value = p.description || "";
+        document.getElementById('editPrice').addEventListener('input', updateSellerFeePreview);
+        try {
+            const response = await fetch('/.netlify/functions/marketplace-payments?view=instructions');
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'Frè peman yo pa disponib.');
+            marketplaceFeeRates = result.settings;
+        } catch (error) {
+            console.error('Unable to load marketplace fee rates for seller price estimate:', error);
+        }
+        updateSellerFeePreview();
 
         originalFlashStatus = p.is_flash_sale;
 

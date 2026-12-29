@@ -3,9 +3,17 @@ const { normalizeNewsletterSignup } = require("./_newsletter-validation");
 
 const supabaseUrl = process.env.SUPABASE_URL || "https://letyferfjpxmstohvgcj.supabase.co";
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const defaultSiteOrigin = "https://boutiquepiyay.com";
 const configuredOrigins = parseConfiguredOrigins(
-  process.env.SITE_ORIGIN,
-  "https://boutiquepiyay.com",
+  [
+    process.env.SITE_ORIGIN,
+    process.env.URL,
+    process.env.DEPLOY_PRIME_URL,
+    defaultSiteOrigin,
+    "https://www.boutiquepiyay.com",
+    "https://boutique-piyay.netlify.app",
+  ].filter(Boolean).join(","),
+  defaultSiteOrigin,
 );
 
 exports.handler = async (event) => {
@@ -96,7 +104,7 @@ exports.handler = async (event) => {
       return respond(429, { error: "Twòp tantativ. Tanpri eseye ankò pita." }, headers);
     }
 
-    const siteOrigin = configuredOrigins[0] || "https://boutiquepiyay.com";
+    const siteOrigin = configuredOrigins[0] || defaultSiteOrigin;
     const redirectUrl = process.env.BREVO_DOI_REDIRECT_URL
       ? new URL(process.env.BREVO_DOI_REDIRECT_URL)
       : new URL("/newsletter-confirmed.html", siteOrigin);

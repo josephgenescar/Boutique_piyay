@@ -279,7 +279,7 @@
 
       <section class="section-payouts" data-finance-panel="payouts">
         <div class="section-heading"><span class="section-index">05</span><div><h2>Jere demann retrè</h2><p>Se la demann machann ak afilye yo parèt pou revizyon, apwobasyon ak peman.</p></div></div>
-        <p class="subtle">Montan yo soti nan lavant machann yo oswa komisyon afilye yo. Anvan ou aji, verifye non moun nan, montan an, metòd peman an ak nimewo destinasyon an.</p>
+        <p class="subtle">Montan yo soti nan lavant machann yo oswa komisyon afilye yo. Demann retrè yo montre montan brit la, frè metòd la ak montan nèt moun nan dwe resevwa.</p>
         <div class="helper-note warning"><strong>Etap pou peye san konfizyon:</strong><br>
           1. Peze <strong>Apwouve demann</strong> sèlman apre ou fin verifye detay yo. Sa rezève montan an; li <strong>pa voye lajan</strong>.<br>
           2. Voye montan an manyèlman sou MonCash, NatCash oswa lòt metòd ki sou demann lan.<br>
@@ -334,7 +334,7 @@
 
       <section class="section-settings" data-finance-panel="settings">
         <div class="section-heading"><span class="section-index">07</span><div><h2>Paramèt peman platfòm</h2><p>Paramèt peman, pwoteksyon ak retrè yo.</p></div></div>
-        <p class="helper-note"><strong>Komisyon sou pwodwi:</strong> Boutique Piyay pa pran komisyon sou lavant pwodwi yo. Machann nan fikse pousantaj afilye pa pwodwi. Frè abònman ak plasman paj akèy yo konte apa. Isit la ou ka jere metòd peman, delè peman/ranbousman ak minimòm retrè.</p>
+        <p class="helper-note"><strong>Frè ak komisyon:</strong> Boutique Piyay pa pran komisyon sou lavant pwodwi yo. Machann nan fikse pousantaj afilye pa pwodwi; machann nan pote frè peman 4.5% la, epi moun k ap mande retrè a pote frè metòd retrè li. Verifye tarif Tranzak yo regilyèman epi mete chif aktyèl yo isit la. Frè abònman ak plasman paj akèy yo konte apa.</p>
         <form id="settingsForm" class="grid">
           <div><label for="moncash_number">Nimewo MonCash platfòm</label><input id="moncash_number"><small class="field-help">Nimewo kliyan yo itilize pou peye Boutique Piyay.</small></div>
           <div><label for="moncash_qr_url">Lyen imaj QR MonCash</label><input id="moncash_qr_url" type="url"><small class="field-help">Lyen piblik imaj QR kliyan an ka eskane.</small></div>
@@ -343,6 +343,9 @@
           <div><label for="payment_expiry_hours">Tan peman an rete valab (èdtan)</label><input id="payment_expiry_hours" type="number" min="1" max="168"><small class="field-help">Apre tan sa a, demann peman an ekspire.</small></div>
           <div><label for="refund_hold_days">Tan pou kenbe lajan an (jou)</label><input id="refund_hold_days" type="number" min="0" max="90"><small class="field-help">Lajan an rete “an atant” pandan peryòd pwoteksyon sa a.</small></div>
           <div><label for="minimum_payout">Montan minimòm yon retrè (HTG)</label><input id="minimum_payout" type="number" min="0" step="0.01"><small class="field-help">Pi piti montan vandè/afilye ka mande pou retire.</small></div>
+          <div><label for="tranzak_collection_fee_rate">Frè peman Tranzak (%)</label><input id="tranzak_collection_fee_rate" type="number" min="0" max="100" step="0.01" required><small class="field-help">Dedui nan pati machann nan apre komisyon afilye a; total kliyan an pa chanje.</small></div>
+          <div><label for="moncash_withdrawal_fee_rate">Frè retrè MonCash (%)</label><input id="moncash_withdrawal_fee_rate" type="number" min="0" max="100" step="0.01" required><small class="field-help">Dedui nan montan brit demann retrè a.</small></div>
+          <div><label for="natcash_withdrawal_fee_rate">Frè retrè NatCash (%)</label><input id="natcash_withdrawal_fee_rate" type="number" min="0" max="100" step="0.01" required><small class="field-help">Dedui nan montan brit demann retrè a.</small></div>
           <div style="align-self:end"><button type="submit">Anrejistre paramèt</button></div>
         </form>
       </section>
@@ -468,7 +471,7 @@
     const sellers = payment.sellers || [];
     const affiliates = payment.affiliates || [];
     const sellerContent = sellers.length
-      ? `<ul>${sellers.map((seller) => `<li><strong>${esc(seller.name)}</strong> · revni nèt ${money(seller.supplier_net)}${seller.products?.length ? `<ul>${seller.products.map((product) => `<li>${Number(product.quantity)}× ${esc(product.title)} · ${money(product.supplier_net)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`
+      ? `<ul>${sellers.map((seller) => `<li><strong>${esc(seller.name)}</strong> · frè peman ${(Number(seller.payment_processing_fee_rate || 0) * 100).toLocaleString('fr-FR')}% = ${money(seller.payment_processing_fee)} · revni nèt ${money(seller.supplier_net)}${seller.products?.length ? `<ul>${seller.products.map((product) => `<li>${Number(product.quantity)}× ${esc(product.title)} · frè ${(Number(product.payment_processing_fee_rate || 0) * 100).toLocaleString('fr-FR')}% = ${money(product.payment_processing_fee)} · nèt machann ${money(product.supplier_net)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`
       : '<p>Pa gen detay machann ki asosye ak peman sa a.</p>';
     const affiliateContent = affiliates.length
       ? `<ul>${affiliates.map((affiliate) => {
@@ -648,8 +651,8 @@
         ? `<button type="button" onclick="reviewPayout('${esc(payout.id)}','approve')">Apwouve demann</button><button type="button" class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte ak rezon</button>`
         : `<button type="button" class="secondary" onclick="reviewPayout('${esc(payout.id)}','paid')">Make transfè a peye</button><button type="button" class="danger" onclick="reviewPayout('${esc(payout.id)}','reject')">Rejte ak rezon</button>`;
       return `<article class="item">
-        <div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${accountType} · ${esc(payoutStatusLabels[payout.status] || payout.status)}</span></div>
-        <p><b>Sous lajan an:</b> ${earningsSource}<br><b>Kont:</b> ${esc(payout.owner_email || 'Imèl pa disponib')} · ${accountDetail}<br><b>Montan egzak pou voye:</b> ${money(payout.amount)}<br><b>Destinasyon:</b> ${esc(payout.method)} · ${esc(payout.destination)}<br><b>Demann:</b> ${new Date(payout.requested_at).toLocaleString()}</p>
+        <div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)} brit</strong><span>${accountType} · ${esc(payoutStatusLabels[payout.status] || payout.status)}</span></div>
+        <p><b>Sous lajan an:</b> ${earningsSource}<br><b>Kont:</b> ${esc(payout.owner_email || 'Imèl pa disponib')} · ${accountDetail}<br><b>Frè retrè ${payout.withdrawal_fee_is_estimate ? '(estimasyon)' : ''}:</b> ${payout.withdrawal_fee_amount === null || payout.withdrawal_fee_amount === undefined ? 'Pa kalkile — verifye ak founisè a' : money(payout.withdrawal_fee_amount)}<br><b>Montan nèt pou moun nan resevwa:</b> ${payout.net_amount === null || payout.net_amount === undefined ? 'Pa kalkile — verifye anvan peman' : money(payout.net_amount)}<br><b>Destinasyon:</b> ${esc(payout.method)} · ${esc(payout.destination)}<br><b>Demann:</b> ${new Date(payout.requested_at).toLocaleString()}</p>
         <p class="subtle"><b>Balans disponib apre rezèv:</b> ${money(payout.available_balance)} · <b>An atant:</b> ${money(payout.pending_balance)} · <b>Deja peye:</b> ${money(payout.total_paid_out)}</p>
         <div class="actions">${actions}</div>
       </article>`;
@@ -658,10 +661,13 @@
     const payoutHistory = data.payout_history || [];
     document.getElementById('payoutHistory').innerHTML = payoutHistory.length ? payoutHistory.map((payout) => `
       <article class="item"><div class="item-head"><strong>${esc(payout.owner_name || 'Kont san non')} · ${money(payout.amount)}</strong><span>${payout.account_type === 'affiliate' ? 'Afilye' : 'Vandè'} · ${esc(({ paid:'Peye', rejected:'Rejte' })[payout.status] || payout.status)}</span></div>
-      <p>${esc(payout.method)} · ${esc(payout.destination)} · ${new Date(payout.processed_at || payout.requested_at).toLocaleString()}${payout.payment_reference ? `<br>Referans peman: ${esc(payout.payment_reference)}` : ''}${payout.note ? `<br>Nòt: ${esc(payout.note)}` : ''}</p></article>`).join('') : '<p class="subtle">Pa gen retrè ki trete deja.</p>';
+      <p>${esc(payout.method)} · ${esc(payout.destination)} · Frè retrè ${payout.withdrawal_fee_amount == null ? 'pa anrejistre' : money(payout.withdrawal_fee_amount)} · Nèt ${payout.net_amount == null ? 'pa anrejistre' : money(payout.net_amount)} · ${new Date(payout.processed_at || payout.requested_at).toLocaleString()}${payout.payment_reference ? `<br>Referans peman: ${esc(payout.payment_reference)}` : ''}${payout.note ? `<br>Nòt: ${esc(payout.note)}` : ''}</p></article>`).join('') : '<p class="subtle">Pa gen retrè ki trete deja.</p>';
     const settings = data.settings || {};
     if (!settingsFormDirty) {
       for (const key of ['moncash_number','moncash_qr_url','natcash_number','natcash_qr_url','payment_expiry_hours','refund_hold_days','minimum_payout']) document.getElementById(key).value = settings[key] ?? '';
+      for (const key of ['tranzak_collection_fee_rate','moncash_withdrawal_fee_rate','natcash_withdrawal_fee_rate']) {
+        document.getElementById(key).value = Number(settings[key] ?? 0) * 100;
+      }
     }
   }
 
@@ -738,7 +744,7 @@
             ? 'Peman make peye men pa gen antre ledger. Tanpri verifye.'
             : 'Kalkil la parèt; antre ledger la ap kreye apre admin konfime peman an.';
         const allocationSummary = allocation.available
-          ? `Separasyon lajan · Platfòm ${money(allocation.platform)} · Machann ${money(allocation.supplier)} · Afilye ${money(allocation.affiliate)}`
+          ? `Separasyon lajan · Platfòm ${money(allocation.platform)} · Frè peman ${money(allocation.payment_processing_fee)} · Machann ${money(allocation.supplier)} · Afilye ${money(allocation.affiliate)}`
           : 'Separasyon lajan pa disponib pou kòmand sa a.';
         const productList = order.products?.map((product) => `${product.quantity}× ${product.title}`).join(', ') || order.product_title || 'Pwodwi';
         const proofContent = proof?.proof_url
@@ -775,16 +781,17 @@
             <p class="subtle fund-allocation-status" data-state="${esc(allocation.ledger_status)}">${allocation.available ? `Vant brit: <b>${money(allocation.gross)}</b> · ${esc(allocationStatus)}` : 'Kòmand sa a pa gen snapshot alokasyon pa pwodwi.'}</p>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Pwodwi</th><th>Vant brit</th><th>Platfòm kenbe</th><th>Machann</th><th>Afilye</th></tr></thead>
+                <thead><tr><th>Pwodwi</th><th>Vant brit</th><th>Frè peman (% = montan)</th><th>Platfòm kenbe</th><th>Machann nèt</th><th>Afilye</th></tr></thead>
                 <tbody>${(allocation.items || []).map((item) => `
                   <tr>
                     <td>${Number(item.quantity || 0)}× ${esc(item.title)}</td>
                     <td>${money(item.gross)}</td>
+                    <td>${(Number(item.payment_processing_fee_rate || 0) * 100).toLocaleString('fr-FR')}% = ${money(item.payment_processing_fee)}</td>
                     <td>${money(item.platform)}</td>
                     <td>${money(item.supplier)}</td>
                     <td>${money(item.affiliate)}</td>
-                    </tr>`).join('') || '<tr><td colspan="5">Pa gen detay alokasyon pou kòmand sa a.</td></tr>'}</tbody>
-                ${allocation.available ? `<tfoot><tr><th>Total</th><th>${money(allocation.gross)}</th><th>${money(allocation.platform)}</th><th>${money(allocation.supplier)}</th><th>${money(allocation.affiliate)}</th></tr></tfoot>` : ''}
+                    </tr>`).join('') || '<tr><td colspan="6">Pa gen detay alokasyon pou kòmand sa a.</td></tr>'}</tbody>
+                ${allocation.available ? `<tfoot><tr><th>Total</th><th>${money(allocation.gross)}</th><th>${allocation.gross ? (allocation.payment_processing_fee / allocation.gross * 100).toLocaleString('fr-FR') : '0'}% = ${money(allocation.payment_processing_fee)}</th><th>${money(allocation.platform)}</th><th>${money(allocation.supplier)}</th><th>${money(allocation.affiliate)}</th></tr></tfoot>` : ''}
               </table>
             </div>
           </details>
@@ -822,7 +829,10 @@
     const accountType = payout.account_type === 'affiliate' ? 'afilye' : 'vandè';
     if (decision === 'approve' && !confirm(`Apwouve retrè ${money(payout.amount)} pou ${payout.owner_name || accountType} (${accountType})?`)) return;
     if (decision === 'paid' && payout.status !== 'approved') return setStatus('Apwouve demann lan anvan ou make li peye.');
-    if (decision === 'paid' && !confirm(`Konfime ou voye ${money(payout.amount)} bay ${payout.owner_name || accountType} (${accountType}) sou ${payout.method} · ${payout.destination}?`)) return;
+    if (decision === 'paid' && (payout.net_amount === null || payout.net_amount === undefined)) {
+      return setStatus('Frè retrè metòd sa a pa kalkile. Verifye frè founisè a ak montan nèt la anvan ou make peman an.');
+    }
+    if (decision === 'paid' && !confirm(`Konfime ou voye ${money(payout.net_amount)} nèt bay ${payout.owner_name || accountType} (${accountType}) sou ${payout.method} · ${payout.destination}? Demann brit la se ${money(payout.amount)}; frè retrè a se ${money(payout.withdrawal_fee_amount)}.`)) return;
     const reference = decision === 'paid' ? prompt('Antre referans tranzaksyon peman an:') : '';
     if (decision === 'paid' && !reference?.trim()) return;
     const note = decision === 'reject' ? prompt('Rezon rejè a:') || '' : '';
@@ -840,10 +850,17 @@
   }
   async function saveSettings(event) {
     event.preventDefault();
-    const settings = Object.fromEntries(['moncash_number','moncash_qr_url','natcash_number','natcash_qr_url','payment_expiry_hours','refund_hold_days','minimum_payout'].map((key) => [key, document.getElementById(key).value]));
+    const settings = Object.fromEntries([
+      'moncash_number','moncash_qr_url','natcash_number','natcash_qr_url',
+      'payment_expiry_hours','refund_hold_days','minimum_payout',
+      'tranzak_collection_fee_rate','moncash_withdrawal_fee_rate','natcash_withdrawal_fee_rate'
+    ].map((key) => [key, document.getElementById(key).value]));
     settings.payment_expiry_hours = Number(settings.payment_expiry_hours);
     settings.refund_hold_days = Number(settings.refund_hold_days);
     settings.minimum_payout = Number(settings.minimum_payout);
+    for (const key of ['tranzak_collection_fee_rate','moncash_withdrawal_fee_rate','natcash_withdrawal_fee_rate']) {
+      settings[key] = Number(settings[key]) / 100;
+    }
     try {
       await post({ action:'save-settings', settings });
       settingsFormDirty = false;

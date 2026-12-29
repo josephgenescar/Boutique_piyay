@@ -7,6 +7,8 @@ process.env.BREVO_API_KEY = 'test-brevo-api-key';
 process.env.BREVO_NEWSLETTER_LIST_ID = '42';
 process.env.BREVO_DOI_TEMPLATE_ID = '7';
 process.env.SITE_ORIGIN = 'https://boutiquepiyay.com';
+process.env.URL = 'https://boutique-piyay.netlify.app';
+process.env.DEPLOY_PRIME_URL = 'https://deploy-preview-123--boutique-piyay.netlify.app';
 delete process.env.BREVO_DOI_REDIRECT_URL;
 
 const { handler } = require('../netlify/functions/newsletter-subscribe');
@@ -98,6 +100,59 @@ test('newsletter DOI redirect carries the email in a URL fragment', async () => 
     new URLSearchParams(redirectUrl.hash.slice(1)).get('newsletter_token'),
     confirmationToken('shopper@example.test'),
   );
+});
+
+test('newsletter signup accepts the current Netlify deploy origin', async () => {
+  let doiRequest;
+  global.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.includes('/rpc/consume_newsletter_signup_limit')) {
+      return jsonResponse(200, true);
+    }
+    if (url.includes('/newsletter_subscriptions?email=')) {
+      return jsonResponse(200, []);
+    }
+    if (url.includes('/newsletter_subscriptions?on_conflict=email')) {
+      return new Response(null, { status: 204 });
+    }
+    if (url.includes('/v3/contacts/doubleOptinConfirmation')) {
+      doiRequest = JSON.parse(init.body);
+      return jsonResponse(201, {});
+    }
+    throw new Error(`Unexpected request: ${url}`);
+  };
+
+  const response = await handler({
+    ...postEvent({ email: 'shopper@example.test', consent: true, website: '' }),
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://deploy-preview-123--boutique-piyay.netlify.app',
+    },
+  });
+
+  assert.equal(response.statusCode, 202);
+  assert.equal(
+    response.headers['Access-Control-Allow-Origin'],
+    'https://deploy-preview-123--boutique-piyay.netlify.app',
+  );
+  assert.ok(doiRequest);
+});
+
+test('newsletter signup rejects an origin outside the configured site domains', async () => {
+  global.fetch = async () => {
+    throw new Error('Rejected origins must not trigger external requests.');
+  };
+
+  const response = await handler({
+    ...postEvent({ email: 'shopper@example.test', consent: true }),
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://attacker.example',
+    },
+  });
+
+  assert.equal(response.statusCode, 403);
+  assert.deepEqual(JSON.parse(response.body), { error: 'Origin not allowed' });
 });
 
 function postEvent(body) {

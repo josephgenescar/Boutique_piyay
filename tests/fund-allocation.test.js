@@ -70,6 +70,26 @@ test('seller-set product affiliate commission is deducted from the seller share 
   }, { platform: 0, supplier: 85, affiliate: 15 });
 });
 
+test('seller bears the payment processing fee while affiliate commission stays unchanged', () => {
+  const [item] = calculateOrderFundAllocation([{
+    line_total: '500.00',
+    commission_amount: '50.00',
+    commission_allocation_model: 'split',
+    supplier_net: '427.50',
+    affiliate_amount: '50.00',
+    payment_processing_fee_rate: '0.0450',
+    payment_processing_fee: '22.50',
+  }]).items;
+
+  assert.deepEqual({
+    platform: item.platform,
+    supplier: item.supplier,
+    affiliate: item.affiliate,
+    payment_processing_fee_rate: item.payment_processing_fee_rate,
+    payment_processing_fee: item.payment_processing_fee,
+  }, { platform: 0, supplier: 427.5, affiliate: 50, payment_processing_fee_rate: 0.045, payment_processing_fee: 22.5 });
+});
+
 test('new product sales without an affiliate send the full amount to the seller', () => {
   const [item] = calculateOrderFundAllocation([{
     line_total: '100.00',
