@@ -3,6 +3,13 @@ const VAPID_KEY_URL = "/.netlify/functions/vapid-public";
 const PUSH_SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
 const PUSH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJsZXR5ZmVyZmpweG1zdG9odmdjaiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzc0MjI3MDAyLCJleHAiOjIwODk4MDMwMDJ9.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
 let fallbackPushClient = null;
+const pushText = (key, fallback, values = {}) => {
+  const message = window.t ? window.t(`notifications_center.${key}`, fallback) : fallback;
+  return Object.entries(values).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    message
+  );
+};
 
 function urlBase64ToUint8Array(base64String) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -43,7 +50,7 @@ async function savePushSubscription(subscription, method = "POST") {
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || `Anrejistreman notifikasyon echwe (${response.status}).`);
+    throw new Error(result.error || pushText("registration_error", "Notification registration failed ({status}).", { status: response.status }));
   }
 }
 
@@ -67,11 +74,11 @@ async function refreshPushButton() {
 
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     button.hidden = false;
-    button.title = "Louvri notifikasyon";
+    button.title = pushText("open", "Open notifications");
     button.setAttribute("aria-label", button.title);
     const pushToggle = document.getElementById("notification-push-toggle");
     if (pushToggle) pushToggle.hidden = true;
-    setPushStatus("Navigatè sa a pa sipòte push. Son devan paj la ka toujou mache.");
+    setPushStatus(pushText("push_unsupported", "This browser does not support push notifications. Sound on this page may still work."));
     return;
   }
 
@@ -84,28 +91,30 @@ async function refreshPushButton() {
     if (subscription) await savePushSubscription(subscription);
     const active = Boolean(subscription);
     button.setAttribute("aria-pressed", String(active));
-    button.title = active ? "Notifikasyon aktive — klike pou dezaktive" : "Aktive notifikasyon sou aparèy sa a";
+    button.title = active
+      ? pushText("push_active_toggle", "Notifications are on — click to turn them off")
+      : pushText("push_activate_device", "Turn on notifications for this device");
     button.setAttribute("aria-label", button.title);
     if (pushToggle) {
-      pushToggle.textContent = active ? "Dezaktive" : "Aktive";
+      pushToggle.textContent = active ? pushText("deactivate", "Deactivate") : pushText("activate", "Activate");
       pushToggle.classList.toggle("on", active);
     }
     if (Notification.permission === "denied") {
-      button.title = "Notifikasyon bloke nan paramèt navigatè a";
+      button.title = pushText("push_blocked_title", "Notifications are blocked in browser settings");
       button.setAttribute("aria-label", button.title);
-      setPushStatus("Pèmisyon bloke. Ale nan paramèt sit/navigatè a, pèmèt notifikasyon, epi rechaje paj la.");
+      setPushStatus(pushText("permission_blocked", "Permission is blocked. Allow notifications in your site or browser settings, then reload the page."));
     } else if (Notification.permission === "default") {
-      setPushStatus("Pèmisyon poko mande. Peze Aktive pou navigatè a mande otorizasyon.");
+      setPushStatus(pushText("permission_not_requested", "Permission has not been requested. Click Activate to allow the browser to ask."));
     } else if (active) {
-      setPushStatus("Push aktive sou aparèy sa a.");
+      setPushStatus(pushText("push_active_device", "Push notifications are active on this device."));
     } else {
-      setPushStatus("Pèmisyon aksepte, men aparèy sa a poko abòne pou push.");
+      setPushStatus(pushText("permission_granted_not_subscribed", "Permission is granted, but this device is not subscribed to push notifications."));
     }
   } catch (error) {
     console.warn("Push setup failed:", error);
-    button.title = "Pa t ka prepare notifikasyon yo";
+    button.title = pushText("push_setup_error", "Could not set up notifications");
     button.setAttribute("aria-label", button.title);
-    setPushStatus("Pa t ka verifye push la. Verifye koneksyon an epi rechaje paj la.");
+    setPushStatus(pushText("push_check_error", "Could not check push notifications. Check your connection and reload the page."));
   }
 }
 
@@ -144,34 +153,34 @@ async function togglePushNotifications() {
     const registration = await getPushRegistration();
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
-      if (!window.confirm("Èske ou vle sispann resevwa notifikasyon sou aparèy sa a?")) return;
+      if (!window.confirm(pushText("confirm_disable_device", "Do you want to stop receiving notifications on this device?"))) return;
       await savePushSubscription(existing, "DELETE");
       await existing.unsubscribe();
-      setPushStatus("Notifikasyon dezaktive sou aparèy sa a.");
+      setPushStatus(pushText("push_disabled_device", "Notifications are off on this device."));
       return;
     }
 
     if (Notification.permission === "denied") {
-      throw new Error("Notifikasyon bloke. Chanje pèmisyon sit la nan paramèt navigatè a.");
+      throw new Error(pushText("permission_blocked_short", "Notifications are blocked. Change this site's permission in your browser settings."));
     }
     const permission = await permissionRequest;
-    if (permission !== "granted") throw new Error("Ou pa bay pèmisyon pou notifikasyon yo.");
+    if (permission !== "granted") throw new Error(pushText("permission_denied", "You did not grant permission for notifications."));
 
     const keyResponse = await fetch(VAPID_KEY_URL);
-    if (!keyResponse.ok) throw new Error("Kle notifikasyon yo poko konfigire sou sèvè a.");
+    if (!keyResponse.ok) throw new Error(pushText("vapid_not_configured", "Notification keys are not configured on the server yet."));
     const { publicKey } = await keyResponse.json();
-    if (!publicKey) throw new Error("Sèvè a pa bay kle piblik notifikasyon an.");
+    if (!publicKey) throw new Error(pushText("vapid_missing", "The server did not return the public notification key."));
 
     const subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     });
     await savePushSubscription(subscription);
-    setPushStatus("Notifikasyon aktive sou aparèy sa a.");
+    setPushStatus(pushText("push_enabled_device", "Notifications are on for this device."));
   } catch (error) {
     console.error("Push subscription update failed:", error);
-    setPushStatus(error.message || "Pa t ka aktive notifikasyon yo.");
-    window.alert(error.message || "Pa t ka aktive notifikasyon yo.");
+    setPushStatus(error.message || pushText("push_enable_error", "Could not enable notifications."));
+    window.alert(error.message || pushText("push_enable_error", "Could not enable notifications."));
   } finally {
     button.disabled = false;
     await refreshPushButton();
@@ -181,26 +190,26 @@ async function togglePushNotifications() {
 async function testPushNotification() {
   try {
     if (!("serviceWorker" in navigator) || !("Notification" in window)) {
-      throw new Error("Navigatè sa a pa sipòte notifikasyon push.");
+      throw new Error(pushText("push_unsupported", "This browser does not support push notifications."));
     }
     if (Notification.permission !== "granted") {
       throw new Error(Notification.permission === "denied"
-        ? "Pèmisyon bloke. Chanje pèmisyon sit la nan paramèt navigatè a."
-        : "Peze Aktive dabò pou bay pèmisyon notifikasyon.");
+        ? pushText("permission_blocked_short", "Notifications are blocked. Change this site's permission in your browser settings.")
+        : pushText("permission_activate_first", "Click Activate first to allow notifications."));
     }
     const registration = await getPushRegistration();
-    await registration.showNotification("Tès Boutique Piyay", {
-      body: "Notifikasyon tès la ap parèt si navigatè ak aparèy la pèmèt li.",
+    await registration.showNotification(pushText("test_title", "Boutique Piyay test"), {
+      body: pushText("test_body", "This test notification will appear if your browser and device allow it."),
       icon: "/assets/images/pwa-192.png",
       badge: "/assets/images/pwa-192.png",
       tag: `piyay-test-${Date.now()}`,
       data: { url: "/" },
       vibrate: [150, 80, 150],
     });
-    setPushStatus("Tès lokal la voye. Sa pa verifye livrezon push sèvè a; son an depann de paramèt aparèy/navigatè a.");
+    setPushStatus(pushText("test_sent", "Local test sent. This does not verify server push delivery; sound depends on your device and browser settings."));
   } catch (error) {
     console.error("Push test failed:", error);
-    setPushStatus(error.message || "Pa t ka voye notifikasyon tès la.");
+    setPushStatus(error.message || pushText("test_error", "Could not send the test notification."));
   }
 }
 
@@ -211,6 +220,9 @@ window.addEventListener("load", () => {
     window.setTimeout(() => {
       syncPushSubscription().catch((error) => {
         console.warn("Could not sync push subscription with the current account:", error);
+      });
+      window.addEventListener("bp:translations-loaded", () => {
+        refreshPushButton();
       });
     }, 0);
   });
@@ -234,16 +246,17 @@ function addPushActivationPrompt() {
   prompt.id = "piyay-push-prompt";
   prompt.className = "piyay-push-prompt";
   prompt.setAttribute("role", "dialog");
-  prompt.setAttribute("aria-label", "Aktive notifikasyon ak son");
+  prompt.setAttribute("aria-label", pushText("prompt_title", "Turn on notifications and sound"));
+  prompt.setAttribute("data-i18n-attr", "aria-label:notifications_center.prompt_title");
   prompt.innerHTML = `
-    <button type="button" class="piyay-push-prompt-close" aria-label="Fèmen">×</button>
+    <button type="button" class="piyay-push-prompt-close" aria-label="${pushText("close", "Close")}" data-i18n-attr="aria-label:notifications_center.close">×</button>
     <div class="piyay-push-prompt-mark" aria-hidden="true">🔔</div>
     <div class="piyay-push-prompt-copy">
-      <strong>Aktive notifikasyon ak son</strong>
-      <span>Resevwa avi sou kòmand, nouvèl pwodwi ak mesaj pou kont ou.</span>
+      <strong data-i18n="notifications_center.prompt_title">${pushText("prompt_title", "Turn on notifications and sound")}</strong>
+      <span data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Get order updates, product news, and account messages.")}</span>
     </div>
-    <button type="button" class="piyay-push-prompt-enable">
-      Aktive kounye a
+    <button type="button" class="piyay-push-prompt-enable" data-i18n="notifications_center.activate_now">
+      ${pushText("activate_now", "Turn on now")}
     </button>
   `;
 

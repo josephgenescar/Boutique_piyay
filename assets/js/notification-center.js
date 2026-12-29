@@ -17,6 +17,9 @@
   const notificationSessionStartedAtMs = Date.parse(notificationSessionStartedAt);
   let initialized = false;
   let bootstrapping = true;
+  const t = (key, fallback) => window.t
+    ? window.t(`notifications_center.${key}`, fallback)
+    : fallback;
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -56,7 +59,8 @@
       bell = document.createElement("button");
       bell.id = "notif-bell-btn";
       bell.type = "button";
-      bell.setAttribute("aria-label", "Louvri notifikasyon");
+      bell.setAttribute("aria-label", t("open", "Open notifications"));
+      bell.setAttribute("data-i18n-attr", "aria-label:notifications_center.open");
       bell.style.cssText = "position:fixed;right:18px;top:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#0f172a;box-shadow:0 8px 24px rgba(15,23,42,.18);z-index:9997;font-size:20px";
       bell.innerHTML = '<span id="bell-icon" aria-hidden="true">🔔</span><span id="notif-count" style="display:none;position:absolute;right:-3px;top:-3px;background:#ef4444;color:#fff;border-radius:999px;padding:2px 6px;font-size:10px">0</span>';
       document.body.appendChild(bell);
@@ -66,22 +70,23 @@
     panel.id = "notification-panel";
     panel.className = "notification-panel";
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Notifikasyon");
+    panel.setAttribute("aria-label", t("title", "Notifications"));
+    panel.setAttribute("data-i18n-attr", "aria-label:notifications_center.title");
     panel.innerHTML = `
       <div class="notification-panel-header">
-        <strong>Notifikasyon</strong>
+        <strong data-i18n="notifications_center.title">Notifications</strong>
         <div class="notification-panel-actions">
-          <button type="button" class="notification-settings-button" id="notification-settings-button">Paramèt</button>
-          <button type="button" class="notification-mark-all" id="notification-mark-all">Tout kòm li</button>
+          <button type="button" class="notification-settings-button" id="notification-settings-button" data-i18n="notifications_center.settings">Settings</button>
+          <button type="button" class="notification-mark-all" id="notification-mark-all" data-i18n="notifications_center.mark_all">Mark all read</button>
         </div>
       </div>
       <div class="notification-list" id="notification-list"></div>
-      <button type="button" class="notification-load-more" id="notification-load-more" hidden>Pli vye notifikasyon</button>
+      <button type="button" class="notification-load-more" id="notification-load-more" hidden data-i18n="notifications_center.load_older">Load older notifications</button>
       <div class="notification-settings" id="notification-settings">
-        <div class="notification-setting-row"><span>Son notifikasyon</span><button type="button" id="notification-sound-toggle">Son: sou</button></div>
-        <div class="notification-setting-row"><span>Teste son an</span><button type="button" id="notification-sound-test">Teste</button></div>
-        <div class="notification-setting-row"><span>Push sou aparèy sa a</span><button type="button" id="notification-push-toggle">Aktive</button></div>
-        <div class="notification-setting-row"><span>Teste notifikasyon</span><button type="button" id="notification-push-test">Teste</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.sound">Notification sound</span><button type="button" id="notification-sound-toggle">Sound: on</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.test_sound_label">Test sound</span><button type="button" id="notification-sound-test" data-i18n="notifications_center.test">Test</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.push_device">Push on this device</span><button type="button" id="notification-push-toggle" data-i18n="notifications_center.activate">Activate</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.test_notification_label">Test notification</span><button type="button" id="notification-push-test" data-i18n="notifications_center.test">Test</button></div>
         <div class="notification-setting-status" id="notification-sound-status" role="status" aria-live="polite"></div>
         <div class="notification-setting-status" id="notification-push-status" role="status" aria-live="polite"></div>
       </div>`;
@@ -266,12 +271,12 @@
     const list = document.getElementById("notification-list");
     if (!list) return;
     if (!notifications.length) {
-      list.innerHTML = '<div class="notification-empty"><div>🔔</div><strong>Pa gen notifikasyon</strong><br><small>Nouvèl ou yo ap parèt isit la.</small></div>';
+      list.innerHTML = `<div class="notification-empty"><div>🔔</div><strong>${t("empty_title", "No notifications")}</strong><br><small>${t("empty_description", "Your updates will appear here.")}</small></div>`;
     } else {
       list.innerHTML = notifications.map((item) => {
         const unread = !(item.is_read || item.read);
         const date = new Date(item.created_at);
-        const time = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fr-FR", {
+        const time = Number.isNaN(date.getTime()) ? "" : date.toLocaleString(window.currentLang === "ht" ? "ht-HT" : "fr-HT", {
           day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
         });
         const url = item.action_url || (item.order_id ? "/dashboard.html" : item.product_id ? "/shop/" : "/");
@@ -279,11 +284,11 @@
           <article class="notification-item-center ${unread ? "unread" : ""}" data-notification-id="${escapeHtml(item.id)}">
             <div class="notification-icon-center">${iconFor(item.type)}</div>
             <a href="${escapeHtml(url)}" style="text-decoration:none;color:inherit" data-open-notification="${escapeHtml(item.id)}">
-              <div class="notification-title-center">${escapeHtml(item.title || "Notifikasyon")}</div>
+              <div class="notification-title-center">${escapeHtml(item.title || t("notification", "Notification"))}</div>
               <div class="notification-message-center">${escapeHtml(item.message || item.body || "")}</div>
-              <div class="notification-time-center">${escapeHtml(time)} · ${escapeHtml(item.type || "generale")}</div>
+              <div class="notification-time-center">${escapeHtml(time)} · ${escapeHtml(item.type || t("general", "general"))}</div>
             </a>
-            ${unread ? `<button type="button" class="notification-read-button" data-read-notification="${escapeHtml(item.id)}" title="Make kòm li" aria-label="Make kòm li">✓</button>` : ""}
+            ${unread ? `<button type="button" class="notification-read-button" data-read-notification="${escapeHtml(item.id)}" title="${t("mark_read", "Mark as read")}" aria-label="${t("mark_read", "Mark as read")}">✓</button>` : ""}
           </article>`;
       }).join("");
     }
@@ -314,14 +319,14 @@
     document.getElementById("notification-sound-test")?.addEventListener("click", () => {
       initializeAudio().then(() => {
         if (!soundEnabled) {
-          setSoundStatus("Aktive son an anvan ou teste li.");
+          setSoundStatus(t("activate_sound_first", "Turn on sound before testing it."));
           return;
         }
         playSound();
-        setSoundStatus("Tès son an fini.");
+        setSoundStatus(t("sound_test_complete", "Sound test complete."));
       }).catch((error) => {
         console.warn("Could not activate notification audio:", error);
-        setSoundStatus("Navigatè a pa t ka aktive son an. Klike bouton an ankò.");
+        setSoundStatus(t("sound_activation_failed", "The browser could not activate sound. Click the button again."));
       });
     });
     document.getElementById("notification-push-toggle")?.addEventListener("click", () => {
@@ -376,7 +381,7 @@
         await initializeAudio();
       } catch (error) {
         console.warn("Could not activate notification audio:", error);
-        setSoundStatus("Navigatè a pa t ka aktive son an. Eseye klike ankò.");
+        setSoundStatus(t("sound_activation_failed", "The browser could not activate sound. Click the button again."));
         return;
       }
     }
@@ -389,11 +394,11 @@
     }, { onConflict: "user_id" });
     if (error) {
       console.error("Could not save notification sound preference:", error);
-      setSoundStatus("Preferans lan rete sou aparèy sa a, men li pa t ka sove nan kont lan.");
+      setSoundStatus(t("sound_save_failed", "The preference remains on this device but could not be saved to your account."));
     } else {
       setSoundStatus(soundEnabled
-        ? "Son aktive. Navigatè a ka toujou limite son lè paj la an aryè-plan."
-        : "Son notifikasyon yo fèmen.");
+        ? t("sound_enabled", "Sound is on. The browser may limit it while the page is in the background.")
+        : t("sound_disabled", "Notification sound is off."));
     }
     updateSettings();
   }
@@ -401,14 +406,14 @@
   function updateSettings() {
     const button = document.getElementById("notification-sound-toggle");
     if (button) {
-      button.textContent = soundEnabled ? "Son: sou" : "Son: fèmen";
+      button.textContent = soundEnabled ? t("sound_on", "Sound: on") : t("sound_off", "Sound: off");
       button.classList.toggle("on", soundEnabled);
     }
     const soundStatus = document.getElementById("notification-sound-status");
     if (soundStatus && !soundStatus.textContent) {
       soundStatus.textContent = soundEnabled
-        ? "Klike « Teste » pou aktive epi tande son an sou navigatè sa a."
-        : "Son notifikasyon yo fèmen.";
+        ? t("sound_test_hint", "Click “Test” to activate and hear sound in this browser.")
+        : t("sound_disabled", "Notification sound is off.");
     }
   }
 
@@ -462,6 +467,11 @@
     playSound
   };
 
+  window.addEventListener("bp:translations-loaded", () => {
+    if (!initialized) return;
+    updateSettings();
+    render();
+  });
   window.addEventListener("load", () => {
     init().catch((error) => console.error("Notification center initialization failed:", error));
   });

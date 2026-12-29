@@ -120,7 +120,7 @@ Li `CHECKLIST.md` pou detay konplè
 ### Etap 4: Deploy sou Netlify
 1. Push sou GitHub
 2. Konekte Netlify
-3. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY` ak `SITE_ORIGIN` nan anviwònman Netlify Functions. Kenbe kle yo server-side; pa mete yo nan HTML oswa JavaScript kliyan an.
+3. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `SITE_ORIGIN`, `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, ak `IMAGEKIT_URL_ENDPOINT` nan anviwònman Netlify yo. Pran twa valè ImageKit yo nan kont ImageKit ou; kenbe kle prive a server-side epi pa mete okenn nan yo nan HTML oswa JavaScript kliyan an. Pou Netlify Dev lokal, ajoute yo nan `.env` epi rekòmanse sèvè lokal la.
 4. Bay kont admin lan wòl `admin` nan Supabase
 
 ### Etap 5: Teste

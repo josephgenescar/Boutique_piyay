@@ -1,6 +1,6 @@
 ---
 layout: default
-title: Vann yon Pwodwi - Boutique Piyay
+title: Publier un produit - Boutique Piyay
 ---
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -65,6 +65,7 @@ title: Vann yon Pwodwi - Boutique Piyay
         font-family: inherit; transition: 0.2s; white-space: nowrap;
     }
     .btn-back:hover { transform: translateY(-1px); }
+    .img-upload-zone:focus-visible { outline: 3px solid rgba(255,71,71,.45); outline-offset: 3px; }
 
     /* PROGRESS STEPS */
     .steps-bar {
@@ -205,98 +206,98 @@ title: Vann yon Pwodwi - Boutique Piyay
     <!-- HEADER -->
     <div class="v-header">
         <div class="v-header-left">
-            <h1>🚀 Pibliye Pwodwi</h1>
-            <p>Ranpli fòm nan pou mete pwodwi ou sou mache a</p>
+            <h1 data-i18n="product_publish.title">🚀 Publier un produit</h1>
+            <p data-i18n="product_publish.subtitle">Remplissez le formulaire pour mettre votre produit en vente</p>
         </div>
-        <a href="/dashboard.html" class="btn-back">← Dashboard</a>
+        <a href="/dashboard.html" class="btn-back" data-i18n="product_publish.back_dashboard">← Tableau de bord</a>
     </div>
 
     <!-- STEPS -->
     <div class="steps-bar">
         <div class="step-dot">
             <div class="step-circle active" id="step1">1</div>
-            <div class="step-label active">Enfòmasyon</div>
+            <div class="step-label active" data-i18n="product_publish.step_information">Informations</div>
         </div>
         <div class="step-line" id="line1"></div>
         <div class="step-dot">
             <div class="step-circle" id="step2">2</div>
-            <div class="step-label">Foto</div>
+            <div class="step-label" data-i18n="product_publish.step_photo">Photo</div>
         </div>
         <div class="step-line" id="line2"></div>
         <div class="step-dot">
             <div class="step-circle" id="step3">3</div>
-            <div class="step-label">Pibliye</div>
+            <div class="step-label" data-i18n="product_publish.step_publish">Publication</div>
         </div>
     </div>
 
     <!-- CARD 1: INFOS -->
     <div class="form-card">
-        <div class="form-card-title">📋 Enfòmasyon Jeneral</div>
+        <div class="form-card-title" data-i18n="product_publish.general_information">📋 Informations générales</div>
 
         <div class="form-group">
-            <label class="form-label">Non Pwodwi a <span class="required-star">*</span></label>
-            <input type="text" id="prodTitle" class="form-input" placeholder="Eg: Chemise Soie Ble" oninput="updateSteps()">
+            <label class="form-label" for="prodTitle"><span data-i18n="product_publish.product_name">Nom du produit</span> <span class="required-star">*</span></label>
+            <input type="text" id="prodTitle" class="form-input" placeholder="Ex. : Chemise en soie bleue" data-i18n-placeholder="product_publish.product_name_placeholder" maxlength="160" required oninput="updateSteps()">
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label class="form-label">Pri (HTG) <span class="required-star">*</span></label>
-                <input type="number" id="prodPrice" class="form-input" placeholder="Eg: 500" oninput="updateSteps()">
+                <label class="form-label" for="prodPrice"><span data-i18n="product_publish.price">Prix (HTG)</span> <span class="required-star">*</span></label>
+                <input type="number" id="prodPrice" class="form-input" placeholder="Ex. : 500" data-i18n-placeholder="product_publish.price_placeholder" min="0.01" step="0.01" required oninput="updateSteps()">
             </div>
             <div class="form-group">
-                <label class="form-label">Stok disponib <span class="required-star">*</span></label>
-                <input type="number" id="prodStock" class="form-input" min="0" max="999999" value="1" step="1" oninput="updateSteps()">
+                <label class="form-label" for="prodStock"><span data-i18n="product_publish.stock">Stock disponible</span> <span class="required-star">*</span></label>
+                <input type="number" id="prodStock" class="form-input" min="0" max="999999" value="1" step="1" required oninput="updateSteps()">
             </div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label class="form-label">Kategori <span class="required-star">*</span></label>
+                <label class="form-label" for="prodCat"><span data-i18n="product_publish.category">Catégorie</span> <span class="required-star">*</span></label>
                 <select id="prodCat" class="form-select" onchange="updateSteps()">
-                    <option value="">-- Choisissez --</option>
-                    <option value="electronique">⚡ Électronique</option>
-                    <option value="habillement">👗 Mode & Habillement</option>
-                    <option value="maison">🏠 Maison & Bureau</option>
-                    <option value="beaute">💄 Beauté & Cosmétiques</option>
-                    <option value="epicerie">🛒 Épicerie & Supermarché</option>
-                    <option value="fleurs">💐 Fleurs</option>
-                    <option value="artisanat">🎨 Produits Artisanaux</option>
+                    <option value="" data-i18n="product_publish.choose_category">-- Choisir une catégorie --</option>
+                    <option value="electronique" data-i18n="product_publish.category_electronics">⚡ Électronique</option>
+                    <option value="habillement" data-i18n="product_publish.category_clothing">👗 Mode et vêtements</option>
+                    <option value="maison" data-i18n="product_publish.category_home">🏠 Maison et bureau</option>
+                    <option value="beaute" data-i18n="product_publish.category_beauty">💄 Beauté et cosmétiques</option>
+                    <option value="epicerie" data-i18n="product_publish.category_grocery">🛒 Épicerie et supermarché</option>
+                    <option value="fleurs" data-i18n="product_publish.category_flowers">💐 Fleurs</option>
+                    <option value="artisanat" data-i18n="product_publish.category_crafts">🎨 Produits artisanaux</option>
                 </select>
             </div>
         </div>
 
         <div class="form-group">
-            <label class="form-label">Deskripsyon <span class="required-star">*</span></label>
-            <textarea id="prodDesc" class="form-textarea" placeholder="Bay detay sou pwodwi a..." oninput="updateSteps()"></textarea>
+            <label class="form-label" for="prodDesc"><span data-i18n="product_publish.description">Description</span> <span class="required-star">*</span></label>
+            <textarea id="prodDesc" class="form-textarea" placeholder="Donnez des détails sur le produit..." data-i18n-placeholder="product_publish.description_placeholder" maxlength="5000" required oninput="updateSteps()"></textarea>
         </div>
     </div>
 
     <!-- CARD 2: FOTO -->
     <div class="form-card">
-        <div class="form-card-title">📸 Foto Pwodwi a <span style="color:var(--primary);">*</span></div>
-        <div class="img-upload-zone" id="uploadZone" onclick="document.getElementById('prodImage').click()">
+        <div class="form-card-title"><span data-i18n="product_publish.product_photo">📸 Photo du produit</span> <span style="color:var(--primary);">*</span></div>
+        <div class="img-upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Choisir une photo" data-i18n-attr="aria-label:product_publish.choose_photo" onclick="document.getElementById('prodImage').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('prodImage').click();}">
             <div class="img-upload-placeholder" id="uploadPlaceholder">
                 <span class="upload-icon">📷</span>
-                <div class="upload-title">Klike pou chwazi yon foto</div>
-                <div class="upload-sub">JPG, PNG · Max 5MB · Rekòmande 1:1</div>
+                <div class="upload-title" data-i18n="product_publish.choose_photo">Cliquez pour choisir une photo</div>
+                <div class="upload-sub" data-i18n="product_publish.photo_help">JPG, PNG ou WEBP · 5 Mo max. · Format carré recommandé</div>
             </div>
-            <img class="img-preview" id="imgPreview" alt="Preview">
-            <div class="img-overlay">✏️ Chanje Foto</div>
+            <img class="img-preview" id="imgPreview" alt="Aperçu du produit" data-i18n-attr="alt:product_publish.preview_alt">
+            <div class="img-overlay" data-i18n="product_publish.change_photo">✏️ Changer la photo</div>
         </div>
         <input type="file" id="prodImage" accept="image/*" onchange="previewImage(this)">
     </div>
 
     <!-- TIPS -->
     <div class="tips-card" style="margin-bottom: 20px;">
-        <div class="tips-title">💡 Konsèy pou vann pi vit</div>
-        <div class="tip-item"><span class="tip-icon">📸</span><span>Pran foto klè nan yon bon limyè</span></div>
-        <div class="tip-item"><span class="tip-icon">✍️</span><span>Bay yon deskripsyon ki gen tout detay</span></div>
+        <div class="tips-title" data-i18n="product_publish.tips_title">💡 Conseils pour vendre plus vite</div>
+        <div class="tip-item"><span class="tip-icon">📸</span><span data-i18n="product_publish.tip_lighting">Prenez une photo nette avec un bon éclairage</span></div>
+        <div class="tip-item"><span class="tip-icon">✍️</span><span data-i18n="product_publish.tip_description">Rédigez une description avec tous les détails utiles</span></div>
     </div>
 
     <!-- SUBMIT -->
     <div class="submit-section">
         <button class="btn-submit" id="submitBtn" onclick="submitProduct()">
-            🚀 PIBLIYE PWODWI A
+            <span data-i18n="product_publish.publish_button">🚀 PUBLIER LE PRODUIT</span>
         </button>
         <div class="status-msg" id="statusMsg"></div>
     </div>
@@ -310,6 +311,13 @@ title: Vann yon Pwodwi - Boutique Piyay
 </div>
 
 <script>
+    const publishText = (key, fallback) => window.t
+        ? window.t(`product_publish.${key}`, fallback)
+        : fallback;
+    window.addEventListener('bp:translations-loaded', () => {
+        document.title = publishText('document_title', 'Publier un produit - Boutique Piyay');
+    }, { once: true });
+
     const supV = window.supabase.createClient(
         "https://letyferfjpxmstohvgcj.supabase.co",
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxldHlmZXJmanB4bXN0b2h2Z2NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMjcwMDIsImV4cCI6MjA4OTgwMzAwMn0.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg"
@@ -376,21 +384,25 @@ title: Vann yon Pwodwi - Boutique Piyay
         const btn = document.getElementById('submitBtn');
         const status = document.getElementById('statusMsg');
 
-        if (!title || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0 || !cat || !desc || !file) {
-             alert("Tanpri ranpli tout chan yo!"); return;
+        if (!title || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0 || !cat || !desc) {
+             alert(publishText('required_fields', 'Veuillez remplir tous les champs obligatoires.')); return;
+        }
+        if (!file) {
+            alert(publishText('choose_image', 'Veuillez choisir un fichier image.'));
+            return;
         }
         if (!file.type.startsWith('image/')) {
-            alert("Tanpri chwazi yon fichye imaj.");
+            alert(publishText('image_type', 'Le fichier sélectionné doit être une image.'));
             return;
         }
         if (file.size > 5 * 1024 * 1024) {
-            alert("Foto a twò gwo. Limit la se 5 MB.");
+            alert(publishText('image_size', 'La photo est trop volumineuse. La limite est de 5 Mo.'));
             return;
         }
 
         btn.disabled = true;
         status.className = 'status-msg loading';
-        status.textContent = "⏳ Piblikasyon an kòmanse...";
+        status.textContent = publishText('publishing', '⏳ Publication en cours...');
         status.style.display = 'block';
 
         try {
@@ -405,9 +417,12 @@ title: Vann yon Pwodwi - Boutique Piyay
             const authRes = await fetch("/.netlify/functions/auth", {
                 headers: { Authorization: `Bearer ${session.access_token}` }
             });
-            const authData = await authRes.json();
-            if (!authRes.ok || !authData.publicKey || !authData.signature || !authData.token || !authData.expire) {
-                throw new Error(authData.error || "Nou pa kapab otorize chajman foto a. Verifye konfigirasyon ImageKit la nan Netlify.");
+            const authData = await authRes.json().catch(() => ({}));
+            if (!authRes.ok) {
+                throw new Error(authData.error || `Fonksyon otorizasyon foto a retounen HTTP ${authRes.status}. Verifye Netlify Functions yo.`);
+            }
+            if (!authData.publicKey || !authData.signature || !authData.token || !authData.expire) {
+                throw new Error(authData.error || "Netlify pa retounen tout paramèt otorizasyon ImageKit yo. Verifye fonksyon auth la ak anviwònman Netlify yo.");
             }
 
             const formData = new FormData();
@@ -441,8 +456,8 @@ title: Vann yon Pwodwi - Boutique Piyay
 
             if (dbErr) throw dbErr;
             status.className = 'status-msg success';
-            status.textContent = "✅ Pwodwi a pibliye. N ap mennen w sou dashboard la...";
-            alert("🎉 Pwodwi pibliye ak siksè!");
+            status.textContent = publishText('published_status', '✅ Produit publié. Redirection vers le tableau de bord...');
+            alert(publishText('published_alert', '🎉 Produit publié avec succès !'));
 
             if (product?.id && window.sendProductBroadcast) {
                 window.sendProductBroadcast('new_product', {
@@ -453,7 +468,7 @@ title: Vann yon Pwodwi - Boutique Piyay
 
             window.location.href = "/dashboard.html";
         } catch (err) {
-            const message = err.message || "Erè enkoni pandan piblikasyon an.";
+            const message = err.message || publishText('unknown_error', 'Erreur inconnue pendant la publication.');
             status.className = 'status-msg error';
             status.textContent = `❌ ${message}`;
             console.error('Product publishing failed:', err);

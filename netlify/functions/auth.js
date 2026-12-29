@@ -1,9 +1,12 @@
 const ImageKit = require('imagekit');
+const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 
 const supabaseUrl = process.env.SUPABASE_URL || 'https://letyferfjpxmstohvgcj.supabase.co';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = serviceKey ? createClient(supabaseUrl, serviceKey) : null;
+const supabase = serviceKey
+  ? createClient(supabaseUrl, serviceKey, { realtime: { transport: ws } })
+  : null;
 const allowedOrigins = (process.env.SITE_ORIGIN || 'https://boutiquepiyay.com')
   .split(',').map((origin) => origin.trim()).filter(Boolean);
 
@@ -41,12 +44,19 @@ exports.handler = async (event) => {
     return respond(403, { error: 'Seller access required' }, headers);
   }
 
-  const publicKey = (process.env.IMAGEKIT_PUBLIC_KEY || "").trim();
-  const privateKey = (process.env.IMAGEKIT_PRIVATE_KEY || "").trim();
-  const urlEndpoint = (process.env.IMAGEKIT_URL_ENDPOINT || "").trim();
+  const publicKey = (process.env.IMAGEKIT_PUBLIC_KEY || '').trim();
+  const privateKey = (process.env.IMAGEKIT_PRIVATE_KEY || '').trim();
+  const urlEndpoint = (process.env.IMAGEKIT_URL_ENDPOINT || '').trim();
 
-  if (!publicKey || !privateKey || !urlEndpoint) {
-    return respond(500, { error: 'ImageKit is not configured' }, headers);
+  const missingImageKitSettings = [
+    !publicKey && 'IMAGEKIT_PUBLIC_KEY',
+    !privateKey && 'IMAGEKIT_PRIVATE_KEY',
+    !urlEndpoint && 'IMAGEKIT_URL_ENDPOINT'
+  ].filter(Boolean);
+  if (missingImageKitSettings.length) {
+    return respond(500, {
+      error: `Konfigirasyon ImageKit la manke: ${missingImageKitSettings.join(', ')}. Mete yo nan anviwònman Netlify yo.`
+    }, headers);
   }
 
   const imagekit = new ImageKit({
@@ -60,8 +70,10 @@ exports.handler = async (event) => {
     const authenticationParameters = imagekit.getAuthenticationParameters(undefined, expire);
     return respond(200, { ...authenticationParameters, publicKey }, headers);
   } catch (err) {
-    console.error('Could not generate ImageKit upload authorization:', err.message);
-    return respond(500, { error: 'Could not authorize image upload' }, headers);
+    console.error('Could not generate ImageKit upload authorization.');
+    return respond(500, {
+      error: 'Nou pa kapab jenere otorizasyon ImageKit la. Verifye kle yo ak URL endpoint la.'
+    }, headers);
   }
 };
 

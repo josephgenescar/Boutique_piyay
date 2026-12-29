@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ht">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tableau de bord Vendeur - Boutique Piyay</title>
+    <title data-i18n="dashboard.title">Tableau de bord vendeur - Boutique Piyay</title>
     <link rel="stylesheet" href="/assets/css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -67,6 +67,9 @@
         .sidebar-logo img { width: 40px; border-radius: 10px; }
         .sidebar-logo-text { font-size: 15px; font-weight: 900; color: white; letter-spacing: -0.3px; }
         .sidebar-logo-sub { font-size: 10px; color: rgba(255,255,255,0.4); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .language-control { margin: 0 16px 20px; }
+        .language-control label { display: block; margin-bottom: 6px; color: rgba(255,255,255,.55); font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .language-control select { width: 100%; padding: 8px 10px; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; background: #1e293b; color: white; font: inherit; font-size: 12px; }
 
         .nav-section-label {
             font-size: 9px;
@@ -735,7 +738,7 @@
 
 <div id="loading-overlay">
     <div class="spinner"></div>
-    <p style="margin-top: 15px; font-weight: 700; color: var(--gray);">Ap verifye koneksyon...</p>
+    <p data-i18n="dashboard.loading_connection" style="margin-top: 15px; font-weight: 700; color: var(--gray);">Vérification de la connexion...</p>
 </div>
 
 <div class="layout">
@@ -745,46 +748,54 @@
             <img src="/assets/images/logo.png" onerror="this.src='https://ui-avatars.com/api/?name=BP&background=ff4747&color=fff'">
             <div>
                 <div class="sidebar-logo-text">Boutique Piyay</div>
-                <div class="sidebar-logo-sub">Tableau de bord</div>
+            <div class="sidebar-logo-sub" data-i18n="dashboard.sidebar_subtitle">Tableau de bord</div>
             </div>
         </div>
 
-        <div class="nav-section-label">Jeneral</div>
+        <div class="language-control">
+            <label for="lang-selector" data-i18n="dashboard.language_label">Langue</label>
+            <select id="lang-selector" aria-label="Langue" onchange="changeLanguage(this.value).then(() => window.location.reload())">
+                <option value="fr" data-i18n="dashboard.language_french">Français</option>
+                <option value="ht" data-i18n="dashboard.language_creole">Kreyòl ayisyen</option>
+            </select>
+        </div>
+
+        <div class="nav-section-label" data-i18n="dashboard.nav_general">Général</div>
         <button class="nav-item active" onclick="switchTab('stat', this)">
-            <span class="icon">📊</span> Estatistik
+                <span class="icon">📊</span><span data-i18n="dashboard.nav_statistics">Statistiques</span>
         </button>
         <button class="nav-item" onclick="switchTab('orders', this)">
-            <span class="icon">🛒</span> Commandes
+                <span class="icon">🛒</span><span data-i18n="dashboard.nav_orders">Commandes</span>
         </button>
         <button class="nav-item" onclick="switchTab('prod', this)">
-            <span class="icon">📦</span> Pwodwi m yo
+                <span class="icon">📦</span><span data-i18n="dashboard.nav_products">Mes produits</span>
         </button>
         <button class="nav-item" onclick="switchTab('feedback', this)">
-            <span class="icon">⭐</span> Avis Clients
+                <span class="icon">⭐</span><span data-i18n="dashboard.nav_feedback">Avis clients</span>
         </button>
         <button class="nav-item" onclick="switchTab('notifications', this)">
-            <span class="icon">🔔</span> Notifikasyon
+                <span class="icon">🔔</span><span data-i18n="dashboard.nav_notifications">Notifications</span>
         </button>
         <button class="nav-item" onclick="switchTab('wallet', this)">
-            <span class="icon">💰</span> Lajan
+                <span class="icon">💰</span><span data-i18n="dashboard.nav_wallet">Finances</span>
         </button>
 
-        <div class="nav-section-label">Konfigurasyon</div>
+        <div class="nav-section-label" data-i18n="dashboard.nav_settings">Paramètres</div>
         <button class="nav-item" onclick="switchTab('profile', this)">
-            <span class="icon">🏪</span> Boutik & Profil
+                <span class="icon">🏪</span><span data-i18n="dashboard.nav_profile">Boutique et profil</span>
         </button>
 
-        <div class="nav-section-label">Aksyon</div>
+        <div class="nav-section-label" data-i18n="dashboard.nav_actions">Actions</div>
         <button class="nav-item" onclick="goToVendre()" style="color: #fca5a5;">
-            <span class="icon">➕</span> Ajouterr un produit
+                <span class="icon">➕</span><span data-i18n="dashboard.add_product">Ajouter un produit</span>
         </button>
         <a href="/" class="nav-item">
-            <span class="icon">🏠</span> Retounen Mache
+                <span class="icon">🏠</span><span data-i18n="dashboard.back_to_market">Retour à la boutique</span>
         </a>
 
         <div class="sidebar-footer">
             <button class="btn-logout" onclick="handleLogout()">
-                🚪 Dekonekte
+                🚪 <span data-i18n="dashboard.logout">Se déconnecter</span>
             </button>
         </div>
     </aside>
@@ -797,17 +808,17 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title" data-i18n="dashboard.stats_title">Tableau de bord 📊</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.stats_subtitle">Swiv pèfòmans boutik ou a</p>
+                    <p class="page-subtitle" data-i18n="dashboard.stats_subtitle">Suivez les performances de votre boutique</p>
                 </div>
                 <button class="btn-add" onclick="goToVendre()">
-                    <span data-i18n="dashboard.add_product">➕ Nouvo Pwodwi</span>
+                    <span data-i18n="dashboard.add_product">➕ Ajouter un produit</span>
                 </button>
             </div>
             <aside class="commission-notice" role="note" aria-labelledby="seller-commission-notice-title">
                 <span class="commission-notice-icon" aria-hidden="true">ℹ️</span>
                 <div>
-                    <strong id="seller-commission-notice-title" data-i18n="dashboard.commission_notice_title">Enfòmasyon sou komisyon lavant yo</strong>
-                    <p data-i18n="dashboard.commission_notice_text">Boutique Piyay pa pran komisyon sou lavant pwodwi yo. Si ou aktive afilyasyon pou yon pwodwi, se ou menm ki fikse pousantaj afilye a; montan sa a dedui nan pati pa ou. Chak pwodwi ka sèvi swa pou afilyasyon, swa pou plasman paj akèy 500 HTG pou 14 jou.</p>
+                    <strong id="seller-commission-notice-title" data-i18n="dashboard.commission_notice_title">Information sur les commissions de vente</strong>
+                    <p data-i18n="dashboard.commission_notice_text">Boutique Piyay ne prélève aucune commission sur les ventes de produits. Si vous activez l’affiliation pour un produit, vous fixez le taux affilié; ce montant est déduit de votre part. Chaque produit peut choisir soit l’affiliation, soit une promotion de page d’accueil à 500 HTG pour 14 jours.</p>
                 </div>
             </aside>
 
@@ -815,20 +826,20 @@
                 <div class="stat-card blue">
                     <div class="stat-icon blue">🛒</div>
                     <div class="stat-val" id="stat-orders">0</div>
-                    <div class="stat-lbl">Total kòmand</div>
-                    <span class="stat-change up">Tout tan</span>
+                    <div class="stat-lbl" data-i18n="dashboard.orders_total">Total des commandes</div>
+                    <span class="stat-change up" data-i18n="dashboard.all_time">Depuis le début</span>
                 </div>
                 <div class="stat-card gold">
                     <div class="stat-icon green">💳</div>
                     <div class="stat-val" id="stat-paid-orders">0</div>
-                    <div class="stat-lbl">Kòmand peye</div>
-                    <span class="stat-change up">Peman konfime</span>
+                    <div class="stat-lbl" data-i18n="dashboard.orders_paid">Commandes payées</div>
+                    <span class="stat-change up" data-i18n="dashboard.payment_confirmed">Paiement confirmé</span>
                 </div>
                 <div class="stat-card gold">
                     <div class="stat-icon gold">⏳</div>
                     <div class="stat-val" id="stat-pending-orders">0</div>
-                    <div class="stat-lbl">Kòmand an atant</div>
-                    <span class="stat-change pending">Bezwen swivi</span>
+                    <div class="stat-lbl" data-i18n="dashboard.orders_pending">Commandes en attente</div>
+                    <span class="stat-change pending" data-i18n="dashboard.follow_up_needed">À suivre</span>
                 </div>
             </div>
 
@@ -838,10 +849,10 @@
             <div class="chart-card">
                 <div class="chart-head">
                     <div>
-                        <div class="chart-title">📈 Tandans lavant yo</div>
-                        <div class="chart-subtitle">Montan kòmand ki peye pandan 6 dènye mwa yo</div>
+                        <div class="chart-title" data-i18n="dashboard.sales_trend">📈 Tendance des ventes</div>
+                        <div class="chart-subtitle" data-i18n="dashboard.sales_trend_subtitle">Montant des commandes payées au cours des 6 derniers mois</div>
                     </div>
-                    <span class="chart-period">6 mwa</span>
+                    <span class="chart-period" data-i18n="dashboard.six_months">6 mois</span>
                 </div>
                 <canvas id="salesChart" height="100"></canvas>
             </div>
@@ -855,11 +866,11 @@
                     <p class="page-subtitle" data-i18n="dashboard.orders_subtitle">Gérez les livraisons de vos produits pour débloquer votre argent</p>
                 </div>
             </div>
-            <div id="orders-pagination" class="orders-pagination" aria-label="Navigasyon paj kòmand yo" aria-live="polite"></div>
+            <div id="orders-pagination" class="orders-pagination" aria-label="Navigation des pages de commandes" aria-live="polite"></div>
             <div id="orders-list">
                 <div class="empty-state">
                     <div class="empty-icon">🛒</div>
-                    <div class="empty-title">Chargement des commandes...</div>
+                    <div class="empty-title" data-i18n="dashboard.loading_orders">Chargement des commandes...</div>
                 </div>
             </div>
         </div>
@@ -868,24 +879,24 @@
         <div id="tab-prod" class="tab-content">
             <div class="page-header">
                 <div>
-                    <h1 class="page-title" data-i18n="dashboard.products_title">Pwodwi m yo 📦</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.products_subtitle">Jere tout pwodwi ou yo</p>
+                    <h1 class="page-title" data-i18n="dashboard.products_title">Mes produits 📦</h1>
+                    <p class="page-subtitle" data-i18n="dashboard.products_subtitle">Gérez tous vos produits</p>
                 </div>
                 <button class="btn-add" onclick="goToVendre()"><span data-i18n="dashboard.add_product">➕ Nouvo Pwodwi</span></button>
             </div>
             <section class="seller-subscription-panel" id="seller-subscription-panel" aria-live="polite">
-                <h2>Abònman machann</h2>
-                <p id="seller-subscription-status">N ap chaje estati abònman an...</p>
-                <p>Ou jwenn 3 mwa esè apre apwobasyon (machann ki te deja aktif yo jwenn 3 mwa depi lansman). Apre sa, renouvèlman volontè a se 1,000 HTG pa mwa. Gen 7 jou gras; apre sa pwodwi yo pa vizib pou kliyan, men ou toujou gen aksè nan dashboard la.</p>
+                <h2 data-i18n="dashboard.subscription_title">Abonnement vendeur</h2>
+                <p id="seller-subscription-status" data-i18n="dashboard.subscription_loading">Chargement du statut de l’abonnement...</p>
+                <p data-i18n="dashboard.subscription_terms">Vous bénéficiez de 3 mois d’essai après approbation (les vendeurs déjà actifs obtiennent 3 mois à compter du lancement). Ensuite, le renouvellement volontaire coûte 1 000 HTG par mois. Un délai de grâce de 7 jours s’applique; après ce délai, les produits sont masqués aux clients, mais vous gardez accès au tableau de bord.</p>
                 <div class="seller-subscription-actions">
-                    <button id="seller-subscription-pay" type="button" hidden onclick="startSubscriptionPayment()">Peye 1,000 HTG sou MonCash</button>
-                    <button id="seller-subscription-verify" type="button" hidden onclick="verifySubscriptionPayment()">Verifye peman</button>
+                    <button id="seller-subscription-pay" type="button" hidden onclick="startSubscriptionPayment()" data-i18n="dashboard.subscription_pay">Payer 1 000 HTG par MonCash</button>
+                    <button id="seller-subscription-verify" type="button" hidden onclick="verifySubscriptionPayment()" data-i18n="dashboard.verify_payment">Vérifier le paiement</button>
                 </div>
             </section>
             <div class="prods-grid" id="prods-grid">
                 <div class="empty-state" style="grid-column: 1/-1;">
                     <div class="empty-icon">📦</div>
-                    <div class="empty-title">Chaje pwodwi yo...</div>
+                    <div class="empty-title" data-i18n="dashboard.loading_products">Chargement des produits...</div>
                 </div>
             </div>
         </div>
@@ -894,39 +905,39 @@
         <div id="tab-notifications" class="tab-content">
             <div class="page-header">
                 <div>
-                    <h1 class="page-title">Notifikasyon 🔔</h1>
-                    <p class="page-subtitle">W ap wè jiska 10 notifikasyon pa paj.</p>
+                    <h1 class="page-title" data-i18n="dashboard.notifications_title">Notifications 🔔</h1>
+                    <p class="page-subtitle" data-i18n="dashboard.notifications_subtitle">Vous verrez jusqu’à 10 notifications par page.</p>
                 </div>
                 <div class="notification-tools">
-                    <span id="notifications-unread-count" class="notification-count">0 poko li</span>
-                    <button id="mark-all-notifications-button" class="btn-add" type="button" onclick="markAllAsRead()" disabled>✅ Make tout kòm li</button>
+                    <span id="notifications-unread-count" class="notification-count" data-i18n="dashboard.unread_count">0 non lues</span>
+                    <button id="mark-all-notifications-button" class="btn-add" type="button" onclick="markAllAsRead()" disabled data-i18n="dashboard.mark_all_read">✅ Tout marquer comme lues</button>
                 </div>
             </div>
             <p id="notifications-status" class="section-status" role="status" aria-live="polite"></p>
             <div id="notifications-list">
                 <div class="empty-state">
                     <div class="empty-icon">🔔</div>
-                    <div class="empty-title">Chaje notifikasyon yo...</div>
+                    <div class="empty-title" data-i18n="dashboard.loading_notifications">Chargement des notifications...</div>
                 </div>
             </div>
-            <div id="notifications-pagination" class="notification-pagination" aria-label="Navigasyon paj notifikasyon yo" aria-live="polite"></div>
+            <div id="notifications-pagination" class="notification-pagination" aria-label="Navigation des pages de notifications" aria-live="polite"></div>
         </div>
 
         <!-- ===== TAB: FEEDBACK ===== -->
         <div id="tab-feedback" class="tab-content">
             <div class="page-header">
                 <div>
-                    <h1 class="page-title" data-i18n="dashboard.feedback_title">Avis Clients ⭐</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.feedback_subtitle">Sa kliyan yo panse de pwodwi ou yo</p>
+                    <h1 class="page-title" data-i18n="dashboard.feedback_title">Avis clients ⭐</h1>
+                    <p class="page-subtitle" data-i18n="dashboard.feedback_subtitle">Ce que les clients pensent de vos produits</p>
                 </div>
             </div>
-            <div class="feedback-summary" aria-label="Rezime avis kliyan yo">
+            <div class="feedback-summary" aria-label="Résumé des avis clients">
                 <div class="feedback-summary-card">
-                    <span class="feedback-summary-label">Total avis</span>
+                    <span class="feedback-summary-label" data-i18n="dashboard.feedback_total">Total des avis</span>
                     <strong id="feedback-count" class="feedback-summary-value">0</strong>
                 </div>
                 <div class="feedback-summary-card">
-                    <span class="feedback-summary-label">Nòt mwayèn</span>
+                    <span class="feedback-summary-label" data-i18n="dashboard.feedback_average">Note moyenne</span>
                     <strong id="feedback-average" class="feedback-summary-value">—</strong>
                 </div>
             </div>
@@ -934,7 +945,7 @@
             <div id="feedback-list" class="feedback-grid">
                 <div class="empty-state">
                     <div class="empty-icon">⭐</div>
-                    <div class="empty-title">Chaje avis kliyan yo...</div>
+                    <div class="empty-title" data-i18n="dashboard.loading_feedback">Chargement des avis clients...</div>
                 </div>
             </div>
         </div>
@@ -943,67 +954,67 @@
         <div id="tab-wallet" class="tab-content">
             <div class="page-header">
                 <div>
-                    <h1 class="page-title" data-i18n="dashboard.wallet_title">Lajan mwen 💰</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.wallet_subtitle">Jere finansman boutik ou</p>
+                    <h1 class="page-title" data-i18n="dashboard.wallet_title">Mes finances 💰</h1>
+                    <p class="page-subtitle" data-i18n="dashboard.wallet_subtitle">Gérez les finances de votre boutique</p>
                 </div>
             </div>
 
             <div class="wallet-stats">
                 <div class="wallet-stat-item">
                     <div class="ws-val" id="supplier-pending-balance" style="color: var(--gold);">0 HTG</div>
-                    <div class="ws-lbl">Balans an atant</div>
+                    <div class="ws-lbl" data-i18n="dashboard.pending_balance">Solde en attente</div>
                 </div>
                 <div class="wallet-stat-item">
                     <div class="ws-val" id="supplier-paid-out" style="color: var(--blue);">0 HTG</div>
-                    <div class="ws-lbl">Total ki deja peye</div>
+                    <div class="ws-lbl" data-i18n="dashboard.total_paid_out">Total déjà versé</div>
                 </div>
                 <div class="wallet-stat-item">
                     <div class="ws-val" id="supplier-pending-withdrawal" style="color: var(--gold);">0 HTG</div>
-                    <div class="ws-lbl">Demann retrè an pwosesis</div>
+                    <div class="ws-lbl" data-i18n="dashboard.pending_withdrawal">Retraits en cours</div>
                 </div>
             </div>
 
             <div class="wallet-card">
-                <div class="wallet-label">Balans ki disponib pou retrè</div>
+                <div class="wallet-label" data-i18n="dashboard.available_balance_label">Solde disponible au retrait</div>
                 <div class="wallet-bal" id="wall-balance">0 <span>HTG</span></div>
-                <p class="wallet-sub">Montan ou kapab mande pou resevwa sou metòd peman ou anrejistre.</p>
+                <p class="wallet-sub" data-i18n="dashboard.available_balance_help">Montant que vous pouvez demander selon votre mode de paiement enregistré.</p>
             </div>
 
             <section class="payout-panel" aria-labelledby="payout-panel-title">
                 <div class="payout-panel-head">
-                    <h2 id="payout-panel-title">Retrè ak enfòmasyon peman</h2>
-                    <p>Anrejistre kote ou vle resevwa lajan ou, epi voye demann retrè lè balans ou disponib.</p>
+                    <h2 id="payout-panel-title" data-i18n="dashboard.payout_title">Retraits et informations de paiement</h2>
+                    <p data-i18n="dashboard.payout_intro">Enregistrez vos coordonnées de paiement, puis demandez un retrait lorsque votre solde est disponible.</p>
                 </div>
                 <div class="payout-grid">
                     <div class="payout-fields">
-                        <h3 class="payout-section-title">Kote pou resevwa peman</h3>
+                        <h3 class="payout-section-title" data-i18n="dashboard.payout_destination">Coordonnées de paiement</h3>
                         <div class="form-group">
-                            <label class="form-label" for="payout-method">Metòd retrè</label>
+                            <label class="form-label" for="payout-method" data-i18n="dashboard.payout_method">Mode de retrait</label>
                             <select class="form-input" id="payout-method">
                                 <option value="moncash">MonCash</option>
                                 <option value="natcash">NatCash</option>
                             </select>
                         </div>
-                        <p class="payout-method-note">Frè retrè a dedui nan montan brit ou mande a. Ekran an ap montre pousantaj la, frè estime a ak montan nèt ou ap resevwa anvan ou voye demann lan.</p>
+                        <p class="payout-method-note" data-i18n="dashboard.payout_fee_note">Les frais de retrait sont déduits du montant brut demandé. Le taux, les frais estimés et le montant net s’affichent avant l’envoi de la demande.</p>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-name">Non sou kont peman an</label>
+                            <label class="form-label" for="payout-account-name" data-i18n="dashboard.payout_account_name">Nom du titulaire du compte</label>
                             <input class="form-input" id="payout-account-name" maxlength="120" autocomplete="name" required>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="payout-account-number">Nimewo kont oswa telefòn</label>
+                            <label class="form-label" for="payout-account-number" data-i18n="dashboard.payout_account_number">Numéro de compte ou téléphone</label>
                             <input class="form-input" id="payout-account-number" maxlength="120" autocomplete="off" required>
                         </div>
-                        <button class="wallet-btn secondary payout-save-button" type="button" onclick="savePayoutSettings()">Sove enfòmasyon peman</button>
+                        <button class="wallet-btn secondary payout-save-button" type="button" onclick="savePayoutSettings()" data-i18n="dashboard.save_payout_settings">Enregistrer les informations de paiement</button>
                     </div>
                     <div class="payout-request">
-                        <h3 class="payout-section-title">Mande yon retrè</h3>
+                        <h3 class="payout-section-title" data-i18n="dashboard.request_payout">Demander un retrait</h3>
                         <div class="form-group">
-                            <label class="form-label" for="payout-request-amount">Montan brit pou mande (HTG)</label>
+                            <label class="form-label" for="payout-request-amount" data-i18n="dashboard.payout_gross_amount">Montant brut demandé (HTG)</label>
                             <input class="form-input" id="payout-request-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
                         </div>
                         <p id="supplier-minimum-payout" class="payout-request-hint"></p>
-                        <p id="supplier-payout-fee-preview" class="payout-request-hint" aria-live="polite">Antre montan an pou wè estimasyon frè ak montan nèt la.</p>
-                        <button class="wallet-btn primary" type="button" onclick="requestSupplierPayout()">Voye demann retrè</button>
+                        <p id="supplier-payout-fee-preview" class="payout-request-hint" aria-live="polite" data-i18n="dashboard.payout_preview_hint">Saisissez un montant pour voir les frais estimés et le montant net.</p>
+                        <button class="wallet-btn primary" type="button" onclick="requestSupplierPayout()" data-i18n="dashboard.send_payout_request">Envoyer la demande de retrait</button>
                     </div>
                 </div>
                 <p id="supplier-finance-status" class="section-status" role="status" aria-live="polite"></p>
@@ -1011,11 +1022,11 @@
 
             <div class="finance-lists">
                 <section class="finance-list-card">
-                    <h3>Vant ki peye · montan nèt</h3>
+                    <h3 data-i18n="dashboard.paid_sales_net">Ventes payées · montant net</h3>
                     <div id="supplier-sales-list" class="finance-list"></div>
                 </section>
                 <section class="finance-list-card">
-                    <h3>Istwa retrè</h3>
+                    <h3 data-i18n="dashboard.payout_history">Historique des retraits</h3>
                     <div id="supplier-payout-history" class="finance-list"></div>
                 </section>
             </div>
@@ -1025,8 +1036,8 @@
         <div id="tab-profile" class="tab-content">
             <div class="page-header">
                 <div>
-                    <h1 class="page-title" data-i18n="dashboard.profile_title">Boutik & Profil 🏪</h1>
-                    <p class="page-subtitle" data-i18n="dashboard.profile_subtitle">Jere enfòmasyon boutik ou</p>
+                    <h1 class="page-title" data-i18n="dashboard.profile_title">Boutique et profil 🏪</h1>
+                    <p class="page-subtitle" data-i18n="dashboard.profile_subtitle">Gérez les informations de votre boutique</p>
                 </div>
             </div>
 
@@ -1036,8 +1047,8 @@
                     <div class="share-card" style="margin-bottom: 20px;">
                         <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 16px;" data-i18n="dashboard.shop_link">🔗 Lyen Boutik ou</h3>
                         <div class="share-url-box">
-                            <span class="share-url-text" id="shop-url-display">Chaje...</span>
-                            <button class="btn-copy" onclick="copyShopUrl()" data-i18n="dashboard.copy">KOPYE</button>
+                            <span class="share-url-text" id="shop-url-display" data-i18n="dashboard.loading">Chargement...</span>
+                            <button class="btn-copy" onclick="copyShopUrl()" data-i18n="dashboard.copy">COPIER</button>
                         </div>
                         <div class="social-btns">
                             <a id="share-wa" target="_blank" class="btn-social bg-wa">📱 WhatsApp</a>
@@ -1049,13 +1060,13 @@
 
                 <!-- FORM -->
                 <div class="share-card">
-                    <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 20px;" data-i18n="dashboard.edit_info">✏️ Edite Enfòmasyon</h3>
+                    <h3 style="font-size: 15px; font-weight: 800; margin-bottom: 20px;" data-i18n="dashboard.edit_info">✏️ Modifier les informations</h3>
                     <div class="form-group">
-                        <label class="form-label" data-i18n="dashboard.shop_name">Non Boutik</label>
-                        <input type="text" class="form-input" id="prof-name" placeholder="Non boutik ou...">
+                        <label class="form-label" for="prof-name" data-i18n="dashboard.shop_name">Nom de la boutique</label>
+                        <input type="text" class="form-input" id="prof-name" placeholder="Nom de votre boutique..." data-i18n-placeholder="dashboard.shop_name_placeholder">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" data-i18n="dashboard.whatsapp">WhatsApp</label>
+                        <label class="form-label" for="prof-whatsapp" data-i18n="dashboard.whatsapp">WhatsApp</label>
                         <input type="text" class="form-input" id="prof-whatsapp" placeholder="+509...">
                     </div>
                     <div class="form-group">
@@ -1063,42 +1074,42 @@
                         <input type="text" class="form-input" id="prof-address" placeholder="Egzanp: Okay, Sid" data-i18n-placeholder="dashboard.address_placeholder">
                         <small data-i18n="dashboard.address_help">Zòn sa a ap vizib pou kliyan. Pa antre adrès kay konplè.</small>
                     </div>
-                    <button class="btn-save" onclick="saveProfile()" data-i18n="dashboard.save_changes">✅ Sove Chanjman envi</button>
+                    <button class="btn-save" onclick="saveProfile()" data-i18n="dashboard.save_changes">✅ Enregistrer les modifications</button>
                 </div>
             </div>
                     <div class="share-card" id="vendor-whatsapp-settings-card" hidden style="margin-top:20px;max-width:760px;">
-                        <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;">💬 Notifikasyon WhatsApp pou boutik mwen</h3>
-                        <p>Se sèlman notifikasyon ki konsène boutik ou k ap ale nan WhatsApp sa a. Kliyan ak lòt vandè pa resevwa detay sa yo.</p>
+                        <h3 style="font-size:15px;font-weight:800;margin-bottom:12px;" data-i18n="dashboard.whatsapp_title">💬 Notifications WhatsApp de ma boutique</h3>
+                        <p data-i18n="dashboard.whatsapp_description">Seules les notifications concernant votre boutique seront envoyées sur ce WhatsApp. Les clients et les autres vendeurs ne recevront pas ces détails.</p>
                         <p id="vendor-whatsapp-global-status" role="status" aria-live="polite"></p>
                         <div class="form-group">
-                            <label class="form-label" for="vendor-whatsapp-phone">Nimewo WhatsApp (fòma entènasyonal)</label>
+                            <label class="form-label" for="vendor-whatsapp-phone" data-i18n="dashboard.whatsapp_phone">Numéro WhatsApp (format international)</label>
                             <input class="form-input" id="vendor-whatsapp-phone" type="tel" maxlength="20" placeholder="+509XXXXXXXX" autocomplete="tel">
                         </div>
-                        <button class="btn-save" type="button" id="vendor-whatsapp-request-code">Voye kòd verifikasyon WhatsApp</button>
+                        <button class="btn-save" type="button" id="vendor-whatsapp-request-code" data-i18n="dashboard.whatsapp_send_code">Envoyer le code de vérification WhatsApp</button>
                         <div id="vendor-whatsapp-code-panel" hidden>
                             <div class="form-group">
-                                <label class="form-label" for="vendor-whatsapp-code">Kòd 6 chif la</label>
+                                <label class="form-label" for="vendor-whatsapp-code" data-i18n="dashboard.whatsapp_code">Code à 6 chiffres</label>
                                 <input class="form-input" id="vendor-whatsapp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
                             </div>
-                            <button class="btn-save" type="button" id="vendor-whatsapp-verify-code">Verifye nimewo a</button>
+                            <button class="btn-save" type="button" id="vendor-whatsapp-verify-code" data-i18n="dashboard.whatsapp_verify">Vérifier le numéro</button>
                         </div>
                         <label style="display:block;margin:16px 0;">
                             <input id="vendor-whatsapp-consent" type="checkbox">
-                            Mwen dakò resevwa notifikasyon tranzaksyonèl WhatsApp sou aktivite boutik mwen an.
+                            <span data-i18n="dashboard.whatsapp_consent">J’accepte de recevoir des notifications WhatsApp transactionnelles concernant l’activité de ma boutique.</span>
                         </label>
                         <label style="display:block;margin:12px 0;">
                             <input id="vendor-whatsapp-enabled" type="checkbox">
-                            Aktive notifikasyon WhatsApp pou boutik mwen.
+                            <span data-i18n="dashboard.whatsapp_enable">Activer les notifications WhatsApp de ma boutique.</span>
                         </label>
-                        <h4>Kalite notifikasyon mwen vle resevwa</h4>
+                        <h4 data-i18n="dashboard.whatsapp_categories">Types de notifications à recevoir</h4>
                         <div class="vendor-whatsapp-category-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">
-                            <label><input type="checkbox" data-wa-vendor-category="order_new"> Nouvo kòmand pa m</label>
-                            <label><input type="checkbox" data-wa-vendor-category="order_status"> Estati kòmand pa m</label>
-                            <label><input type="checkbox" data-wa-vendor-category="payment"> Peman ki konsène kòmand pa m</label>
-                            <label><input type="checkbox" data-wa-vendor-category="vendor_account"> Mizajou kont boutik mwen</label>
-                            <label><input type="checkbox" data-wa-vendor-category="vendor_product"> Mizajou pwodwi pa m</label>
+                            <label><input type="checkbox" data-wa-vendor-category="order_new"> <span data-i18n="dashboard.whatsapp_new_order">Nouvelle commande</span></label>
+                            <label><input type="checkbox" data-wa-vendor-category="order_status"> <span data-i18n="dashboard.whatsapp_order_status">Statut de commande</span></label>
+                            <label><input type="checkbox" data-wa-vendor-category="payment"> <span data-i18n="dashboard.whatsapp_payment">Paiement concernant mes commandes</span></label>
+                            <label><input type="checkbox" data-wa-vendor-category="vendor_account"> <span data-i18n="dashboard.whatsapp_account_update">Mise à jour du compte boutique</span></label>
+                            <label><input type="checkbox" data-wa-vendor-category="vendor_product"> <span data-i18n="dashboard.whatsapp_product_update">Mise à jour de mes produits</span></label>
                         </div>
-                        <button class="btn-save" type="button" id="vendor-whatsapp-save">Sove preferans WhatsApp yo</button>
+                        <button class="btn-save" type="button" id="vendor-whatsapp-save" data-i18n="dashboard.whatsapp_save">Enregistrer les préférences WhatsApp</button>
                         <p id="vendor-whatsapp-settings-status" role="status" aria-live="polite"></p>
                     </div>
         </div>
@@ -1128,55 +1139,65 @@
 <!-- MODAL BOOST -->
 <div id="boost-modal" class="modal-overlay">
     <div class="modal-card">
-        <div class="modal-title">🚀 Boostez votre produit !</div>
-        <p class="modal-sub">Choisissez comment vous souhaitez mettre ce produit en avant sur la page d’accueil.</p>
+        <div class="modal-title" data-i18n="dashboard.boost_title">🚀 Mettez votre produit en avant !</div>
+        <p class="modal-sub" data-i18n="dashboard.boost_subtitle">Choisissez comment vous souhaitez mettre ce produit en avant sur la page d’accueil.</p>
         <div class="boost-opts">
 
             <!-- Boost avec Points -->
             <div class="boost-opt" id="boost-points-opt" onclick="processBoost('points')">
-                <div class="boost-opt-title">� Boost avec Points (50 points)</div>
-                <div class="boost-opt-sub">Utilisez vos points pour booster votre produit pendant 48h.<br>Vous avez <span id="user-points-display">0</span> points.</div>
+                <div class="boost-opt-title" data-i18n="dashboard.boost_points_title">💎 Boost avec des points (50 points)</div>
+                <div class="boost-opt-sub"><span data-i18n="dashboard.boost_points_help">Utilisez vos points pour mettre votre produit en avant pendant 48 h. Vous avez</span> <span id="user-points-display">0</span> <span data-i18n="dashboard.points">points</span>.</div>
                 <span class="boost-opt-tag">48 ÈDTAN</span>
             </div>
 
             <!-- Boost Payant -->
             <div class="boost-opt" id="boost-paid-opt" aria-disabled="true">
-                <div class="boost-opt-title">💳 Boost payant (100 HTG)</div>
-                <div class="boost-opt-sub">Peman pou boost poko disponib. Pwodwi a pap aktive san peman konfime.</div>
-                <span class="boost-opt-tag">PA DISPONIB</span>
+                <div class="boost-opt-title" data-i18n="dashboard.boost_paid_title">💳 Promotion payante (100 HTG)</div>
+                <div class="boost-opt-sub" data-i18n="dashboard.boost_paid_help">Le paiement de la promotion n’est pas encore disponible. Le produit ne sera pas activé sans paiement confirmé.</div>
+                <span class="boost-opt-tag" data-i18n="dashboard.not_available">INDISPONIBLE</span>
             </div>
             <div class="boost-opt" id="boost-free-opt" aria-disabled="true">
-                <div class="boost-opt-title">🏆 Nivo Rekonpans</div>
-                <div class="boost-opt-sub" id="boost-free-sub">Boost gratis poko disponib.</div>
-                <span class="boost-opt-tag">PA DISPONIB</span>
+                <div class="boost-opt-title" data-i18n="dashboard.reward_level">🏆 Niveau de récompense</div>
+                <div class="boost-opt-sub" id="boost-free-sub" data-i18n="dashboard.free_boost_unavailable">La promotion gratuite n’est pas encore disponible.</div>
+                <span class="boost-opt-tag" data-i18n="dashboard.not_available">INDISPONIBLE</span>
             </div>
         </div>
-        <button onclick="closeBoostModal()" style="margin-top:20px; background:none; border:none; color:var(--gray); font-weight:700; cursor:pointer;">Annuler</button>
+        <button onclick="closeBoostModal()" style="margin-top:20px; background:none; border:none; color:var(--gray); font-weight:700; cursor:pointer;" data-i18n="dashboard.cancel">Annuler</button>
     </div>
 </div>
 
 <!-- MOBILE BOTTOM NAV -->
 <nav class="mobile-nav">
     <div class="mobile-menu-panel" id="mobile-menu-panel" aria-hidden="true">
-        <button class="mobile-menu-item" data-tab="feedback" onclick="switchTab('feedback', this)"><span class="m-icon">⭐</span>Avis kliyan</button>
-        <button class="mobile-menu-item" data-tab="notifications" onclick="switchTab('notifications', this)"><span class="m-icon">🔔</span>Notifikasyon</button>
-        <button class="mobile-menu-item" data-tab="wallet" onclick="switchTab('wallet', this)"><span class="m-icon">💰</span>Lajan mwen</button>
-        <button class="mobile-menu-item" onclick="goToVendre()"><span class="m-icon">➕</span>Ajoute pwodwi</button>
-        <a class="mobile-menu-item" href="/" style="text-decoration:none;"><span class="m-icon">🏠</span>Retounen mache</a>
-        <button class="mobile-menu-item" onclick="handleLogout()"><span class="m-icon">🚪</span>Dekonekte</button>
+        <button class="mobile-menu-item" data-tab="feedback" onclick="switchTab('feedback', this)"><span class="m-icon">⭐</span><span data-i18n="dashboard.nav_feedback">Avis clients</span></button>
+        <button class="mobile-menu-item" data-tab="notifications" onclick="switchTab('notifications', this)"><span class="m-icon">🔔</span><span data-i18n="dashboard.nav_notifications">Notifications</span></button>
+        <button class="mobile-menu-item" data-tab="wallet" onclick="switchTab('wallet', this)"><span class="m-icon">💰</span><span data-i18n="dashboard.nav_wallet">Finances</span></button>
+        <button class="mobile-menu-item" onclick="goToVendre()"><span class="m-icon">➕</span><span data-i18n="dashboard.add_product">Ajouter un produit</span></button>
+        <a class="mobile-menu-item" href="/" style="text-decoration:none;"><span class="m-icon">🏠</span><span data-i18n="dashboard.back_to_market">Retour à la boutique</span></a>
+        <button class="mobile-menu-item" onclick="handleLogout()"><span class="m-icon">🚪</span><span data-i18n="dashboard.logout">Se déconnecter</span></button>
     </div>
-    <button class="m-nav-btn active" data-tab="stat" onclick="switchTab('stat', this)"><span class="m-icon">📊</span>Stats</button>
-    <button class="m-nav-btn" data-tab="orders" onclick="switchTab('orders', this)"><span class="m-icon">🛒</span>Lòd</button>
-    <button class="m-nav-btn" data-tab="prod" onclick="switchTab('prod', this)"><span class="m-icon">📦</span>Pwodwi</button>
-    <button class="m-nav-btn" data-tab="profile" onclick="switchTab('profile', this)"><span class="m-icon">🏪</span>Profil</button>
-    <button class="m-nav-btn" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="mobile-menu-panel" onclick="toggleMobileMenu()"><span class="m-icon">☰</span>Plis</button>
+    <button class="m-nav-btn active" data-tab="stat" onclick="switchTab('stat', this)"><span class="m-icon">📊</span><span data-i18n="dashboard.nav_statistics">Stats</span></button>
+    <button class="m-nav-btn" data-tab="orders" onclick="switchTab('orders', this)"><span class="m-icon">🛒</span><span data-i18n="dashboard.nav_orders">Commandes</span></button>
+    <button class="m-nav-btn" data-tab="prod" onclick="switchTab('prod', this)"><span class="m-icon">📦</span><span data-i18n="dashboard.nav_products">Produits</span></button>
+    <button class="m-nav-btn" data-tab="profile" onclick="switchTab('profile', this)"><span class="m-icon">🏪</span><span data-i18n="dashboard.nav_profile_short">Profil</span></button>
+    <button class="m-nav-btn" id="mobile-menu-button" type="button" aria-expanded="false" aria-controls="mobile-menu-panel" onclick="toggleMobileMenu()"><span class="m-icon">☰</span><span data-i18n="dashboard.more">Plus</span></button>
 </nav>
 
 <script src="/assets/js/whatsapp-vendor-settings.js?v=1"></script>
+<script src="/assets/js/i18n.js?v=1"></script>
 <script>
+    const dashboardText = (key, fallback, values = {}) => {
+        const message = window.t ? window.t(`dashboard.${key}`, fallback) : fallback;
+        return Object.entries(values).reduce(
+            (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+            message
+        );
+    };
+    const dashboardLocale = () => window.currentLang === 'ht' ? 'ht-HT' : 'fr-HT';
+
     async function processBoost(type) {
         if (type === 'paid') {
-            alert('Peman pou boost la poko disponib. Pa gen lajan ki dedwi epi pwodwi a pa aktive.');
+            alert(dashboardText('paid_boost_unavailable', 'Le paiement de la promotion n’est pas encore disponible. Aucun montant ne sera prélevé et le produit ne sera pas mis en avant.'));
             return;
         }
         if (type === 'points') {
@@ -1185,16 +1206,16 @@
                 supD.from('user_products').select('id').eq('seller_id', currentUser.id).eq('is_boosted', true).gt('boost_expires_at', new Date().toISOString())
             ]);
             if (profileError || boostsError) {
-                alert('❌ Nou pa ka verifye pwen oswa boost aktif yo. Tanpri eseye ankò.');
+                alert(dashboardText('boost_check_error', '❌ Impossible de vérifier vos points ou vos promotions actives. Veuillez réessayer.'));
                 return;
             }
             if ((activeBoosts || []).length >= 3) {
-                alert('❌ Ou ka sèlman gen 3 pwodwi boosté an menm tan.');
+                alert(dashboardText('boost_limit', '❌ Vous ne pouvez mettre que 3 produits en avant à la fois.'));
                 return;
             }
             const points = prof?.points || 0;
             if (points < 50) {
-                alert('Ou pa gen ase points. Ou bezwen 50 points pou boost yon pwodwi.');
+                alert(dashboardText('boost_not_enough_points', 'Vous n’avez pas assez de points. Il en faut 50 pour mettre un produit en avant.'));
                 return;
             }
             const newPoints = points - 50;
@@ -1202,7 +1223,7 @@
             const { data: deductedPoints, error: pointsError } = await supD.from('profiles')
                 .update({ points: newPoints }).eq('id', currentUser.id).eq('points', points).select('id').maybeSingle();
             if (pointsError || !deductedPoints) {
-                alert('❌ Balans pwen an chanje. Rafrechi paj la epi eseye ankò.');
+                alert(dashboardText('points_balance_changed', '❌ Votre solde de points a changé. Actualisez la page et réessayez.'));
                 return;
             }
             const { data: boostedProduct, error: boostError } = await supD.from('user_products')
@@ -1212,15 +1233,15 @@
                 const { error: refundError } = await supD.from('profiles')
                     .update({ points }).eq('id', currentUser.id).eq('points', newPoints);
                 if (refundError) console.error('Erè ranbousman pwen apre boost echwe:', refundError);
-                alert('❌ Boost la pa t aktive. Pwen yo te retounen si balans lan pa t chanje pandan sa.');
+                alert(dashboardText('boost_failed_refund', '❌ La mise en avant n’a pas été activée. Les points ont été remboursés si votre solde n’a pas changé entre-temps.'));
                 return;
             }
             closeBoostModal();
             loadAll();
-            alert('✅ Pwodwi a booste ak siksè! 50 points retire.');
+            alert(dashboardText('boost_success', '✅ Produit mis en avant ! 50 points ont été utilisés.'));
             return;
         }
-        alert('Opsyon boost gratis pa disponib kounye a. Sèvi ak boost peye oswa kontakte admin.');
+        alert(dashboardText('free_boost_unavailable', 'La promotion gratuite n’est pas disponible actuellement. Utilisez la promotion payante ou contactez l’administration.'));
     }
     function toggleBoost(id, turnOff) {
         if (turnOff === false) {
@@ -1257,7 +1278,6 @@
                 currentUser = session.user;
             }
 
-            // Vérifier si l'utilisateur est un vendeur ou admin
             const { data: profile } = await supD.from('profiles')
                 .select('role, is_active_seller')
                 .eq('id', currentUser.id)
@@ -1269,7 +1289,7 @@
                 return window.location.assign('/affiliate-dashboard.html');
             }
             if (!profile || (profile.role !== 'admin' && (profile.role !== 'seller' || profile.is_active_seller !== true))) {
-                alert("⚠️ Se sèlman vandè yo ka aksede dashboard sa a!");
+                alert(dashboardText('only_sellers', '⚠️ Seuls les vendeurs peuvent accéder à ce tableau de bord.'));
                 return window.location.assign('/');
             }
 
@@ -1280,7 +1300,7 @@
                 loadSellerSubscription().catch(error => {
                     console.error('Seller subscription status failed:', error);
                     document.getElementById('seller-subscription-status').textContent =
-                        `Nou pa t ka chaje abònman an: ${error.message}`;
+                        `${dashboardText('subscription_load_error', 'Impossible de charger l’abonnement :')} ${error.message}`;
                 });
             }
             const returnParams = new URLSearchParams(window.location.search);
@@ -1299,14 +1319,14 @@
             syncDashboardStats();
         } catch (error) {
             console.error('Erè nan init():', error);
-            alert("❌ Erè nan chajman dashboard: " + error.message);
+            alert(`${dashboardText('dashboard_load_error', '❌ Erreur de chargement du tableau de bord :')} ${error.message}`);
         }
     }
 
     async function vendorMonetizationRequest(action, payload = {}) {
         const { data: { session }, error: sessionError } = await supD.auth.getSession();
         if (sessionError) throw sessionError;
-        if (!session?.access_token) throw new Error('Sesyon ou ekspire. Konekte ankò.');
+        if (!session?.access_token) throw new Error(dashboardText('login_again', 'Please sign in again.'));
         const response = await fetch('/.netlify/functions/vendor-monetization', {
             method: 'POST',
             headers: {
@@ -1316,7 +1336,7 @@
             body: JSON.stringify({ action, ...payload })
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || `Erè sèvis la (${response.status}).`);
+        if (!response.ok) throw new Error(result.error || dashboardText('service_error', 'Service error ({status}).', { status: response.status }));
         return result;
     }
 
@@ -1330,17 +1350,17 @@
         payButton.hidden = true;
         verifyButton.hidden = true;
         if (!subscription) {
-            statusNode.textContent = 'Pa gen abònman machann ki mare ak kont sa a. Verifye migrasyon monetizasyon an ak validasyon kont machann lan.';
+            statusNode.textContent = dashboardText('subscription_missing', 'Aucun abonnement vendeur n’est associé à ce compte. Vérifiez la migration de monétisation et la validation du compte vendeur.');
             return;
         }
-        const date = value => value ? new Date(value).toLocaleDateString('ht-HT') : '—';
+        const date = value => value ? new Date(value).toLocaleDateString(dashboardLocale()) : '—';
         const labels = {
-            trial: `Esè gratis la fini ${date(subscription.trial_ends_at)}.`,
-            active: `Abònman an aktif jiska ${date(subscription.current_period_end)}.`,
-            past_due: `Peman an anreta. Peryòd gras la fini ${date(subscription.grace_ends_at)}.`,
-            inactive: `Abònman an pa aktif. Peryòd gras la fini ${date(subscription.grace_ends_at)}.`
+            trial: dashboardText('subscription_trial_ends', 'Votre période d’essai gratuite se termine le {date}.', { date: date(subscription.trial_ends_at) }),
+            active: dashboardText('subscription_active_until', 'Votre abonnement est actif jusqu’au {date}.', { date: date(subscription.current_period_end) }),
+            past_due: dashboardText('subscription_past_due', 'Le paiement est en retard. La période de grâce se termine le {date}.', { date: date(subscription.grace_ends_at) }),
+            inactive: dashboardText('subscription_inactive', 'L’abonnement est inactif. La période de grâce s’est terminée le {date}.', { date: date(subscription.grace_ends_at) })
         };
-        statusNode.textContent = labels[subscription.status] || `Estati abònman: ${subscription.status}.`;
+        statusNode.textContent = labels[subscription.status] || dashboardText('subscription_status', 'Statut de l’abonnement : {status}.', { status: subscription.status });
         if (result.pending_payment?.order_id) {
             panel.dataset.pendingOrderId = result.pending_payment.order_id;
             verifyButton.hidden = false;
@@ -1356,15 +1376,15 @@
         try {
             const result = await vendorMonetizationRequest('create-subscription-payment');
             if (result.status === 'creating') {
-                alert('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.');
+                alert(dashboardText('payment_preparing', 'Le paiement est toujours en préparation. Patientez un instant, puis réessayez.'));
                 button.disabled = false;
                 return;
             }
-            if (!result.redirect_url || !result.order_id) throw new Error('MonCash pa retounen lyen peman an.');
+            if (!result.redirect_url || !result.order_id) throw new Error(dashboardText('payment_link_missing', 'MonCash n’a pas fourni de lien de paiement.'));
             sessionStorage.setItem('bp_pending_subscription_order', result.order_id);
             window.location.assign(result.redirect_url);
         } catch (error) {
-            alert(error.message || 'Nou pa t kapab kreye peman abònman an.');
+            alert(error.message || dashboardText('subscription_payment_create_error', 'Impossible de créer le paiement de l’abonnement.'));
             button.disabled = false;
         }
     }
@@ -1373,7 +1393,7 @@
         const panel = document.getElementById('seller-subscription-panel');
         const orderId = panel.dataset.pendingOrderId || sessionStorage.getItem('bp_pending_subscription_order');
         if (!orderId) {
-            alert('Pa gen peman abònman k ap tann verifikasyon.');
+            alert(dashboardText('no_pending_subscription_payment', 'Aucun paiement d’abonnement n’est en attente de vérification.'));
             return;
         }
         const button = document.getElementById('seller-subscription-verify');
@@ -1382,13 +1402,13 @@
             const result = await vendorMonetizationRequest('verify-subscription-payment', { order_id: orderId });
             if (result.status === 'paid') {
                 sessionStorage.removeItem('bp_pending_subscription_order');
-                alert('Peman abònman an verifye avèk siksè.');
+                alert(dashboardText('subscription_payment_verified', 'Le paiement de l’abonnement a été vérifié avec succès.'));
             } else {
-                alert('MonCash poko konfime peman an. Eseye verifye ankò pita.');
+                alert(dashboardText('payment_not_confirmed', 'MonCash n’a pas encore confirmé le paiement. Réessayez plus tard.'));
             }
             await loadSellerSubscription();
         } catch (error) {
-            alert(error.message || 'Nou pa t kapab verifye peman an.');
+            alert(error.message || dashboardText('subscription_payment_verify_error', 'Impossible de vérifier le paiement.'));
         } finally {
             button.disabled = false;
         }
@@ -1401,7 +1421,7 @@
         const collectionRate = Number(supplierFeeRates?.tranzak_collection_fee_rate);
         const maxAffiliateRate = Number.isFinite(collectionRate) ? Math.floor((1 - collectionRate) * 100) : 0;
         if (enabled && (!Number.isInteger(ratePercent) || ratePercent < 1 || ratePercent > maxAffiliateRate)) {
-            alert(`Pousantaj afilye a dwe ant 1% ak ${maxAffiliateRate}% pou frè peman an pa fè balans machann nan vin negatif.`);
+            alert(dashboardText('affiliate_rate_invalid', 'Le taux d’affiliation doit être compris entre 1 % et {maxRate} % pour éviter un solde vendeur négatif après les frais de paiement.', { maxRate: maxAffiliateRate }));
             return;
         }
         try {
@@ -1415,7 +1435,7 @@
                     && new Date(promotion.expires_at) > new Date())
             );
             if (enabled && promotionInProgress) {
-                alert('Pwodwi sa a gen yon peman pwomosyon an kou oswa yon plas an vedèt aktif. Ou pa ka aktive afilyasyon sou li an menm tan.');
+                alert(dashboardText('promotion_blocks_affiliate', 'Ce produit a une promotion en cours ou est déjà mis en avant. Vous ne pouvez pas activer l’affiliation en même temps.'));
                 return;
             }
             const { error } = await supD.from('user_products')
@@ -1426,11 +1446,11 @@
                 .eq('id', productId)
                 .eq('seller_id', currentUser.id);
             if (error) throw error;
-            alert('Paramèt afilyasyon pwodwi a anrejistre.');
+            alert(dashboardText('affiliate_settings_saved', 'Les paramètres d’affiliation du produit ont été enregistrés.'));
             await loadAll();
         } catch (error) {
             console.error('Failed to save product affiliate settings:', error);
-            alert(error.message || 'Nou pa t kapab anrejistre paramèt afilyasyon yo.');
+            alert(error.message || dashboardText('affiliate_settings_error', 'Impossible d’enregistrer les paramètres d’affiliation.'));
         }
     }
 
@@ -1446,12 +1466,12 @@
                 return;
             }
             if (result.status === 'creating') {
-                alert('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.');
+                alert(dashboardText('payment_preparing', 'Le paiement est toujours en préparation. Patientez un instant, puis réessayez.'));
                 return;
             }
-            alert('Tranzak pa retounen lyen peman an.');
+            alert(dashboardText('payment_link_missing', 'Tranzak n’a pas fourni de lien de paiement.'));
         } catch (error) {
-            alert(error.message || 'Nou pa t kapab kreye peman pwomosyon an.');
+            alert(error.message || dashboardText('promotion_payment_create_error', 'Impossible de créer le paiement de la promotion.'));
         } finally {
             button.disabled = false;
         }
@@ -1462,16 +1482,16 @@
             const result = await vendorMonetizationRequest('verify-promotion-payment', { order_id: orderId });
             if (result.status === 'paid') {
                 sessionStorage.removeItem('bp_pending_promotion_order');
-                alert('Peman an verifye. Pwomosyon an ap aktif pandan 14 jou.');
+                alert(dashboardText('promotion_payment_verified', 'Le paiement est vérifié. La promotion sera active pendant 14 jours.'));
             } else if (result.status === 'failed') {
                 sessionStorage.removeItem('bp_pending_promotion_order');
-                alert('Peman Tranzak la echwe oswa ekspire. Ou ka relanse peman pwomosyon an.');
+                alert(dashboardText('promotion_payment_failed', 'Le paiement Tranzak a échoué ou a expiré. Vous pouvez relancer le paiement de la promotion.'));
             } else {
-                alert('Peman an poko konfime. Eseye verifye ankò pita.');
+                alert(dashboardText('payment_not_confirmed', 'Le paiement n’a pas encore été confirmé. Réessayez plus tard.'));
             }
             await loadAll();
         } catch (error) {
-            alert(error.message || 'Nou pa t kapab verifye peman pwomosyon an.');
+            alert(error.message || dashboardText('promotion_payment_verify_error', 'Impossible de vérifier le paiement de la promotion.'));
         }
     }
 
@@ -1484,10 +1504,10 @@
                     const date = new Date();
                     date.setDate(1);
                     date.setMonth(date.getMonth() - 5 + index);
-                    return date.toLocaleDateString('fr-HT', { month: 'short' });
+                    return date.toLocaleDateString(dashboardLocale(), { month: 'short' });
                 }),
                 datasets: [{
-                    label: 'Vant (HTG)',
+                    label: dashboardText('chart_sales_label', 'Ventes (HTG)'),
                     data: Array.from({ length: 6 }, () => 0),
                     borderColor: '#ff4747',
                     backgroundColor: 'rgba(255,71,71,0.06)',
@@ -1559,7 +1579,7 @@
                 document.getElementById(id).innerText = '—';
             }
             const statsError = document.getElementById('stats-error');
-            statsError.textContent = 'Pa t ka chaje estatistik yo. Tanpri rafrechi paj la.';
+            statsError.textContent = dashboardText('stats_load_error', 'Impossible de charger les statistiques. Actualisez la page.');
             statsError.hidden = false;
         }
     }
@@ -1592,11 +1612,11 @@
         const firstOrder = (ordersPage - 1) * ORDERS_PER_PAGE + 1;
         const lastOrder = Math.min(ordersPage * ORDERS_PER_PAGE, ordersTotalCount);
         pagination.innerHTML = `
-            <span class="orders-pagination-info">${firstOrder.toLocaleString()}–${lastOrder.toLocaleString()} sou ${ordersTotalCount.toLocaleString()} kòmand</span>
-            ${totalPages > 1 ? `<div class="orders-pagination-controls" aria-label="Paj kòmand yo">
-                <button type="button" onclick="changeOrdersPage(${ordersPage - 1})" ${ordersPage === 1 ? 'disabled' : ''}>← Anvan</button>
-                <span class="orders-page-number">Paj ${ordersPage} / ${totalPages.toLocaleString()}</span>
-                <button type="button" onclick="changeOrdersPage(${ordersPage + 1})" ${ordersPage === totalPages ? 'disabled' : ''}>Pwochen →</button>
+            <span class="orders-pagination-info">${dashboardText('orders_pagination_summary', '{first}–{last} of {total} orders', { first: firstOrder.toLocaleString(dashboardLocale()), last: lastOrder.toLocaleString(dashboardLocale()), total: ordersTotalCount.toLocaleString(dashboardLocale()) })}</span>
+            ${totalPages > 1 ? `<div class="orders-pagination-controls" aria-label="${dashboardText('orders_pagination_label', 'Order pages')}">
+                <button type="button" onclick="changeOrdersPage(${ordersPage - 1})" ${ordersPage === 1 ? 'disabled' : ''}>← ${dashboardText('previous', 'Previous')}</button>
+                <span class="orders-page-number">${dashboardText('page_of', 'Page {page} / {total}', { page: ordersPage, total: totalPages.toLocaleString(dashboardLocale()) })}</span>
+                <button type="button" onclick="changeOrdersPage(${ordersPage + 1})" ${ordersPage === totalPages ? 'disabled' : ''}>${dashboardText('next', 'Next')} →</button>
             </div>` : ''}
         `;
     }
@@ -1641,100 +1661,99 @@
                     const itemBreakdown = orderItems.length > 0 ? orderItems.map(item => {
                         const qty = Number(item.quantity || 1);
                         const lineTotal = Number(item.line_total || 0);
-                        return `<div class="order-line-item"><span>${qty} x ${escapeDashboardHtml(item.title || 'Produit')}</span><span>${lineTotal.toLocaleString()} HTG</span></div>`;
-                    }).join('') : `<div class="order-line-item"><span>${escapeDashboardHtml(o.product_title || o.product_name || 'Produit')}</span><span>${Number(o.amount || 0).toLocaleString()} HTG</span></div>`;
+                        return `<div class="order-line-item"><span>${qty} × ${escapeDashboardHtml(item.title || dashboardText('product_fallback', 'Product'))}</span><span>${lineTotal.toLocaleString(dashboardLocale())} HTG</span></div>`;
+                    }).join('') : `<div class="order-line-item"><span>${escapeDashboardHtml(o.product_title || o.product_name || dashboardText('product_fallback', 'Product'))}</span><span>${Number(o.amount || 0).toLocaleString(dashboardLocale())} HTG</span></div>`;
 
-                    const orderDate = o.created_at ? new Date(o.created_at).toLocaleDateString('fr-HT') : '—';
+                    const orderDate = o.created_at ? new Date(o.created_at).toLocaleDateString(dashboardLocale()) : '—';
                     const proofStatusText = proofStatus === 'pending'
-                        ? 'Prèv la voye; l ap tann revizyon admin.'
+                        ? dashboardText('proof_pending', 'Proof submitted; awaiting admin review.')
                         : proofStatus === 'rejected'
-                            ? `Admin rejte prèv la: ${escapeDashboardHtml(o.delivery_proof_rejection_reason || 'Tanpri voye yon lòt foto oswa resi.')}`
+                            ? dashboardText('proof_rejected', 'Admin rejected the proof: {reason}', { reason: escapeDashboardHtml(o.delivery_proof_rejection_reason || dashboardText('proof_resubmit', 'Please submit another photo or receipt.')) })
                             : proofStatus === 'approved'
-                                ? 'Admin apwouve livrezon an.'
+                                ? dashboardText('proof_approved', 'Admin approved the delivery.')
                                 : proofStatus === 'customer_confirmed'
-                                    ? 'Kliyan an konfime livrezon an.'
+                                    ? dashboardText('proof_customer_confirmed', 'The customer confirmed the delivery.')
                                     : '';
                     const proofControl = orderStatus === 'shipped' && ['none', 'rejected'].includes(proofStatus)
                         ? `<div class="delivery-proof-controls">
-                            <label for="delivery-proof-${o.id}">Foto oswa resi livrezon</label>
+                            <label for="delivery-proof-${o.id}">${dashboardText('delivery_proof_label', 'Delivery photo or receipt')}</label>
                             <input id="delivery-proof-${o.id}" type="file" accept="image/png,image/jpeg,image/webp">
-                            <button class="btn-order-action" type="button" onclick="submitDeliveryProof('${o.id}')">Voye prèv</button>
+                            <button class="btn-order-action" type="button" onclick="submitDeliveryProof('${o.id}')">${dashboardText('send_proof', 'Submit proof')}</button>
                           </div>`
                         : proofStatusText ? `<div class="delivery-proof-note">${proofStatusText}</div>` : '';
                     return `
                         <tr>
                             <td><div class="orders-cell-main orders-order-id">#${escapeDashboardHtml(o.id.substring(0,8))}</div><div class="orders-cell-sub orders-order-date">${orderDate}</div></td>
                             <td>
-                                <div class="orders-cell-main">${escapeDashboardHtml(o.product_title || o.product_name || 'Pwodwi')}</div>
+                                <div class="orders-cell-main">${escapeDashboardHtml(o.product_title || o.product_name || dashboardText('product_fallback', 'Product'))}</div>
                                 <details class="order-items-details">
-                                    <summary>${groupedQuantity} atik · Gade detay</summary>
+                                    <summary>${dashboardText('items_details', '{count} item(s) · View details', { count: groupedQuantity })}</summary>
                                     <div class="order-items-list">${itemBreakdown}</div>
                                 </details>
                             </td>
                             <td><div class="orders-cell-main">${escapeDashboardHtml(o.customer_name || '—')}</div><div class="orders-cell-sub">${escapeDashboardHtml(o.customer_phone || o.customer_email || '')}</div></td>
                             <td class="orders-total">${totalAmount.toLocaleString()} HTG</td>
                             <td><div class="orders-status-actions">
-                                <span class="order-status-badge status-${escapeDashboardHtml(orderStatus)}">${escapeDashboardHtml(orderStatus)}</span>
-                                ${orderStatus === 'paid' || (o.payment_method === 'cash' && o.payment_status === 'pending_payment' && orderStatus === 'pending') ? `<button class="btn-order-action" aria-label="Make kòm anbake" title="Make kòm anbake" onclick="updateSellerOrderStatus('${o.id}','shipped')">📦 Anbake</button>` : ''}
+                                <span class="order-status-badge status-${escapeDashboardHtml(orderStatus)}">${escapeDashboardHtml(dashboardText(`order_status_${orderStatus}`, orderStatus))}</span>
+                                ${orderStatus === 'paid' || (o.payment_method === 'cash' && o.payment_status === 'pending_payment' && orderStatus === 'pending') ? `<button class="btn-order-action" aria-label="${dashboardText('mark_shipped', 'Mark as shipped')}" title="${dashboardText('mark_shipped', 'Mark as shipped')}" onclick="updateSellerOrderStatus('${o.id}','shipped')">📦 ${dashboardText('shipped_action', 'Ship')}</button>` : ''}
                                 ${proofControl}
                             </div></td>
                         </tr>
                     `;
                 }).join('');
                 list.innerHTML = `
-                    <div class="orders-table-wrap" role="region" aria-label="Tablo kòmand yo" tabindex="0">
+                    <div class="orders-table-wrap" role="region" aria-label="${dashboardText('orders_table_label', 'Orders table')}" tabindex="0">
                         <table class="orders-table">
                             <thead><tr>
-                                <th scope="col">Kòmand</th><th scope="col">Pwodwi</th><th scope="col">Kliyan</th>
-                                <th scope="col">Total</th><th scope="col">Estati / Aksyon</th>
+                                <th scope="col">${dashboardText('order_column', 'Order')}</th><th scope="col">${dashboardText('product_column', 'Product')}</th><th scope="col">${dashboardText('customer_column', 'Customer')}</th>
+                                <th scope="col">${dashboardText('total_column', 'Total')}</th><th scope="col">${dashboardText('status_actions_column', 'Status / actions')}</th>
                             </tr></thead>
                             <tbody>${tableRows}</tbody>
                         </table>
                     </div>`;
             } else {
-                list.innerHTML = `<div class="empty-state"><div class="empty-title">Ou poko resevwa okenn kòmand.</div></div>`;
+                list.innerHTML = `<div class="empty-state"><div class="empty-title">${dashboardText('no_orders', 'You have not received any orders yet.')}</div></div>`;
             }
         } catch (error) {
             console.error('Erè nan loadOrders():', error);
             if (pagination) pagination.innerHTML = '';
-            list.innerHTML = `<div class="empty-state"><div class="empty-title">Nou pa t ka chaje kòmand yo. Tanpri eseye ankò.</div><button class="btn-order-action" onclick="loadOrders()">Reeseye</button></div>`;
+            list.innerHTML = `<div class="empty-state"><div class="empty-title">${dashboardText('orders_load_error', 'Could not load orders. Please try again.')}</div><button class="btn-order-action" onclick="loadOrders()">${dashboardText('retry', 'Retry')}</button></div>`;
         }
     }
 
     async function submitDeliveryProof(orderId) {
         const input = document.getElementById(`delivery-proof-${orderId}`);
         const file = input?.files?.[0];
-        if (!file) { alert('Chwazi yon foto oswa resi anvan ou kontinye.'); return; }
+        if (!file) { alert(dashboardText('choose_delivery_proof', 'Choose a photo or receipt before continuing.')); return; }
         if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 4 * 1024 * 1024) {
-            alert('Prèv la dwe yon foto PNG, JPG oswa WEBP ki pa depase 4 MB.');
+            alert(dashboardText('invalid_delivery_proof', 'The proof must be a PNG, JPG, or WEBP image no larger than 4 MB.'));
             return;
         }
         try {
             const dataUrl = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result);
-                reader.onerror = () => reject(new Error('Nou pa t ka li fichye a.'));
+                reader.onerror = () => reject(new Error(dashboardText('file_read_error', 'Could not read the file.')));
                 reader.readAsDataURL(file);
             });
             const { data: { session } } = await supD.auth.getSession();
-            if (!session?.access_token) throw new Error('Tanpri konekte ankò.');
+            if (!session?.access_token) throw new Error(dashboardText('login_again', 'Please sign in again.'));
             const response = await fetch('/.netlify/functions/marketplace-payments', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
                 body: JSON.stringify({ action: 'submit-delivery-proof', order_id: orderId, proof: { data: dataUrl } })
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Nou pa t ka voye prèv livrezon an.');
+            if (!response.ok) throw new Error(result.error || dashboardText('delivery_proof_error', 'Could not submit the delivery proof.'));
             await loadOrders();
         } catch (error) {
-            alert(error.message || 'Nou pa t ka voye prèv livrezon an.');
+            alert(error.message || dashboardText('delivery_proof_error', 'Could not submit the delivery proof.'));
         }
     }
 
     async function updateSellerOrderStatus(orderId, status) {
         if (status !== 'shipped') return;
-        const label = 'anbake';
-        if (!confirm(`Èske ou vle make kòmand lan kòm ${label}?`)) return;
+        if (!confirm(dashboardText('confirm_shipped', 'Do you want to mark this order as shipped?'))) return;
         try {
             const { data: { session } } = await supD.auth.getSession();
             const response = await fetch('/.netlify/functions/marketplace-payments', {
@@ -1743,7 +1762,7 @@
                 body: JSON.stringify({ action: 'set-order-status', order_id: orderId, status })
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || 'Mizajou livrezon an echwe.');
+            if (!response.ok) throw new Error(result.error || dashboardText('delivery_status_error', 'Could not update the delivery status.'));
             await loadOrders();
         } catch (error) { alert(error.message); }
     }
@@ -1756,7 +1775,7 @@
     async function loadFeedbacks() {
         const list = document.getElementById('feedback-list');
         const status = document.getElementById('feedback-status');
-        list.innerHTML = '<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">Chaje avis kliyan yo...</div></div>';
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">${dashboardText('loading_feedback', 'Loading customer reviews...')}</div></div>`;
         status.textContent = '';
         status.dataset.state = '';
         try {
@@ -1784,7 +1803,7 @@
                 : '—';
 
             if (!reviews.length) {
-                list.innerHTML = '<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">Poko gen okenn avi kliyan.</div></div>';
+                list.innerHTML = `<div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-title">${dashboardText('no_feedback', 'There are no customer reviews yet.')}</div></div>`;
                 return true;
             }
 
@@ -1792,24 +1811,24 @@
                 const rating = Math.min(5, Math.max(0, Math.round(Number(review.rating) || 0)));
                 const createdAt = new Date(review.created_at);
                 const dateLabel = Number.isNaN(createdAt.getTime())
-                    ? 'Dat pa disponib'
-                    : createdAt.toLocaleDateString('ht-HT', { day: 'numeric', month: 'short', year: 'numeric' });
+                    ? dashboardText('date_unavailable', 'Date unavailable')
+                    : createdAt.toLocaleDateString(dashboardLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
                 return `
                     <article class="feedback-item">
                         <div class="fb-user">
-                            <span>👤 Kliyan</span>
+                            <span>👤 ${dashboardText('customer', 'Customer')}</span>
                             <time class="fb-date" datetime="${escapeDashboardHtml(review.created_at)}">${dateLabel}</time>
                         </div>
-                        <div class="fb-rating" role="img" aria-label="${rating} sou 5 zetwal">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</div>
-                        <p class="fb-comment">${escapeDashboardHtml(review.comment || 'Kliyan an pa kite kòmantè.')}</p>
-                        <span class="fb-prod">📦 ${escapeDashboardHtml(productsById.get(review.product_id) || 'Pwodwi')}</span>
+                        <div class="fb-rating" role="img" aria-label="${dashboardText('rating_accessible', '{rating} out of 5 stars', { rating })}">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</div>
+                        <p class="fb-comment">${escapeDashboardHtml(review.comment || dashboardText('no_review_comment', 'The customer did not leave a comment.'))}</p>
+                        <span class="fb-prod">📦 ${escapeDashboardHtml(productsById.get(review.product_id) || dashboardText('product_fallback', 'Product'))}</span>
                     </article>`;
             }).join('');
             return true;
         } catch (error) {
             console.error('Erè nan loadFeedbacks():', error);
-            list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Nou pa t ka chaje avi kliyan yo.</div></div>';
-            status.textContent = 'Pa t ka chaje avi yo. Tanpri eseye ankò.';
+            list.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">${dashboardText('feedback_load_error', 'Could not load customer reviews.')}</div></div>`;
+            status.textContent = dashboardText('feedback_retry', 'Could not load reviews. Please try again.');
             status.dataset.state = 'error';
             return false;
         }
@@ -1826,11 +1845,11 @@
         const firstNotification = (notificationsPage - 1) * NOTIFICATIONS_PER_PAGE + 1;
         const lastNotification = Math.min(notificationsPage * NOTIFICATIONS_PER_PAGE, notificationsTotalCount);
         pagination.innerHTML = `
-            <span class="notification-pagination-info">${firstNotification.toLocaleString()}–${lastNotification.toLocaleString()} sou ${notificationsTotalCount.toLocaleString()} notifikasyon</span>
-            ${totalPages > 1 ? `<div class="notification-pagination-controls" aria-label="Paj notifikasyon yo">
-                <button type="button" onclick="changeNotificationsPage(${notificationsPage - 1})" ${notificationsPage === 1 ? 'disabled' : ''}>← Anvan</button>
-                <span class="notification-page-number">Paj ${notificationsPage} / ${totalPages.toLocaleString()}</span>
-                <button type="button" onclick="changeNotificationsPage(${notificationsPage + 1})" ${notificationsPage === totalPages ? 'disabled' : ''}>Pwochen →</button>
+            <span class="notification-pagination-info">${dashboardText('notifications_pagination_summary', '{first}–{last} of {total} notifications', { first: firstNotification.toLocaleString(dashboardLocale()), last: lastNotification.toLocaleString(dashboardLocale()), total: notificationsTotalCount.toLocaleString(dashboardLocale()) })}</span>
+            ${totalPages > 1 ? `<div class="notification-pagination-controls" aria-label="${dashboardText('notifications_pagination_label', 'Notification pages')}">
+                <button type="button" onclick="changeNotificationsPage(${notificationsPage - 1})" ${notificationsPage === 1 ? 'disabled' : ''}>← ${dashboardText('previous', 'Previous')}</button>
+                <span class="notification-page-number">${dashboardText('page_of', 'Page {page} / {total}', { page: notificationsPage, total: totalPages.toLocaleString(dashboardLocale()) })}</span>
+                <button type="button" onclick="changeNotificationsPage(${notificationsPage + 1})" ${notificationsPage === totalPages ? 'disabled' : ''}>${dashboardText('next', 'Next')} →</button>
             </div>` : ''}
         `;
     }
@@ -1847,7 +1866,7 @@
         const status = document.getElementById('notifications-status');
         const markAllButton = document.getElementById('mark-all-notifications-button');
         const pagination = document.getElementById('notifications-pagination');
-        list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Chaje notifikasyon yo...</div></div>';
+        list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">${dashboardText('loading_notifications', 'Loading notifications...')}</div></div>`;
         pagination.innerHTML = '';
         status.textContent = '';
         status.dataset.state = '';
@@ -1876,30 +1895,30 @@
                 notificationsPage = totalPages;
                 return loadNotifications();
             }
-            document.getElementById('notifications-unread-count').textContent = `${unreadCount.toLocaleString()} poko li`;
+            document.getElementById('notifications-unread-count').textContent = dashboardText('unread_count_dynamic', '{count} unread', { count: unreadCount.toLocaleString(dashboardLocale()) });
             markAllButton.disabled = unreadCount === 0;
             renderNotificationsPagination();
 
             if (!items.length) {
-                list.innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">Pa gen notifikasyon pou kounye a.</div></div>';
+                list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-title">${dashboardText('no_notifications', 'There are no notifications right now.')}</div></div>`;
                 return true;
             }
 
             list.innerHTML = items.map((notification) => {
                 const createdAt = new Date(notification.created_at);
                 const dateLabel = Number.isNaN(createdAt.getTime())
-                    ? 'Dat pa disponib'
-                    : createdAt.toLocaleDateString('ht-HT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                    ? dashboardText('date_unavailable', 'Date unavailable')
+                    : createdAt.toLocaleDateString(dashboardLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
                 const markButton = !notification.is_read && notification.id
-                    ? `<button class="notification-action" type="button" data-notification-id="${escapeDashboardHtml(notification.id)}">Make kòm li</button>`
+                    ? `<button class="notification-action" type="button" data-notification-id="${escapeDashboardHtml(notification.id)}">${dashboardText('mark_as_read', 'Mark as read')}</button>`
                     : '';
                 return `
                     <article class="notification-item ${notification.is_read ? 'read' : 'unread'}">
                         <div class="notif-header">
-                            <span class="notif-type">${escapeDashboardHtml(notification.type || 'Notifikasyon')}</span>
+                            <span class="notif-type">${escapeDashboardHtml(notification.type || dashboardText('notification', 'Notification'))}</span>
                             <time class="notif-date" datetime="${escapeDashboardHtml(notification.created_at)}">${dateLabel}</time>
                         </div>
-                        <div class="notif-title">${escapeDashboardHtml(notification.title || 'Notifikasyon')}</div>
+                        <div class="notif-title">${escapeDashboardHtml(notification.title || dashboardText('notification', 'Notification'))}</div>
                         <div class="notif-message">${escapeDashboardHtml(notification.message || '')}</div>
                         ${markButton}
                     </article>`;
@@ -1916,8 +1935,8 @@
             return true;
         } catch (error) {
             console.error('Erè nan loadNotifications():', error);
-            list.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Nou pa t ka chaje notifikasyon yo.</div></div>';
-            status.textContent = 'Pa t ka chaje notifikasyon yo. Tanpri eseye ankò.';
+            list.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">${dashboardText('notifications_load_error', 'Could not load notifications.')}</div></div>`;
+            status.textContent = dashboardText('notifications_retry', 'Could not load notifications. Please try again.');
             status.dataset.state = 'error';
             pagination.innerHTML = '';
             markAllButton.disabled = true;
@@ -1938,12 +1957,12 @@
             if (error) throw error;
             const refreshed = await loadNotifications();
             if (refreshed) {
-                status.textContent = data ? 'Notifikasyon an make kòm li.' : 'Notifikasyon sa a te deja make kòm li.';
+                status.textContent = data ? dashboardText('notification_marked_read', 'Notification marked as read.') : dashboardText('notification_already_read', 'This notification was already marked as read.');
                 status.dataset.state = 'success';
             }
         } catch (error) {
             console.error('Erè nan make notifikasyon an kòm li:', error);
-            status.textContent = 'Pa t ka make notifikasyon an kòm li. Tanpri eseye ankò.';
+            status.textContent = dashboardText('notification_mark_error', 'Could not mark the notification as read. Please try again.');
             status.dataset.state = 'error';
         }
     }
@@ -1952,7 +1971,7 @@
         const button = document.getElementById('mark-all-notifications-button');
         const status = document.getElementById('notifications-status');
         button.disabled = true;
-        status.textContent = 'M ap make notifikasyon yo kòm li...';
+        status.textContent = dashboardText('marking_notifications', 'Marking notifications as read...');
         status.dataset.state = '';
         try {
             const { error } = await supD.from('notifications')
@@ -1962,12 +1981,12 @@
             if (error) throw error;
             const refreshed = await loadNotifications();
             if (refreshed) {
-                status.textContent = 'Tout notifikasyon yo make kòm li.';
+                status.textContent = dashboardText('all_notifications_read', 'All notifications have been marked as read.');
                 status.dataset.state = 'success';
             }
         } catch (error) {
             console.error('Erè nan make tout notifikasyon kòm li:', error);
-            status.textContent = 'Pa t ka make tout notifikasyon yo kòm li. Tanpri eseye ankò.';
+            status.textContent = dashboardText('mark_all_error', 'Could not mark all notifications as read. Please try again.');
             status.dataset.state = 'error';
             button.disabled = false;
         }
@@ -2006,7 +2025,7 @@
         if (productsError) {
             console.error('Erè nan chaje pwodwi machann nan:', productsError);
             grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">⚠️</div><div class="empty-title"></div></div>';
-            grid.querySelector('.empty-title').textContent = `Nou pa kapab chaje pwodwi yo: ${productsError.message}`;
+            grid.querySelector('.empty-title').textContent = `${dashboardText('products_load_error', 'Unable to load products:')} ${productsError.message}`;
             prods = [];
         }
         const { data: promotionRows, error: promotionError } = await supD.from('product_promotions')
@@ -2042,40 +2061,53 @@
                 const maxAffiliateRate = Number.isFinite(collectionRate) ? Math.floor((1 - collectionRate) * 100) : 95;
                 const collectionPercent = Number.isFinite(collectionRate) ? (collectionRate * 100).toLocaleString('fr-FR') : '—';
                 const sellerNetPreview = sellerCents === null || sellerCents < 0
-                    ? 'Estimasyon frè pa disponib; verifye tarif yo oswa pousantaj la.'
-                    : `Afilye ${((affiliateCents) / 100).toLocaleString('fr-FR')} HTG · Frè peman ${collectionPercent}% (${((feeCents) / 100).toLocaleString('fr-FR')} HTG) · Machann rete ak ${((sellerCents) / 100).toLocaleString('fr-FR')} HTG avan retrè.`;
+                    ? dashboardText('seller_net_unavailable', 'Fee estimate unavailable; check the rates or commission.')
+                    : dashboardText('seller_net_preview', 'Affiliate: {affiliate} HTG · Payment fee: {percent}% ({fee} HTG) · Seller receives {net} HTG before withdrawal.', {
+                        affiliate: (affiliateCents / 100).toLocaleString(dashboardLocale()),
+                        percent: collectionPercent,
+                        fee: (feeCents / 100).toLocaleString(dashboardLocale()),
+                        net: (sellerCents / 100).toLocaleString(dashboardLocale())
+                    });
+                const promotionBadge = activePromotion
+                    ? promotion.status === 'sponsored'
+                        ? dashboardText('featured_admin', 'FEATURED (ADMIN)')
+                        : dashboardText('paid_promotion', 'PAID PROMOTION')
+                    : dashboardText('product_active', 'Active');
+                const stockLabel = Number(p.stock) > 0
+                    ? dashboardText('stock_count', '{count} in stock', { count: Number(p.stock).toLocaleString(dashboardLocale()) })
+                    : dashboardText('out_of_stock', 'Out of stock');
 
                 return `
                 <div class="prod-card">
                     <div class="prod-img-wrap">
-                        <img src="${p.image_url}" class="prod-img" onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
-                        <span class="prod-status">${activePromotion ? (promotion.status === 'sponsored' ? 'AN VEDET (ADMIN)' : 'PWOMOSYON PEYE') : 'Aktif'}</span>
+                        <img src="${escapeDashboardHtml(p.image_url || '')}" class="prod-img" alt="${escapeDashboardHtml(p.title || dashboardText('product_fallback', 'Product'))}" onerror="this.src='https://ui-avatars.com/api/?name=P&background=f1f5f9&color=cbd5e1'">
+                        <span class="prod-status">${promotionBadge}</span>
                     </div>
                     <div class="prod-body">
-                        <div class="prod-name">${p.title}</div>
+                        <div class="prod-name">${escapeDashboardHtml(p.title || dashboardText('product_fallback', 'Product'))}</div>
                         <div class="prod-price">${p.price} <span>HTG</span></div>
-                        <div style="font-size:11px; font-weight:800; color:${Number(p.stock) > 0 ? '#13744c' : '#b42338'};">${Number(p.stock) > 0 ? `${Number(p.stock)} an stok` : 'Rupture de stock'}</div>
-                        ${activePromotion ? `<div class="product-promotion-state">Pwomosyon sa a aktif jiska ${new Date(promotion.expires_at).toLocaleDateString('ht-HT')}.</div>` : ''}
-                        ${promotion?.status === 'creating' ? '<div class="product-promotion-state">Peman pwomosyon an ap prepare toujou.</div>' : ''}
-                        ${pendingPromotion ? `<div class="product-monetization-actions"><button type="button" onclick="verifyPromotionPayment('${promotion.order_id}')">Verifye peman pwomosyon an</button></div>` : ''}
+                        <div style="font-size:11px; font-weight:800; color:${Number(p.stock) > 0 ? '#13744c' : '#b42338'};">${stockLabel}</div>
+                        ${activePromotion ? `<div class="product-promotion-state">${dashboardText('promotion_active_until', 'This promotion is active until {date}.', { date: new Date(promotion.expires_at).toLocaleDateString(dashboardLocale()) })}</div>` : ''}
+                        ${promotion?.status === 'creating' ? `<div class="product-promotion-state">${dashboardText('promotion_payment_preparing', 'The promotion payment is still being prepared.')}</div>` : ''}
+                        ${pendingPromotion ? `<div class="product-monetization-actions"><button type="button" onclick="verifyPromotionPayment('${promotion.order_id}')">${dashboardText('verify_promotion_payment', 'Verify promotion payment')}</button></div>` : ''}
                     </div>
                     <div class="prod-actions">
-                        <a href="/edit-product.html?id=${p.id}" class="btn-sm btn-edit">✏️ Edit</a>
-                        <button onclick="deleteProduct('${p.id}')" class="btn-sm btn-delete">🗑️ Efase</button>
+                        <a href="/edit-product.html?id=${encodeURIComponent(p.id)}" class="btn-sm btn-edit">${dashboardText('edit_product', '✏️ Edit')}</a>
+                        <button onclick="deleteProduct('${escapeDashboardHtml(p.id)}')" class="btn-sm btn-delete">${dashboardText('delete_product', '🗑️ Delete')}</button>
                     </div>
                     <div class="product-monetization">
-                        <label><input id="affiliate-enabled-${p.id}" type="checkbox" ${p.affiliate_enabled ? 'checked' : ''} ${activePromotion || promotionInProgress ? 'disabled' : ''}> Pèmèt afilye vann pwodwi sa a</label>
-                        <label>Pousantaj afilye: <input id="affiliate-rate-${p.id}" type="number" min="1" max="${maxAffiliateRate}" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
+                        <label><input id="affiliate-enabled-${escapeDashboardHtml(p.id)}" type="checkbox" ${p.affiliate_enabled ? 'checked' : ''} ${activePromotion || promotionInProgress ? 'disabled' : ''}> ${dashboardText('affiliate_enabled', 'Allow affiliates to sell this product')}</label>
+                        <label>${dashboardText('affiliate_rate', 'Affiliate rate:')} <input id="affiliate-rate-${escapeDashboardHtml(p.id)}" type="number" min="1" max="${maxAffiliateRate}" step="1" value="${ratePercent}" ${activePromotion || promotionInProgress ? 'disabled' : ''}>%</label>
                         <div class="product-promotion-state">${sellerNetPreview}</div>
                         <div class="product-monetization-actions">
-                            <button type="button" onclick="saveProductAffiliateSettings('${p.id}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>Sove afilyasyon</button>
-                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${p.id}', this)">Mete sou akèy — 500 HTG / 14 jou (Tranzak)</button>` : ''}
+                            <button type="button" onclick="saveProductAffiliateSettings('${escapeDashboardHtml(p.id)}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>${dashboardText('save_affiliate', 'Save affiliate settings')}</button>
+                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', this)">${dashboardText('promote_product', 'Feature on home page — 500 HTG / 14 days (Tranzak)')}</button>` : ''}
                         </div>
                     </div>
                 </div>`;
             }).join('');
         } else if (!productsError) {
-            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📦</div><div class="empty-title">Ou poko pibliye okenn pwodwi.</div><button class="btn-add" style="margin-top:16px;" onclick="goToVendre()">➕ Pibliye yon pwodwi</button></div>`;
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">📦</div><div class="empty-title">${dashboardText('no_products', 'You have not published any products yet.')}</div><button class="btn-add" style="margin-top:16px;" onclick="goToVendre()">${dashboardText('publish_product', '➕ Publish a product')}</button></div>`;
         }
 
         const { data: prof } = await supD.from('profiles').select('*').eq('id', currentUser.id).single();
@@ -2088,7 +2120,7 @@
             
             // Defini lyen sosyal yo
             const shopName = prof.shop_name || 'Boutique Piyay';
-            const shareText = `Vann tout sa ou bezwen nan ${shopName}! ${shopUrl}`;
+            const shareText = dashboardText('shop_share_message', 'Découvrez les produits de {shop} ! {url}', { shop: shopName, url: shopUrl });
             
             document.getElementById('share-wa').href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
             document.getElementById('share-fb').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shopUrl)}`;
@@ -2114,12 +2146,12 @@
         const shopName = document.getElementById('prof-name').value.trim();
         const sellerZone = document.getElementById('prof-address').value.trim();
         if (!shopName) {
-            alert('❌ Antre non boutik ou anvan ou sove enfòmasyon yo.');
+            alert(dashboardText('enter_shop_name', '❌ Saisissez le nom de votre boutique avant d’enregistrer.'));
             document.getElementById('prof-name').focus();
             return;
         }
         if (!sellerZone) {
-            alert('❌ Antre zòn oswa komin boutik la anvan ou sove enfòmasyon yo.');
+            alert(dashboardText('enter_shop_zone', '❌ Saisissez la zone ou la commune de votre boutique avant d’enregistrer.'));
             document.getElementById('prof-address').focus();
             return;
         }
@@ -2131,15 +2163,15 @@
         }).eq('id', currentUser.id);
         if (error) {
             console.error('Unable to save shop profile:', error);
-            alert('❌ Nou pa kapab sove non boutik la: ' + error.message);
+            alert(`${dashboardText('shop_save_error', '❌ Impossible d’enregistrer les informations de la boutique :')} ${error.message}`);
             return;
         }
-        alert("✅ Sove!");
+        alert(dashboardText('shop_saved', '✅ Modifications enregistrées.'));
     }
 
     async function deleteProduct(id) {
         const confirmed = confirm(
-            "Retire pwodwi sa a nan boutik la? Si gen kòmand ki deja mare ak li, n ap konsève istwa kòmand yo."
+            dashboardText('confirm_delete_product', 'Retirer ce produit de la boutique ? Si des commandes y sont déjà associées, leur historique sera conservé.')
         );
         if (!confirmed) return;
 
@@ -2153,7 +2185,7 @@
                 await loadAll();
                 return;
             }
-            if (!error) throw new Error('Pwodwi a pa jwenn oswa ou pa gen dwa efase li.');
+            if (!error) throw new Error(dashboardText('product_not_found', 'Produit introuvable ou suppression non autorisée.'));
 
             if (error.code !== '23503') throw error;
 
@@ -2173,18 +2205,18 @@
                 .select('id')
                 .maybeSingle();
             if (archiveError) throw archiveError;
-            if (!archivedProduct) throw new Error('Pwodwi a pa jwenn oswa li deja retire.');
+            if (!archivedProduct) throw new Error(dashboardText('product_already_removed', 'Produit introuvable ou déjà retiré.'));
 
-            alert('✅ Pwodwi a retire nan boutik la. Nou kenbe l nan baz la pou konsève istwa kòmand yo.');
+            alert(dashboardText('product_archived', '✅ Le produit a été retiré de la boutique. Il est conservé dans la base pour préserver l’historique des commandes.'));
             await loadAll();
         } catch (err) {
             console.error('Erè nan efasman oswa achivaj pwodwi a:', err);
-            alert('❌ Erè nan efasman: ' + err.message);
+            alert(`${dashboardText('delete_error', '❌ Erreur lors de la suppression :')} ${err.message}`);
         }
     }
 
     async function deleteShop(sellerId) {
-        if (confirm("Ou sèten ou vle efase boutik sa a? Tout pwodwi yo pral efase tou.")) {
+        if (confirm(dashboardText('confirm_delete_shop', 'Voulez-vous vraiment supprimer cette boutique ? Tous ses produits seront également supprimés.'))) {
             console.log('Tentative de suppression boutique:', sellerId);
             try {
                 // Efase tout pwodwi boutik la
@@ -2197,15 +2229,15 @@
                 const { error: profileError } = await supD.from('profiles').delete().eq('id', sellerId);
                 if (profileError) {
                     console.error('Erreur suppression profile:', profileError);
-                    alert('❌ Erè nan efasman: ' + profileError.message);
+                    alert(`${dashboardText('delete_error', '❌ Erreur lors de la suppression :')} ${profileError.message}`);
                 } else {
                     console.log('Boutique supprimée avec succès');
-                    alert('✅ Boutik efase avèk siksè!');
+                    alert(dashboardText('shop_deleted', '✅ Boutique supprimée avec succès !'));
                     loadAll();
                 }
             } catch (err) {
                 console.error('Erreur catch:', err);
-                alert('❌ Erè: ' + err.message);
+                alert(`${dashboardText('error_prefix', '❌ Erreur :')} ${err.message}`);
             }
         }
     }
@@ -2247,7 +2279,7 @@
 
     async function sellerFinanceRequest(url, body) {
         const { data: { session } } = await supD.auth.getSession();
-        if (!session) throw new Error('Tanpri konekte ankò.');
+        if (!session) throw new Error(dashboardText('login_again', 'Please sign in again.'));
         const response = await fetch(url, {
             method: body ? 'POST' : 'GET',
             headers: { Authorization: `Bearer ${session.access_token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -2257,29 +2289,29 @@
         try {
             result = await response.json();
         } catch (error) {
-            throw new Error('Sèvis finans lan pa disponib. Verifye Netlify Functions yo epi eseye ankò.');
+            throw new Error(dashboardText('finance_service_unavailable', 'The finance service is unavailable. Check the Netlify Functions and try again.'));
         }
-        if (!response.ok) throw new Error(result.error || 'Demann finans lan echwe.');
+        if (!response.ok) throw new Error(result.error || dashboardText('finance_request_failed', 'The finance request failed.'));
         return result;
     }
 
     async function loadSellerFinance() {
         const status = document.getElementById('supplier-finance-status');
-        status.textContent = 'Chaje enfòmasyon finans yo...';
+        status.textContent = dashboardText('loading_finances', 'Chargement des informations financières...');
         status.dataset.state = '';
-        document.getElementById('supplier-sales-list').innerHTML = '<p class="finance-empty">Chaje lavant yo...</p>';
-        document.getElementById('supplier-payout-history').innerHTML = '<p class="finance-empty">Chaje istwa retrè a...</p>';
+        document.getElementById('supplier-sales-list').innerHTML = `<p class="finance-empty">${dashboardText('loading_sales', 'Chargement des ventes...')}</p>`;
+        document.getElementById('supplier-payout-history').innerHTML = `<p class="finance-empty">${dashboardText('loading_payout_history', 'Chargement de l’historique des retraits...')}</p>`;
         try {
             const data = await sellerFinanceRequest('/.netlify/functions/marketplace-payments?view=supplier');
             const balance = data.balance || {};
             supplierFeeRates = data.fee_rates || null;
-            const format = (amount) => `${Number(amount || 0).toLocaleString()} HTG`;
+            const format = (amount) => `${Number(amount || 0).toLocaleString(dashboardLocale())} HTG`;
             const payouts = Array.isArray(data.payouts) ? data.payouts : [];
             const sales = Array.isArray(data.sales) ? data.sales : [];
             supplierAvailableBalance = Number(balance.available_balance) || 0;
             document.getElementById('supplier-pending-balance').textContent = format(balance.pending_balance);
             document.getElementById('supplier-paid-out').textContent = format(balance.total_paid_out);
-            document.getElementById('wall-balance').innerHTML = `${supplierAvailableBalance.toLocaleString()} <span>HTG</span>`;
+            document.getElementById('wall-balance').innerHTML = `${supplierAvailableBalance.toLocaleString(dashboardLocale())} <span>HTG</span>`;
             const pendingWithdrawal = payouts
                 .filter((payout) => ['requested', 'approved'].includes(payout.status))
                 .reduce((total, payout) => total + Number(payout.amount || 0), 0);
@@ -2287,7 +2319,7 @@
             supplierMinimumPayout = Number(data.minimum_payout || 100);
             document.getElementById('payout-request-amount').min = String(supplierMinimumPayout);
             document.getElementById('payout-request-amount').max = String(supplierAvailableBalance);
-            document.getElementById('supplier-minimum-payout').textContent = `Minimòm retrè: ${format(supplierMinimumPayout)} · Disponib: ${format(supplierAvailableBalance)}`;
+            document.getElementById('supplier-minimum-payout').textContent = dashboardText('payout_minimum_available', 'Minimum withdrawal: {minimum} · Available: {available}', { minimum: format(supplierMinimumPayout), available: format(supplierAvailableBalance) });
             const payoutSettings = data.payout_settings;
             document.getElementById('payout-method').value =
                 ['moncash', 'natcash'].includes(payoutSettings?.method) ? payoutSettings.method : 'moncash';
@@ -2309,36 +2341,43 @@
                 const productName = escapeDashboardHtml(productsById.get(sale.product_id) || 'Pwodwi');
                 const quantity = Number(sale.quantity) || 0;
                 const createdAt = new Date(sale.created_at);
-                const dateLabel = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('ht-HT');
+                const dateLabel = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString(dashboardLocale());
+                const saleDetails = dashboardText('paid_sale_details', '{quantity} unit(s){date} · Affiliate commission: {affiliate} · Payment fee {rate}%: {fee}', {
+                    quantity: quantity.toLocaleString(dashboardLocale()),
+                    date: dateLabel ? ` · ${dateLabel}` : '',
+                    affiliate: format(sale.affiliate_amount),
+                    rate: (Number(sale.payment_processing_fee_rate || 0) * 100).toLocaleString(dashboardLocale()),
+                    fee: format(sale.payment_processing_fee)
+                });
                 return `<div class="finance-row">
-                    <div class="finance-row-main"><strong>${productName}</strong><small>${quantity} inite${dateLabel ? ` · ${dateLabel}` : ''} · Komisyon afilye: ${format(sale.affiliate_amount)} · Frè peman ${(Number(sale.payment_processing_fee_rate || 0) * 100).toLocaleString('fr-FR')}%: ${format(sale.payment_processing_fee)}</small></div>
-                    <span class="finance-row-amount">Nèt<br>${format(sale.supplier_net)}</span>
+                    <div class="finance-row-main"><strong>${productName}</strong><small>${saleDetails}</small></div>
+                    <span class="finance-row-amount">${dashboardText('net_amount', 'Net')}<br>${format(sale.supplier_net)}</span>
                 </div>`;
-            }).join('') : '<p class="finance-empty">Pa gen vant peye pou kounye a.</p>';
+            }).join('') : `<p class="finance-empty">${dashboardText('no_paid_sales', 'No paid sales yet.')}</p>`;
             document.getElementById('supplier-payout-history').innerHTML = payouts.length ? payouts.map((payout) => {
                 const payoutDate = new Date(payout.processed_at || payout.requested_at);
-                const dateLabel = Number.isNaN(payoutDate.getTime()) ? 'Dat pa disponib' : payoutDate.toLocaleDateString('ht-HT');
+                const dateLabel = Number.isNaN(payoutDate.getTime()) ? dashboardText('date_unavailable', 'Date unavailable') : payoutDate.toLocaleDateString(dashboardLocale());
                 const details = [
-                    payout.method,
-                    payout.withdrawal_fee_amount == null ? '' : `Frè: ${format(payout.withdrawal_fee_amount)}`,
-                    payout.net_amount == null ? '' : `Nèt resevwa: ${format(payout.net_amount)}`,
-                    payout.destination ? `Destinasyon: ${payout.destination}` : '',
-                    payout.payment_reference ? `Referans: ${payout.payment_reference}` : '',
+                    payout.method ? dashboardText(`payout_method_${String(payout.method).toLowerCase()}`, payout.method) : '',
+                    payout.withdrawal_fee_amount == null ? '' : dashboardText('fee_amount', 'Fee: {amount}', { amount: format(payout.withdrawal_fee_amount) }),
+                    payout.net_amount == null ? '' : dashboardText('net_received', 'Net received: {amount}', { amount: format(payout.net_amount) }),
+                    payout.destination ? dashboardText('destination', 'Destination: {value}', { value: payout.destination }) : '',
+                    payout.payment_reference ? dashboardText('payment_reference', 'Reference: {value}', { value: payout.payment_reference }) : '',
                     payout.note || ''
                 ].filter(Boolean).map(escapeDashboardHtml).join(' · ');
                 return `<div class="finance-row">
-                    <div class="finance-row-main"><strong>${dateLabel} · ${escapeDashboardHtml(payout.status || 'An atant')}</strong><small>${details || 'Pa gen detay anplis.'}</small></div>
+                    <div class="finance-row-main"><strong>${dateLabel} · ${escapeDashboardHtml(dashboardText(`payout_status_${String(payout.status || 'requested').toLowerCase()}`, payout.status || dashboardText('payout_status_requested', 'Pending')))}</strong><small>${details || dashboardText('no_extra_details', 'No additional details.')}</small></div>
                     <span class="finance-row-amount">${format(payout.amount)}</span>
                 </div>`;
-            }).join('') : '<p class="finance-empty">Pa gen demann retrè pou kounye a.</p>';
+            }).join('') : `<p class="finance-empty">${dashboardText('no_payouts', 'No withdrawal requests yet.')}</p>`;
             status.textContent = '';
             return true;
         } catch (error) {
             console.error('Pa t ka chaje enfòmasyon finans machann nan:', error);
             status.textContent = error.message;
             status.dataset.state = 'error';
-            document.getElementById('supplier-sales-list').innerHTML = '<p class="finance-empty">Lavant yo pa disponib kounye a.</p>';
-            document.getElementById('supplier-payout-history').innerHTML = '<p class="finance-empty">Istwa retrè a pa disponib kounye a.</p>';
+            document.getElementById('supplier-sales-list').innerHTML = `<p class="finance-empty">${dashboardText('sales_unavailable', 'Sales are unavailable right now.')}</p>`;
+            document.getElementById('supplier-payout-history').innerHTML = `<p class="finance-empty">${dashboardText('payout_history_unavailable', 'Withdrawal history is unavailable right now.')}</p>`;
             return false;
         }
     }
@@ -2348,18 +2387,23 @@
         const amount = Number(document.getElementById('payout-request-amount')?.value);
         const method = document.getElementById('payout-method')?.value;
         if (!preview || !Number.isFinite(amount) || amount <= 0) {
-            if (preview) preview.textContent = 'Antre montan an pou wè estimasyon frè ak montan nèt la.';
+            if (preview) preview.textContent = dashboardText('payout_preview_hint', 'Enter an amount to see the estimated fees and net amount.');
             return;
         }
         const rate = method === 'moncash'
             ? Number(supplierFeeRates?.moncash_withdrawal_fee_rate)
             : Number(supplierFeeRates?.natcash_withdrawal_fee_rate);
         if (!Number.isFinite(rate)) {
-            preview.textContent = 'Frè retrè a pa disponib kounye a. Rafrechi paj la anvan ou mande retrè.';
+            preview.textContent = dashboardText('withdrawal_fee_unavailable', 'The withdrawal fee is unavailable. Refresh the page before requesting a withdrawal.');
             return;
         }
         const fee = Math.round(Math.round(amount * 100) * rate) / 100;
-        preview.textContent = `Montan brit: ${amount.toLocaleString()} HTG · Frè ${method === 'moncash' ? 'MonCash' : 'NatCash'}: ${fee.toLocaleString()} HTG · Ou resevwa nèt: ${(amount - fee).toLocaleString()} HTG.`;
+        preview.textContent = dashboardText('payout_fee_preview', 'Gross amount: {amount} HTG · {method} fee: {fee} HTG · Net amount: {net} HTG.', {
+            amount: amount.toLocaleString(dashboardLocale()),
+            method: method === 'moncash' ? 'MonCash' : 'NatCash',
+            fee: fee.toLocaleString(dashboardLocale()),
+            net: (amount - fee).toLocaleString(dashboardLocale())
+        });
     }
 
     document.getElementById('payout-request-amount').addEventListener('input', updateSupplierPayoutEstimate);
@@ -2371,12 +2415,12 @@
         const accountNumber = document.getElementById('payout-account-number').value.trim();
         const button = document.querySelector('.payout-save-button');
         if (!accountName || !accountNumber) {
-            status.textContent = 'Ranpli non sou kont lan ak nimewo/kont destinasyon an.';
+            status.textContent = dashboardText('payout_account_required', 'Enter the account holder’s name and destination account number.');
             status.dataset.state = 'error';
             return;
         }
         button.disabled = true;
-        status.textContent = 'M ap sove enfòmasyon peman yo...';
+        status.textContent = dashboardText('saving_payout_settings', 'Saving payment information...');
         status.dataset.state = '';
         try {
             await sellerFinanceRequest('/.netlify/functions/marketplace-payments', {
@@ -2384,7 +2428,7 @@
                 account_name: accountName,
                 account_number: accountNumber
             });
-            status.textContent = 'Destinasyon retrè a sove.';
+            status.textContent = dashboardText('payout_settings_saved', 'Withdrawal destination saved.');
             status.dataset.state = 'success';
         } catch (error) {
             console.error('Pa t ka sove destinasyon retrè a:', error);
@@ -2399,32 +2443,32 @@
         const amount = Number(document.getElementById('payout-request-amount').value);
         const status = document.getElementById('supplier-finance-status');
         if (!Number.isFinite(amount) || amount < supplierMinimumPayout) {
-            status.textContent = `Montan retrè a dwe omwen ${supplierMinimumPayout.toLocaleString()} HTG.`;
+            status.textContent = dashboardText('payout_below_minimum', 'The withdrawal amount must be at least {minimum} HTG.', { minimum: supplierMinimumPayout.toLocaleString(dashboardLocale()) });
             status.dataset.state = 'error';
             return;
         }
         if (amount > supplierAvailableBalance) {
-            status.textContent = `Balans ki disponib la se ${supplierAvailableBalance.toLocaleString()} HTG sèlman.`;
+            status.textContent = dashboardText('payout_exceeds_balance', 'Your available balance is only {balance} HTG.', { balance: supplierAvailableBalance.toLocaleString(dashboardLocale()) });
             status.dataset.state = 'error';
             return;
         }
         const accountName = document.getElementById('payout-account-name').value.trim();
         const accountNumber = document.getElementById('payout-account-number').value.trim();
         if (!accountName || !accountNumber) {
-            status.textContent = 'Sove enfòmasyon kote pou resevwa peman an anvan ou mande retrè.';
+            status.textContent = dashboardText('save_payout_before_request', 'Save the payment destination before requesting a withdrawal.');
             status.dataset.state = 'error';
             return;
         }
         const button = document.querySelector('.payout-request .wallet-btn');
         button.disabled = true;
-        status.textContent = 'M ap voye demann retrè a...';
+        status.textContent = dashboardText('sending_payout_request', 'Sending the withdrawal request...');
         status.dataset.state = '';
         try {
             await sellerFinanceRequest('/.netlify/functions/marketplace-payments', { action: 'request-payout', amount });
             document.getElementById('payout-request-amount').value = '';
             const refreshed = await loadSellerFinance();
             if (refreshed) {
-                status.textContent = 'Demann retrè a voye pou apwobasyon.';
+                status.textContent = dashboardText('payout_request_sent', 'Withdrawal request sent for approval.');
                 status.dataset.state = 'success';
             }
         } catch (error) {
@@ -2436,11 +2480,27 @@
         }
     }
 
-    function copyShopUrl() { navigator.clipboard.writeText(document.getElementById('shop-url-display').innerText).then(() => alert("Kopye!")); }
+    function copyShopUrl() { navigator.clipboard.writeText(document.getElementById('shop-url-display').innerText).then(() => alert(dashboardText('copied', 'Copied!'))); }
     function handleLogout() { supD.auth.signOut().then(() => location.href = 'index.html'); }
     function goToVendre() { location.href = 'vendre.html'; }
 
-    init();
+    let dashboardStarted = false;
+    const startDashboardAfterTranslations = (event) => {
+        if (dashboardStarted || event.detail?.lang !== window.currentLang) return;
+        dashboardStarted = true;
+        init();
+    };
+    window.addEventListener('bp:translations-loaded', startDashboardAfterTranslations);
+    if (window.translations[window.currentLang]) {
+        dashboardStarted = true;
+        init();
+    } else {
+        window.loadTranslations().then(() => {
+            if (!dashboardStarted) {
+                startDashboardAfterTranslations({ detail: { lang: window.currentLang } });
+            }
+        });
+    }
 </script>
 <script src="/assets/js/notification-center.js?v=2"></script>
 <script src="/assets/js/push-init.js?v=2"></script>

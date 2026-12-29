@@ -14,6 +14,9 @@
   let supabaseClient = null;
   let vendorUser = null;
   let verified = false;
+  const t = (key, fallback) => window.t
+    ? window.t(`dashboard.${key}`, fallback)
+    : fallback;
 
   function setStatus(message, isError = false) {
     const element = document.getElementById("vendor-whatsapp-settings-status");
@@ -25,7 +28,7 @@
   async function request(method, body) {
     const { data, error } = await supabaseClient.auth.getSession();
     const token = data?.session?.access_token;
-    if (error || !token) throw new Error("Sesyon an fini. Konekte ankò.");
+    if (error || !token) throw new Error(t("login_again", "Session expired. Please sign in again."));
     const response = await fetch("/.netlify/functions/whatsapp-vendor", {
       method,
       headers: {
@@ -35,7 +38,7 @@
       body: body ? JSON.stringify(body) : undefined,
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Demann WhatsApp la echwe.");
+    if (!response.ok) throw new Error(result.error || t("whatsapp_request_error", "The WhatsApp request failed."));
     return result;
   }
 
@@ -49,8 +52,8 @@
       input.checked = settings.categories?.[input.dataset.waVendorCategory] === true;
     });
     document.getElementById("vendor-whatsapp-global-status").textContent = result.globalEnabled
-      ? (verified ? "Nimewo WhatsApp la verifye." : "Verifye nimewo a pou aktive notifikasyon yo.")
-      : "Administratè a poko aktive sèvis WhatsApp la.";
+      ? (verified ? t("whatsapp_number_verified", "The WhatsApp number is verified.") : t("whatsapp_verify_to_enable", "Verify the number to enable notifications."))
+      : t("whatsapp_service_disabled", "The administrator has not enabled the WhatsApp service yet.");
     document.getElementById("vendor-whatsapp-code-panel").hidden = true;
     document.getElementById("vendor-whatsapp-consent").checked = settings.enabled === true;
   }
@@ -73,15 +76,15 @@
     const phone = document.getElementById("vendor-whatsapp-phone").value.trim();
     const consent = document.getElementById("vendor-whatsapp-consent").checked;
     if (!consent) {
-      setStatus("Bay konsantman anvan nou voye kòd verifikasyon an.", true);
+      setStatus(t("whatsapp_consent_required", "Please provide consent before requesting a verification code."), true);
       return;
     }
     button.disabled = true;
-    setStatus("N ap mande kòd verifikasyon an…");
+    setStatus(t("whatsapp_requesting_code", "Requesting the verification code…"));
     try {
       await request("POST", { action: "request_verification", phone, consent });
       document.getElementById("vendor-whatsapp-code-panel").hidden = false;
-      setStatus("Kòd la voye sou WhatsApp. Li valab pandan 10 minit.");
+      setStatus(t("whatsapp_code_sent", "The code was sent to WhatsApp. It is valid for 10 minutes."));
     } catch (error) {
       setStatus(error.message, true);
     } finally {
@@ -92,7 +95,7 @@
   document.getElementById("vendor-whatsapp-verify-code")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
-    setStatus("N ap verifye kòd la…");
+    setStatus(t("whatsapp_verifying_code", "Verifying the code…"));
     try {
       await request("POST", {
         action: "verify",
@@ -101,7 +104,7 @@
       verified = true;
       document.getElementById("vendor-whatsapp-code-panel").hidden = true;
       document.getElementById("vendor-whatsapp-enabled").disabled = false;
-      setStatus("Nimewo WhatsApp la verifye. Kounye a sove preferans yo.");
+      setStatus(t("whatsapp_verified_save_preferences", "WhatsApp number verified. Now save your preferences."));
       await loadSettings();
     } catch (error) {
       setStatus(error.message, true);
@@ -113,7 +116,7 @@
   document.getElementById("vendor-whatsapp-save")?.addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
-    setStatus("N ap sove preferans yo…");
+    setStatus(t("whatsapp_saving_preferences", "Saving preferences…"));
     try {
       const categoryInputs = [...document.querySelectorAll("[data-wa-vendor-category]")];
       const categorySettings = Object.fromEntries(categoryInputs.map((input) => [
@@ -127,7 +130,7 @@
         consent: document.getElementById("vendor-whatsapp-consent").checked,
         categories: categorySettings,
       });
-      setStatus("Preferans WhatsApp yo sove.");
+      setStatus(t("whatsapp_preferences_saved", "WhatsApp preferences saved."));
       await loadSettings();
     } catch (error) {
       setStatus(error.message, true);

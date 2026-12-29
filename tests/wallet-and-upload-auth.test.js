@@ -50,8 +50,12 @@ function mockModule(name, exports) {
 }
 
 const restorePostgres = mockModule('postgres', () => sql);
+let supabaseClientOptions;
 const restoreSupabase = mockModule('@supabase/supabase-js', {
-  createClient: () => supabaseClient
+  createClient: (_url, _key, options) => {
+    supabaseClientOptions = options;
+    return supabaseClient;
+  }
 });
 const restoreImageKit = mockModule('imagekit', class ImageKit {
   constructor() {}
@@ -107,6 +111,45 @@ test('upload authorization is limited to seller and admin profiles', async () =>
   assert.equal(response.statusCode, 403);
   assert.equal(imagekitCalls, 0);
   profileRole = 'seller';
+});
+
+test('upload authorization configures the Node WebSocket transport for Supabase', () => {
+  assert.equal(supabaseClientOptions.realtime.transport, require('ws'));
+});
+
+test('upload authorization identifies missing ImageKit environment variable names', async () => {
+  const previousSettings = {
+    publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
+    privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
+    urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT
+  };
+  delete process.env.IMAGEKIT_PUBLIC_KEY;
+  delete process.env.IMAGEKIT_PRIVATE_KEY;
+  delete process.env.IMAGEKIT_URL_ENDPOINT;
+  imagekitCalls = 0;
+
+  try {
+    const response = await uploadAuth.handler({
+      httpMethod: 'GET',
+      headers: { authorization: 'Bearer valid-token' }
+    });
+
+    assert.equal(response.statusCode, 500);
+    const { error } = JSON.parse(response.body);
+    assert.match(error, /IMAGEKIT_PUBLIC_KEY/);
+    assert.match(error, /IMAGEKIT_PRIVATE_KEY/);
+    assert.match(error, /IMAGEKIT_URL_ENDPOINT/);
+    assert.equal(imagekitCalls, 0);
+  } finally {
+    for (const [key, value] of [
+      ['IMAGEKIT_PUBLIC_KEY', previousSettings.publicKey],
+      ['IMAGEKIT_PRIVATE_KEY', previousSettings.privateKey],
+      ['IMAGEKIT_URL_ENDPOINT', previousSettings.urlEndpoint]
+    ]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test('seller upload authorization is short-lived and rejects untrusted origins', async () => {
