@@ -126,11 +126,11 @@
     setStatus("Meta ap voye mesaj tès la…");
     try {
       await apiRequest("POST", { action: "test" });
+      await loadWhatsAppAdminSettings();
       setStatus("Meta aksepte mesaj tès la. Tcheke WhatsApp admin lan.");
-      await loadWhatsAppAdminSettings();
     } catch (error) {
-      setStatus(error.message, true);
       await loadWhatsAppAdminSettings();
+      setStatus(error.message, true);
     } finally {
       button.disabled = false;
     }
