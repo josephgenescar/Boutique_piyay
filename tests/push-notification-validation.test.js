@@ -51,6 +51,14 @@ test('service worker uses a stable, silent-replacement tag for duplicate push ev
   assert.notEqual(shown[0].options.tag, shown[2].options.tag);
 });
 
+test('push test button calls the authenticated server endpoint instead of displaying a local notification', () => {
+  const pushClient = fs.readFileSync(path.resolve(__dirname, '../assets/js/push-init.js'), 'utf8');
+  assert.match(pushClient, /PUSH_TEST_URL = "\/\.netlify\/functions\/admin-test-push"/);
+  assert.match(pushClient, /fetch\(PUSH_TEST_URL/);
+  assert.doesNotMatch(pushClient, /registration\.showNotification/);
+  assert.match(pushClient, /navigator\.serviceWorker\.register\("\/sw\.js"/);
+});
+
 test('Netlify push functions pass the WebSocket transport through Supabase Realtime options', () => {
   const functions = [
     'push-registration.js',

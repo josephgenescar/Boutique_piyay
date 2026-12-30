@@ -4,11 +4,11 @@
 
 - **Web Push/VAPID** voye alèt sou navigatè oswa aplikasyon PWA a, menm lè sit la pa louvri. Moun nan dwe peze ikòn klòch la epi aksepte pèmisyon an; sit la pa mande pèmisyon otomatikman.
 - **Son devan paj la** bezwen yon aksyon reyèl nan navigatè a. Louvri Paramèt nan klòch la epi peze **Teste** anba “Teste son an” pou aktive odyo a; preferans son an sove sou kont lan ak sou aparèy la. Notifikasyon fin vye granmoun pa jwe son lè paj la rechaje.
-- **Son push an aryè-plan** pa ka fòse pa sit la. Navigatè ak sistèm telefòn nan chwazi son notifikasyon an; mòd silans, chanèl notifikasyon Android, konsantrasyon iOS, oswa preferans navigatè ka retire son an. Sit la pa voye dosye son koutim nan push.
+- **Son push an aryè-plan** pa ka fòse oswa chwazi pa sit la. Service worker la montre notifikasyon natif la san li pa mete opsyon son ki ta ranplase preferans sistèm nan. Navigatè ak sistèm telefòn nan chwazi son an; mòd silans, chanèl notifikasyon Android, konsantrasyon iOS, oswa preferans navigatè ka retire son an. Sit la pa voye dosye son koutim nan push.
 - **Brevo** se founisè imèl pou nouvo sant notifikasyon sa a. Edge Function `notification-delivery` itilize `BREVO_API_KEY` ak `BREVO_SENDER_EMAIL` sèlman; li pa itilize kle Resend ki rete pou ansyen sistèm nan.
 - Imèl pwomosyonèl oswa kanpay Brevo yo dwe rete separe ak imèl tranzaksyonèl yo. Pa enpòte adrès moun nan yon lis maketing san konsantman yo ak yon fason fasil pou yo dezabòne.
 
-Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak yon vèsyon iOS/iPadOS ki sipòte Web Push. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a.
+Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak iOS/iPadOS 16.4 oswa pi resan. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a. Sistèm operasyon an dwe pèmèt son pou notifikasyon sit la/PWA a.
 
 ## Etap pou mete push an fonksyon
 
@@ -22,7 +22,7 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 4. `supabase-migration-notification-flow-hardening.sql`
 5. Si `supabase-migration-whatsapp-notifications.sql` deja aplike, kouri `supabase-migration-affiliate-email-notifications.sql` pou mete imel pou komisyon ak retrè afilye yo.
 6. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-7. Deploy/redeploy Netlify Functions `process-notification-delivery` ak `notification-delivery-scheduled`
+7. Deploy/redeploy Netlify Functions `process-notification-delivery`, `notification-delivery-scheduled` ak `admin-test-push`
 
 ## Supabase Edge Function
 
@@ -69,7 +69,7 @@ Migrasyon `supabase-migration-order-notification-dedup.sql` la fè yon sèl kont
 6. Pibliye fonksyon Netlify yo ak aplikasyon an.
 7. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
 
-Nan paramèt klòch la, sèvi ak **Teste** anba “Teste son an” ak **Teste** anba “Teste notifikasyon” pou teste odyo devan paj la ak otorizasyon notifikasyon aparèy la separeman. Push travay sèlman apre fonksyon yo, kle VAPID yo, migrasyon SQL yo ak abònman aparèy la fin aktive. Livrezon push ki soti nan notifikasyon baz done yo pase nan fonksyon pwograme a, ki kouri chak 2 minit; se pa yon garanti livrezon imedya pandan paj la fèmen.
+Nan paramèt klòch admin nan, peze **Envoyer une notification test** pou voye yon vrè push depi sèvè Netlify a bay tout aparèy admin sa a ki abòne. Yon rezilta pozitif vle di founisè push la aksepte demann nan; sa pa pwouve telefòn nan montre li oswa jwe son. Tès notifikasyon lokal yo pa sèvi kòm verifikasyon pou push sèvè a ankò. Push travay sèlman apre fonksyon yo, kle VAPID yo, migrasyon SQL yo ak abònman aparèy la fin aktive. Livrezon push evènman baz done yo pase nan fonksyon pwograme a, ki kouri chak 2 minit; se pa yon garanti livrezon imedya pandan paj la fèmen.
 
 Pou teste badge, in-app, imel ak push ansanm apre migrasyon an ak konfigirasyon yo fini, kouri sa nan Supabase SQL Editor. Li voye yon notifikasyon tès bay premye pwofil admin lan:
 

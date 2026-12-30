@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piyay-v4';
+const CACHE_NAME = 'piyay-v5';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.json',
@@ -65,7 +65,8 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(event.notification.data?.url ?? '/', self.location.origin).href;
+  const destination = new URL(event.notification.data?.url ?? '/', self.location.origin);
+  const url = (destination.origin === self.location.origin ? destination : new URL('/', self.location.origin)).href;
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {

@@ -81,6 +81,9 @@ exports.handler = async (event) => {
       if (result.sent > 0) {
         sent += 1;
         await markSent(log.id, attempts);
+      } else if (result.noSubscriptions) {
+        skipped += 1;
+        await markSkipped(log.id, attempts, "User has no active push subscription.");
       } else if (result.skipped) {
         skipped += 1;
         await markSkipped(log.id, attempts, "VAPID is not configured.");

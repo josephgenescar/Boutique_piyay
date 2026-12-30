@@ -83,10 +83,11 @@
       <div class="notification-list" id="notification-list"></div>
       <button type="button" class="notification-load-more" id="notification-load-more" hidden data-i18n="notifications_center.load_older">Load older notifications</button>
       <div class="notification-settings" id="notification-settings">
-        <div class="notification-setting-row"><span data-i18n="notifications_center.sound">Notification sound</span><button type="button" id="notification-sound-toggle">Sound: on</button></div>
-        <div class="notification-setting-row"><span data-i18n="notifications_center.test_sound_label">Test sound</span><button type="button" id="notification-sound-test" data-i18n="notifications_center.test">Test</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.sound">Sound while the site is open</span><button type="button" id="notification-sound-toggle">Sound: on</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.test_sound_label">Test in-page sound</span><button type="button" id="notification-sound-test" data-i18n="notifications_center.test">Test</button></div>
         <div class="notification-setting-row"><span data-i18n="notifications_center.push_device">Push on this device</span><button type="button" id="notification-push-toggle" data-i18n="notifications_center.activate">Activate</button></div>
-        <div class="notification-setting-row"><span data-i18n="notifications_center.test_notification_label">Test notification</span><button type="button" id="notification-push-test" data-i18n="notifications_center.test">Test</button></div>
+        <div class="notification-setting-row"><span data-i18n="notifications_center.test_notification_label">Test notification</span><button type="button" id="notification-push-test" data-i18n="notifications_center.test_push" hidden>Send test notification</button></div>
+        <small class="notification-setting-status" data-i18n="notifications_center.native_sound_note">Push sound follows your phone and browser notification settings.</small>
         <div class="notification-setting-status" id="notification-sound-status" role="status" aria-live="polite"></div>
         <div class="notification-setting-status" id="notification-push-status" role="status" aria-live="polite"></div>
       </div>`;
@@ -121,6 +122,14 @@
       if (bell) bell.hidden = true;
       return;
     }
+
+    const { data: profile, error: profileError } = await client
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    const testPushButton = document.getElementById("notification-push-test");
+    if (testPushButton) testPushButton.hidden = profileError || profile?.role !== "admin";
 
     window.PiyayPush?.refresh?.();
     await loadPreferences();

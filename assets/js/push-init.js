@@ -1,5 +1,6 @@
 const PUSH_REGISTRATION_URL = "/.netlify/functions/push-registration";
 const VAPID_KEY_URL = "/.netlify/functions/vapid-public";
+const PUSH_TEST_URL = "/.netlify/functions/admin-test-push";
 const PUSH_SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
 const PUSH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJsZXR5ZmVyZmpweG1zdG9odmdjaiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzc0MjI3MDAyLCJleHAiOjIwODk4MDMwMDJ9.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
 let fallbackPushClient = null;
@@ -78,7 +79,7 @@ async function refreshPushButton() {
     button.setAttribute("aria-label", button.title);
     const pushToggle = document.getElementById("notification-push-toggle");
     if (pushToggle) pushToggle.hidden = true;
-    setPushStatus(pushText("push_unsupported", "This browser does not support push notifications. Sound on this page may still work."));
+    setPushStatus(pushText("push_unsupported", "This browser does not support push notifications."));
     return;
   }
 
@@ -124,6 +125,21 @@ async function togglePushNotifications() {
   button.disabled = true;
   setPushStatus("");
   try {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      throw new Error(pushText("push_unsupported", "This browser does not support push notifications."));
+    }
+    const isIosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches
+      || navigator.standalone === true;
+    if (isIosDevice && !isStandalone) {
+      throw new Error(pushText("ios_install_required", "On iPhone or iPad, add Boutique Piyay to your Home Screen and open the installed app before enabling push notifications."));
+    }
+
+    const registrationPromise = getPushRegistration();
+    const permissionRequest = Notification.permission === "default"
+      ? Notification.requestPermission()
+      : Promise.resolve(Notification.permission);
     const client = getPushClient();
     const { data: sessionData } = client?.auth
       ? await client.auth.getSession()
@@ -134,23 +150,7 @@ async function togglePushNotifications() {
       return;
     }
 
-    try {
-      await window.PiyayNotifications?.initializeAudio?.();
-      localStorage.setItem("piyay_sound_enabled", "on");
-      await client.from("notification_preferences").upsert({
-        user_id: sessionData.session.user.id,
-        sound_enabled: true,
-        push_enabled: true,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
-    } catch (error) {
-      console.warn("Notification sound or preference could not be activated:", error);
-    }
-
-    const permissionRequest = Notification.permission === "default"
-      ? Notification.requestPermission()
-      : Promise.resolve(Notification.permission);
-    const registration = await getPushRegistration();
+    const registration = await registrationPromise;
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
       if (!window.confirm(pushText("confirm_disable_device", "Do you want to stop receiving notifications on this device?"))) return;
@@ -175,6 +175,12 @@ async function togglePushNotifications() {
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     });
+    const { error: preferenceError } = await client.from("notification_preferences").upsert({
+      user_id: sessionData.session.user.id,
+      push_enabled: true,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (preferenceError) throw preferenceError;
     await savePushSubscription(subscription);
     setPushStatus(pushText("push_enabled_device", "Notifications are on for this device."));
   } catch (error) {
@@ -188,6 +194,7 @@ async function togglePushNotifications() {
 }
 
 async function testPushNotification() {
+  const button = document.getElementById("notification-push-test");
   try {
     if (!("serviceWorker" in navigator) || !("Notification" in window)) {
       throw new Error(pushText("push_unsupported", "This browser does not support push notifications."));
@@ -197,30 +204,54 @@ async function testPushNotification() {
         ? pushText("permission_blocked_short", "Notifications are blocked. Change this site's permission in your browser settings.")
         : pushText("permission_activate_first", "Click Activate first to allow notifications."));
     }
-    const registration = await getPushRegistration();
-    await registration.showNotification(pushText("test_title", "Boutique Piyay test"), {
-      body: pushText("test_body", "This test notification will appear if your browser and device allow it."),
-      icon: "/assets/images/pwa-192.png",
-      badge: "/assets/images/pwa-192.png",
-      tag: `piyay-test-${Date.now()}`,
-      data: { url: "/" },
-      vibrate: [150, 80, 150],
+    const client = getPushClient();
+    const { data, error } = client?.auth ? await client.auth.getSession() : { data: null, error: null };
+    if (error) throw error;
+    const token = data?.session?.access_token;
+    if (!token) throw new Error(pushText("test_login_required", "Sign in as an administrator to send a server push test."));
+
+    if (button) button.disabled = true;
+    setPushStatus(pushText("test_sending", "Sending a real push notification from the server..."));
+    const response = await fetch(PUSH_TEST_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
     });
-    setPushStatus(pushText("test_sent", "Local test sent. This does not verify server push delivery; sound depends on your device and browser settings."));
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const errorKeys = {
+        ADMIN_LOGIN_REQUIRED: "test_admin_required",
+        VAPID_NOT_CONFIGURED: "test_vapid_not_configured",
+        NO_PUSH_SUBSCRIPTION: "test_no_subscription",
+        PUSH_DELIVERY_FAILED: "test_delivery_failed",
+        PUSH_TEST_FAILED: "test_error",
+      };
+      const key = errorKeys[result.code];
+      throw new Error(key
+        ? pushText(key, "Could not send the test notification.")
+        : result.error || pushText("test_error", "Could not send the test notification."));
+    }
+    const messageKey = result.failed > 0 ? "test_partial" : "test_sent";
+    setPushStatus(pushText(messageKey, "The push service accepted the notification for {sent} device(s). Delivery and sound depend on the device, browser, and notification settings.", {
+      sent: result.sent,
+      failed: result.failed,
+    }));
   } catch (error) {
     console.error("Push test failed:", error);
     setPushStatus(error.message || pushText("test_error", "Could not send the test notification."));
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
 window.addEventListener("load", () => {
   refreshPushButton();
   const auth = getPushClient()?.auth;
-  auth?.onAuthStateChange(() => {
+  auth?.onAuthStateChange((event, session) => {
     window.setTimeout(() => {
       syncPushSubscription().catch((error) => {
         console.warn("Could not sync push subscription with the current account:", error);
       });
+      if (event === "SIGNED_IN" && session) addPushActivationPrompt();
       window.addEventListener("bp:translations-loaded", () => {
         refreshPushButton();
       });
@@ -242,17 +273,27 @@ function addPushActivationPrompt() {
   const dismissedUntil = Number(localStorage.getItem("piyay_push_prompt_dismissed_until") || 0);
   if (dismissedUntil > Date.now()) return;
 
+  const client = getPushClient();
+  if (!client?.auth) return;
+  client.auth.getSession().then(({ data, error }) => {
+    if (error || !data?.session || Notification.permission !== "default") return;
+    renderPushActivationPrompt();
+  }).catch((error) => console.warn("Could not check notification prompt session:", error));
+}
+
+function renderPushActivationPrompt() {
+  if (document.getElementById("piyay-push-prompt")) return;
   const prompt = document.createElement("aside");
   prompt.id = "piyay-push-prompt";
   prompt.className = "piyay-push-prompt";
   prompt.setAttribute("role", "dialog");
-  prompt.setAttribute("aria-label", pushText("prompt_title", "Turn on notifications and sound"));
+  prompt.setAttribute("aria-label", pushText("prompt_title", "Turn on notifications"));
   prompt.setAttribute("data-i18n-attr", "aria-label:notifications_center.prompt_title");
   prompt.innerHTML = `
     <button type="button" class="piyay-push-prompt-close" aria-label="${pushText("close", "Close")}" data-i18n-attr="aria-label:notifications_center.close">×</button>
     <div class="piyay-push-prompt-mark" aria-hidden="true">🔔</div>
     <div class="piyay-push-prompt-copy">
-      <strong data-i18n="notifications_center.prompt_title">${pushText("prompt_title", "Turn on notifications and sound")}</strong>
+      <strong data-i18n="notifications_center.prompt_title">${pushText("prompt_title", "Turn on notifications")}</strong>
       <span data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Get order updates, product news, and account messages.")}</span>
     </div>
     <button type="button" class="piyay-push-prompt-enable" data-i18n="notifications_center.activate_now">
@@ -314,10 +355,10 @@ function addPushActivationPrompt() {
 
 window.addEventListener("load", () => {
   window.setTimeout(() => {
-    if (Notification.permission === "granted") {
+    if (!("Notification" in window) || Notification.permission === "granted" || Notification.permission === "denied") {
       refreshPushButton();
       return;
     }
     addPushActivationPrompt();
-  }, 30000);
+  }, 1500);
 });

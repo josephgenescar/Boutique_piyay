@@ -68,6 +68,9 @@ async function sendPushToUserIds(supabase, userIds, payload) {
     .select("endpoint,p256dh,auth")
     .in("user_id", ids);
   if (error) throw error;
+  if (!subscriptions?.length) {
+    return { sent: 0, failed: 0, skipped: false, noSubscriptions: true };
+  }
   return sendPushToSubscriptions(supabase, subscriptions, payload);
 }
 
