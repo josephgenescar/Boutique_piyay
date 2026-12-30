@@ -1157,6 +1157,9 @@ window.submitOrder = async function() {
 
     const order = result.data;
     const checkoutReference = localStorage.getItem('bp_checkout_idempotency');
+    if (order?.order_group_id && checkoutReference) {
+      localStorage.setItem('bp_checkout_order_id', order.order_group_id);
+    }
     if (result.payment?.payment_status === 'paid') {
       const returnUrl = new URL('/merci.html', window.location.origin);
       returnUrl.searchParams.set('order_id', order.order_group_id);

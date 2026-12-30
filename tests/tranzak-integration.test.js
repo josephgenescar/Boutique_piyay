@@ -19,6 +19,10 @@ test('Tranzak requires a server-side test or live API key', () => {
     getTranzakCredentials({ TRANZAK_API_KEY: ' tk_test_example ' }),
     { apiKey: 'tk_test_example' }
   );
+  assert.deepEqual(
+    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_live_example ' }),
+    { apiKey: 'tk_live_example' }
+  );
 });
 
 test('Tranzak creates an HTG MonCash payment and stores the transaction reference', async () => {

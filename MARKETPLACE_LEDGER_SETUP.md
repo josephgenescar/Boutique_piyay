@@ -29,7 +29,7 @@ Before requesting live Tranzak access:
 1. Confirm every production test order and payment record is known and intentional. Test/sandbox data is not distinguished reliably from live numeric transaction IDs in existing rows, so do not delete order or ledger records without a specific audit review.
 2. Run `supabase-production-reset-test-notifications.sql` once only when it is time to clear test notification records. The script deletes only test notification types, test event keys, notification delivery logs for those test events, and WhatsApp test-message logs. It does not delete users, sellers, products, real orders, real payments, ledger rows, or push subscriptions.
 3. In Tranzak, keep Test mode for sandbox work. Use `tk_test_...` only in Netlify Test environment variables. No live key should be placed in source code or pasted into chat.
-4. Use the Tranzak dashboard owner approval flow to go live. Configure the public webhook to `https://<production-domain>/.netlify/functions/tranzak-webhook` and set `TRANZAK_API_KEY` plus `TRANZAK_WEBHOOK_SECRET` to live values only after approval.
+4. Use the Tranzak dashboard owner approval flow to go live. Configure the public webhook to `https://<production-domain>/.netlify/functions/tranzak-webhook` and the customer return URL to `https://<production-domain>/merci.html`. Set `TRANZAK_API_KEY` plus `TRANZAK_WEBHOOK_SECRET` to live values only after approval.
 5. Redeploy Netlify after environment-variable changes. Verify MonCash and NatCash in production with a small real payment, then confirm the webhook, ledger, and order state.
 
 ## Tranzak Payment Deployment

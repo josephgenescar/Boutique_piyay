@@ -24,8 +24,8 @@ title: Konfimasyon Peman - Boutique Piyay
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(window.location.search);
-  const orderId = params.get('order_id') || '';
-  const checkoutReference = params.get('checkout_ref') || '';
+  const orderId = params.get('order_id') || localStorage.getItem('bp_checkout_order_id') || '';
+  const checkoutReference = params.get('checkout_ref') || localStorage.getItem('bp_checkout_idempotency') || '';
   const retryLink = document.getElementById('retry-link');
   let lastPayment;
 
@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         showPaid(result);
         if (localStorage.getItem('bp_checkout_idempotency') === checkoutReference) {
           localStorage.removeItem('bp_checkout_idempotency');
+          localStorage.removeItem('bp_checkout_order_id');
           localStorage.removeItem('boutique_piyay_cart');
         }
         return;
