@@ -15,6 +15,8 @@ Apply `supabase-migration-whatsapp-notifications.sql` in Supabase SQL Editor **a
 
 This is an add-only migration: it creates private WhatsApp settings, verification, and delivery-log tables, an idempotent queue trigger, payment-issue notifications, and a queue-claim RPC. It does not change the existing email or push delivery tables or disable their triggers.
 
+After that migration, apply `supabase-migration-whatsapp-admin-recipient-targeting.sql`. It adds administrator-level affiliate notification categories while preserving existing category choices.
+
 ## Meta templates and credentials
 
 Create and get approval for:
@@ -62,6 +64,8 @@ and payout notification triggers.
 2. Open **Admin → WhatsApp Notification Settings**, set the admin's international number, enter the per-message estimate/currency from Meta billing, choose categories, and save.
 3. Confirm the Meta API status is connected. Use **Voye yon mesaj tès reyèl bay admin** to send one actual utility-template message; the UI asks for confirmation first.
 4. Each active vendor enters an international number in their dashboard, consents to transactional WhatsApp messages, requests a code, verifies it, then saves their notification preferences.
+5. In **Admin → WhatsApp Notification Settings**, enable the wanted vendor and affiliate categories. The recipient list shows saved WhatsApp numbers and eligibility; only active, verified, opted-in recipients with that category enabled can be selected.
+6. The admin can create a service notice for selected recipients. It creates the matching in-app notification and queues the same notice for WhatsApp. The admin can also resend a supported existing notification, but only to its original recipient. Manual sends are limited to 50 recipients per request and should not be used for marketing.
 
 The dashboard's monthly cost figure is an estimate using the rate entered by the administrator. Meta pricing varies by destination, template category, and billing terms, so reconcile it against Meta billing. It includes successfully accepted/delivered notification, verification, and test messages.
 
@@ -76,7 +80,7 @@ The project does not currently persist rental/service requests or customer suppo
 Run the focused tests with:
 
 ```text
-node --test tests/whatsapp-notifications.test.js
+node --test tests/whatsapp-notifications.test.js tests/whatsapp-admin-targeting.test.js
 ```
 
 Automated tests do not send real messages. A real delivery test requires the Meta account, approved templates, phone number ID, access token, and webhook configuration above.

@@ -8,6 +8,9 @@
     payment: "Peman",
     vendor_account: "Kont vandè",
     vendor_product: "Pwodwi vandè",
+    affiliate_account: "Kont afilye",
+    affiliate_commission: "Komisyon afilye",
+    affiliate_payout: "Peman afilye",
   };
 
   function escapeHtml(value) {
@@ -68,6 +71,8 @@
       document.getElementById("whatsapp-month-stats").textContent =
         `${stats.sent || 0} mesaj aksepte/livre · ${stats.failed || 0} echèk · ${stats.skipped || 0} sote · ${stats.pending || 0} annatant · Estimasyon: ${cost}`;
       renderLogs(result.logs || []);
+      renderRecipients(result.recipients || []);
+      renderExistingNotifications(result.recentNotifications || []);
       setStatus("");
     } catch (error) {
       status.textContent = error.message;
@@ -93,6 +98,139 @@
       </tr>`;
     }).join("") : '<tr><td colspan="6">Pa gen mesaj WhatsApp anrejistre.</td></tr>';
   }
+
+  function renderRecipients(recipients) {
+    const body = document.getElementById("whatsapp-recipient-list");
+    if (!body) return;
+    body.innerHTML = recipients.length ? recipients.map((recipient) => {
+      const state = [
+        !recipient.active ? "Kont pa aktif" : "",
+        !recipient.verified ? "Nimewo pa verifye" : "",
+        !recipient.consented ? "Pa gen konsantman" : "",
+        !recipient.enabled ? "WhatsApp pa aktive" : "",
+        recipient.active && recipient.verified && recipient.consented && recipient.enabled
+          && !recipient.canReceiveManualNotice ? "Kategori pa aktive" : "",
+      ].filter(Boolean).join(" · ") || "Pare pou notifikasyon";
+      return `<tr>
+        <td><input type="checkbox" data-wa-recipient="${escapeHtml(recipient.id)}" aria-label="Chwazi ${escapeHtml(recipient.name)}" ${recipient.canReceiveManualNotice ? "" : "disabled"}></td>
+        <td>${escapeHtml(recipient.name)}</td>
+        <td>${recipient.role === "affiliate" ? "Afilye" : "Vandè"}</td>
+        <td>${escapeHtml(recipient.phone)}</td>
+        <td>${escapeHtml(state)}</td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="5">Pa gen vandè oswa afilye ki gen nimewo WhatsApp nan lis la.</td></tr>';
+  }
+
+  function renderExistingNotifications(notifications) {
+    const select = document.getElementById("whatsapp-existing-notification");
+    if (!select) return;
+    select.innerHTML = '<option value="">Chwazi yon notifikasyon…</option>';
+    notifications.forEach((notification) => {
+      const date = new Date(notification.createdAt);
+      const dateLabel = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("fr-HT");
+      const option = document.createElement("option");
+      option.value = notification.id;
+      option.disabled = notification.canResend !== true;
+      option.textContent = `${notification.recipientName} · ${dateLabel} · ${notification.title || "Notifikasyon"}${option.disabled ? " (pa kalifye pou WhatsApp)" : ""}`;
+      select.appendChild(option);
+    });
+    if (!notifications.length) {
+      const option = document.createElement("option");
+      option.disabled = true;
+      option.textContent = "Pa gen notifikasyon resan pou moun ki kalifye yo.";
+      select.appendChild(option);
+    }
+  }
+
+  function setActionStatus(elementId, message, isError = false) {
+    const element = document.getElementById(elementId);
+    if (!element) return;
+    element.textContent = message;
+    element.style.color = isError ? "#b91c1c" : "#176a59";
+  }
+
+  document.getElementById("whatsapp-select-eligible")?.addEventListener("click", () => {
+    document.querySelectorAll("[data-wa-recipient]:not(:disabled)")
+      .forEach((input, index) => { input.checked = index < 50; });
+    setActionStatus("whatsapp-manual-notice-status", "Premye 50 moun ki pare yo chwazi.");
+  });
+
+  document.getElementById("whatsapp-clear-selection")?.addEventListener("click", () => {
+    document.querySelectorAll("[data-wa-recipient]")
+      .forEach((input) => { input.checked = false; });
+  });
+
+  document.getElementById("whatsapp-refresh-recipients")?.addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await loadWhatsAppAdminSettings();
+      setActionStatus("whatsapp-manual-notice-status", "Lis la rafrechi.");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("whatsapp-manual-notice-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("whatsapp-send-manual-notice");
+    const recipientIds = [...document.querySelectorAll("[data-wa-recipient]:checked")]
+      .map((input) => input.dataset.waRecipient);
+    const title = document.getElementById("whatsapp-manual-title").value.trim();
+    const message = document.getElementById("whatsapp-manual-message").value.trim();
+    if (!recipientIds.length) {
+      setActionStatus("whatsapp-manual-notice-status", "Chwazi omwen yon moun ki pare pou resevwa mesaj la.", true);
+      return;
+    }
+    if (!window.confirm(`Sa ap kreye notifikasyon nan kont ${recipientIds.length} moun epi mete WhatsApp nan ke livrezon an. Kontinye?`)) return;
+    button.disabled = true;
+    setActionStatus("whatsapp-manual-notice-status", "N ap kreye notifikasyon yo…");
+    try {
+      const result = await apiRequest("POST", {
+        action: "send_manual_notice",
+        recipientIds,
+        title,
+        message,
+      });
+      await loadWhatsAppAdminSettings();
+      setActionStatus(
+        "whatsapp-manual-notice-status",
+        `Notifikasyon kreye pou ${result.created}; WhatsApp mete nan ke a pou ${result.queued}. Livrezon fèt otomatikman.`,
+        result.queued !== result.created,
+      );
+      document.getElementById("whatsapp-manual-title").value = "";
+      document.getElementById("whatsapp-manual-message").value = "";
+    } catch (error) {
+      setActionStatus("whatsapp-manual-notice-status", error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  document.getElementById("whatsapp-resend-notification-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.getElementById("whatsapp-resend-notification");
+    const notificationId = document.getElementById("whatsapp-existing-notification").value;
+    if (!notificationId) {
+      setActionStatus("whatsapp-resend-notification-status", "Chwazi yon notifikasyon anvan.", true);
+      return;
+    }
+    if (!window.confirm("Sa ap voye menm notifikasyon an ankò bay menm vandè oswa afilye ki te resevwa l la. Kontinye?")) return;
+    button.disabled = true;
+    setActionStatus("whatsapp-resend-notification-status", "N ap mete l nan ke WhatsApp la…");
+    try {
+      const result = await apiRequest("POST", {
+        action: "resend_existing_notification",
+        notificationId,
+      });
+      await loadWhatsAppAdminSettings();
+      setActionStatus("whatsapp-resend-notification-status", result.message || "Notifikasyon an mete nan ke WhatsApp la.");
+    } catch (error) {
+      setActionStatus("whatsapp-resend-notification-status", error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
 
   document.getElementById("whatsapp-admin-settings-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();

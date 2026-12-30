@@ -12,7 +12,10 @@ CREATE TABLE IF NOT EXISTS public.whatsapp_notification_settings (
     "product_review": true,
     "payment": true,
     "vendor_account": true,
-    "vendor_product": true
+    "vendor_product": true,
+    "affiliate_account": false,
+    "affiliate_commission": false,
+    "affiliate_payout": false
   }'::jsonb,
   unit_cost numeric(10,4) NOT NULL DEFAULT 0 CHECK (unit_cost >= 0),
   cost_currency text NOT NULL DEFAULT 'USD' CHECK (cost_currency ~ '^[A-Z]{3}$'),

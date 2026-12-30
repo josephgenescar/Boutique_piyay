@@ -675,7 +675,7 @@ title: Sant Kontwòl Total - Boutique Piyay
     <div id="tab-whatsapp-settings" class="tab-content" style="display:none;">
       <div class="admin-card">
         <div class="card-title">💬 WhatsApp Notification Settings</div>
-        <p>Mesaj yo ale sèlman bay admin ak vandè ki verifye nimewo yo epi ki dakò resevwa yo. Kliyan yo pa janm resevwa WhatsApp.</p>
+        <p>Mesaj yo ale sèlman bay admin, vandè ak afilye ki verifye nimewo yo epi ki dakò resevwa yo. Kliyan yo pa janm resevwa WhatsApp.</p>
         <div id="whatsapp-api-status" role="status" aria-live="polite">N ap verifye Meta WhatsApp Cloud API…</div>
         <form id="whatsapp-admin-settings-form">
           <div class="form-group">
@@ -693,6 +693,9 @@ title: Sant Kontwòl Total - Boutique Piyay
             <label><input type="checkbox" data-wa-admin-category="payment"> Peman ak pwoblèm peman</label>
             <label><input type="checkbox" data-wa-admin-category="vendor_account"> Mizajou kont vandè</label>
             <label><input type="checkbox" data-wa-admin-category="vendor_product"> Mizajou pwodwi vandè</label>
+            <label><input type="checkbox" data-wa-admin-category="affiliate_account"> Mizajou kont afilye</label>
+            <label><input type="checkbox" data-wa-admin-category="affiliate_commission"> Komisyon afilye</label>
+            <label><input type="checkbox" data-wa-admin-category="affiliate_payout"> Peman afilye</label>
           </div>
           <h3>Estimasyon depans</h3>
           <div class="form-group">
@@ -707,6 +710,51 @@ title: Sant Kontwòl Total - Boutique Piyay
           <button class="btn-action btn-approve" id="whatsapp-save-settings" type="submit">Sove paramèt WhatsApp</button>
           <button class="btn-action" id="whatsapp-test-connection" type="button">Voye yon mesaj tès reyèl bay admin</button>
           <p id="whatsapp-admin-settings-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="admin-card">
+        <div class="card-title">👥 Vandè ak afilye ki gen nimewo WhatsApp</div>
+        <p>Lis la montre estati nimewo ak konsantman. Se sèlman moun ki aktif, ki verifye, ki dakò resevwa mesaj, epi ki aktive kategori ki ka chwazi pou WhatsApp.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;">
+          <button class="btn-action" id="whatsapp-select-eligible" type="button">Chwazi premye 50 moun ki pare</button>
+          <button class="btn-action" id="whatsapp-clear-selection" type="button">Efase seleksyon</button>
+          <button class="btn-action" id="whatsapp-refresh-recipients" type="button">Rafrechi lis la</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="admin-table">
+            <thead><tr><th>Chwazi</th><th>Non / boutik</th><th>Kalite</th><th>Nimewo</th><th>Estati</th></tr></thead>
+            <tbody id="whatsapp-recipient-list"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="admin-card">
+        <div class="card-title">✍️ Kreye yon nouvo notifikasyon pou moun ou chwazi yo</div>
+        <p>Notifikasyon an ap parèt nan kont chak moun chwazi. WhatsApp ap voye menm enfòmasyon an sèlman bay moun ki kalifye yo. Sèvi ak sa pou enfòmasyon sèvis sou Boutique Piyay, pa pou piblisite.</p>
+        <form id="whatsapp-manual-notice-form">
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-manual-title">Tit notifikasyon an</label>
+            <input class="form-input" id="whatsapp-manual-title" type="text" maxlength="120" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-manual-message">Mesaj la</label>
+            <textarea class="form-input" id="whatsapp-manual-message" rows="4" maxlength="650" required></textarea>
+          </div>
+          <button class="btn-action btn-approve" id="whatsapp-send-manual-notice" type="submit">Kreye notifikasyon epi mete WhatsApp nan ke a</button>
+          <p id="whatsapp-manual-notice-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="admin-card">
+        <div class="card-title">↻ Voye yon notifikasyon ki deja egziste ankò sou WhatsApp</div>
+        <p>Sa voye menm notifikasyon an bay menm vandè/afilye ki te resevwa l nan kont li; li pa voye detay yon moun bay yon lòt moun.</p>
+        <form id="whatsapp-resend-notification-form">
+          <div class="form-group">
+            <label class="form-label" for="whatsapp-existing-notification">Notifikasyon resan</label>
+            <select class="form-input" id="whatsapp-existing-notification" required>
+              <option value="">Chwazi yon notifikasyon…</option>
+            </select>
+          </div>
+          <button class="btn-action" id="whatsapp-resend-notification" type="submit">Mete notifikasyon an nan ke WhatsApp la</button>
+          <p id="whatsapp-resend-notification-status" role="status" aria-live="polite"></p>
         </form>
       </div>
       <div class="admin-card">
@@ -1649,4 +1697,4 @@ title: Sant Kontwòl Total - Boutique Piyay
 </script>
 <script src="/assets/js/notification-center.js?v=2"></script>
 <script src="/assets/js/push-init.js?v=2"></script>
-<script src="/assets/js/whatsapp-admin-settings.js?v=1"></script>
+<script src="/assets/js/whatsapp-admin-settings.js?v=2"></script>
