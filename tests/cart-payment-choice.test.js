@@ -16,6 +16,8 @@ test('cart exposes both Tranzak payment choices and preserves the choice in chec
   assert.match(checkout, /input\[name="payment-method"\]\[value="\$\{requestedMethod\}"\]/);
   assert.match(checkout, /assets\/images\/moncash-logo\.png/);
   assert.match(checkout, /assets\/images\/natcash-logo\.png/);
+  assert.doesNotMatch(cartScript, /louvri adrès Netlify Dev la/);
+  assert.doesNotMatch(checkout, /louvri adrès Netlify Dev la/);
 });
 
 test('seller registration, subscription, and promotion choices use the supplied payment logos', () => {

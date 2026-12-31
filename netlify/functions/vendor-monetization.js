@@ -91,10 +91,13 @@ exports.handler = async (event) => {
     }
     return respond(200, result, headers);
   } catch (error) {
-    console.error('Seller monetization request failed:', error.message);
-    return respond(error.statusCode || 500, {
-      error: error.publicMessage || 'Unable to process this seller payment.'
-    }, headers);
+    console.error('Seller monetization request failed:', {
+      code: error.code || null,
+      constraint: error.constraint || null,
+      message: error.message
+    });
+    const failure = getSellerPaymentFailure(error);
+    return respond(failure.statusCode, { error: failure.message }, headers);
   }
 };
 
@@ -560,6 +563,42 @@ function publicError(statusCode, publicMessage) {
   return error;
 }
 
+function getSellerPaymentFailure(error) {
+  if (error.publicMessage) {
+    return {
+      statusCode: error.statusCode || 500,
+      message: error.publicMessage
+    };
+  }
+
+  if (error.code === '23514'
+    && error.constraint === 'product_promotions_expected_amount_check') {
+    return {
+      statusCode: 503,
+      message: 'Supabase is rejecting the 500 HTG promotion amount. Apply the separate Tranzak promotion amount-check SQL migration, then try again.'
+    };
+  }
+
+  if (['42P01', '42703', '42883'].includes(error.code)) {
+    return {
+      statusCode: 503,
+      message: 'Seller payment database setup is incomplete. Apply the required seller monetization and promotion migrations in Supabase, then try again.'
+    };
+  }
+
+  if (error.code === '42501') {
+    return {
+      statusCode: 503,
+      message: 'Supabase denied the seller payment service access. The site administrator must check the server-side service role configuration.'
+    };
+  }
+
+  return {
+    statusCode: 500,
+    message: 'Unable to process this seller payment.'
+  };
+}
+
 function respond(statusCode, body, headers) {
   return { statusCode, headers, body: JSON.stringify(body) };
 }
@@ -567,3 +606,4 @@ function respond(statusCode, body, headers) {
 exports.verifyPayment = verifyPayment;
 exports.createPromotionPayment = createPromotionPayment;
 exports.createSubscriptionPayment = createSubscriptionPayment;
+exports.getSellerPaymentFailure = getSellerPaymentFailure;

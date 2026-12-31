@@ -9,9 +9,53 @@ const { sendTransactionalEmail } = require('../netlify/functions/_transactional-
 
 const siteOrigin = 'https://boutiquepiyay.com';
 
+test('service worker build version clears old app caches and claims existing tabs', async () => {
+  const listeners = {};
+  const openedCaches = [];
+  const deletedCaches = [];
+  let claimed = false;
+  const source = fs.readFileSync(path.resolve(__dirname, '../sw.js'), 'utf8')
+    .replace(/^---\r?\n---\r?\n/, '')
+    .replace('{{ site.time | date: "%Y%m%d%H%M%S" }}', '20261231180000');
+  vm.runInNewContext(source, {
+    self: {
+      addEventListener: (eventName, listener) => { listeners[eventName] = listener; },
+      skipWaiting: async () => {},
+      registration: { showNotification: async () => {} },
+      location: { origin: siteOrigin },
+    },
+    caches: {
+      open: async (name) => {
+        openedCaches.push(name);
+        return { addAll: async () => {} };
+      },
+      keys: async () => ['piyay-v5', 'unrelated-cache'],
+      delete: async (name) => { deletedCaches.push(name); },
+    },
+    clients: { claim: async () => { claimed = true; } },
+    URL,
+    Response,
+    Date,
+  });
+
+  let installWait;
+  listeners.install({ waitUntil: (promise) => { installWait = promise; } });
+  await installWait;
+  let activateWait;
+  listeners.activate({ waitUntil: (promise) => { activateWait = promise; } });
+  await activateWait;
+
+  assert.deepEqual(openedCaches, ['piyay-20261231180000']);
+  assert.deepEqual(deletedCaches, ['piyay-v5']);
+  assert.equal(claimed, true);
+});
+
 test('service worker uses a stable, silent-replacement tag for duplicate push events', async () => {
   const listeners = {};
   const shown = [];
+  const source = fs.readFileSync(path.resolve(__dirname, '../sw.js'), 'utf8')
+    .replace(/^---\r?\n---\r?\n/, '')
+    .replace('{{ site.time | date: "%Y%m%d%H%M%S" }}', '20261231180000');
   const serviceWorker = {
     addEventListener: (eventName, listener) => { listeners[eventName] = listener; },
     skipWaiting: async () => {},
@@ -20,7 +64,7 @@ test('service worker uses a stable, silent-replacement tag for duplicate push ev
     },
     location: { origin: siteOrigin },
   };
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../sw.js'), 'utf8'), {
+  vm.runInNewContext(source, {
     self: serviceWorker,
     caches: { open: async () => ({ addAll: async () => {} }), keys: async () => [] },
     clients: {},
@@ -57,6 +101,15 @@ test('push test button calls the authenticated server endpoint instead of displa
   assert.match(pushClient, /fetch\(PUSH_TEST_URL/);
   assert.doesNotMatch(pushClient, /registration\.showNotification/);
   assert.match(pushClient, /navigator\.serviceWorker\.register\("\/sw\.js"/);
+});
+
+test('notification scheduler reports a missing or failed Web Push bridge as an Edge Function failure', () => {
+  const deliveryFunction = fs.readFileSync(
+    path.resolve(__dirname, '../supabase/functions/notification-delivery/index.ts'),
+    'utf8'
+  );
+  assert.match(deliveryFunction, /if \(!netlifyDeliveryUrl \|\| !internalSecret\)/);
+  assert.match(deliveryFunction, /push: pushResult,\s*\}, pushFailed \? 502 : 200/);
 });
 
 test('Netlify push functions pass the WebSocket transport through Supabase Realtime options', () => {

@@ -1,4 +1,6 @@
-const CACHE_NAME = 'piyay-v5';
+---
+---
+const CACHE_NAME = 'piyay-{{ site.time | date: "%Y%m%d%H%M%S" }}';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.json',
@@ -28,9 +30,10 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
+    caches.keys().then(async (keys) => {
       const oldCaches = keys.filter((key) => key.startsWith('piyay-') && key !== CACHE_NAME);
-      return Promise.all(oldCaches.map((key) => caches.delete(key)));
+      await Promise.all(oldCaches.map((key) => caches.delete(key)));
+      await clients.claim();
     })
   );
 });
@@ -90,7 +93,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
+      fetch(request, { cache: 'no-cache' }).catch(async () => {
         const offlinePage = await caches.match('/offline.html');
         return offlinePage ?? Response.error();
       })
@@ -106,7 +109,7 @@ self.addEventListener('fetch', (event) => {
       const cachedResponse = await cache.match(cacheKey);
 
       try {
-        const response = await fetch(request);
+        const response = await fetch(request, { cache: 'no-cache' });
         if (response.ok && response.type === 'basic') {
           event.waitUntil(cache.put(cacheKey, response.clone()));
         }

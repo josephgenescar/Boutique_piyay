@@ -455,16 +455,23 @@
   function playTone() {
     if (!soundEnabled || !audioContext || audioContext.state !== "running") return;
     try {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      oscillator.type = "sine";
-      oscillator.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.18);
-      oscillator.connect(gain).connect(audioContext.destination);
-      oscillator.start();
-      oscillator.stop(audioContext.currentTime + 0.19);
+      const startAt = audioContext.currentTime;
+      [
+        { frequency: 1320, start: 0, duration: 0.11 },
+        { frequency: 1760, start: 0.15, duration: 0.16 }
+      ].forEach(({ frequency, start, duration }) => {
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const toneStart = startAt + start;
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, toneStart);
+        gain.gain.exponentialRampToValueAtTime(0.28, toneStart + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, toneStart + duration);
+        oscillator.connect(gain).connect(audioContext.destination);
+        oscillator.start(toneStart);
+        oscillator.stop(toneStart + duration + 0.01);
+      });
     } catch (error) {
       console.warn("Notification sound blocked:", error);
     }

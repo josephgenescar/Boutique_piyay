@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const axios = require('axios');
 const {
   createPromotionPayment,
-  verifyPayment
+  verifyPayment,
+  getSellerPaymentFailure
 } = require('../netlify/functions/vendor-monetization');
 
 function createPromotionDb(product, promotionResults = [], promotionInsertError = null) {
@@ -232,6 +233,30 @@ test('promotion insert reports the exact Supabase amount-constraint migration re
     client: db,
     getTranzakConfig: () => ({ mode: 'live' })
   }), /Apply the separate Tranzak promotion amount-check SQL migration/);
+});
+
+test('seller payment API explains known Supabase schema and access failures', () => {
+  assert.deepEqual(getSellerPaymentFailure({
+    code: '42703',
+    message: 'column payment_method does not exist'
+  }), {
+    statusCode: 503,
+    message: 'Seller payment database setup is incomplete. Apply the required seller monetization and promotion migrations in Supabase, then try again.'
+  });
+  assert.deepEqual(getSellerPaymentFailure({
+    code: '42501',
+    message: 'permission denied'
+  }), {
+    statusCode: 503,
+    message: 'Supabase denied the seller payment service access. The site administrator must check the server-side service role configuration.'
+  });
+  assert.deepEqual(getSellerPaymentFailure({
+    publicMessage: 'Set TRANZAK_API_KEY on the server.',
+    statusCode: 503
+  }), {
+    statusCode: 503,
+    message: 'Set TRANZAK_API_KEY on the server.'
+  });
 });
 
 test('promotion verification requires Tranzak completion and the selected payment method', async () => {

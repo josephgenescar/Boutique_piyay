@@ -23,8 +23,14 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
     X-Frame-Options = "SAMEORIGIN"
     Content-Security-Policy = "frame-ancestors 'self';"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
 
 [[redirects]]
   from = "/admin"

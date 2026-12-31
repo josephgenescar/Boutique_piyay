@@ -56,7 +56,10 @@ async function savePushSubscription(subscription, method = "POST") {
 }
 
 async function getPushRegistration() {
-  const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  const registration = await navigator.serviceWorker.register("/sw.js", {
+    scope: "/",
+    updateViaCache: "none",
+  });
   await navigator.serviceWorker.ready;
   return registration;
 }

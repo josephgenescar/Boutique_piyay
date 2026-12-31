@@ -4,11 +4,11 @@
 
 - **Web Push/VAPID** voye alèt sou navigatè oswa aplikasyon PWA a, menm lè sit la pa louvri. Moun nan dwe peze ikòn klòch la epi aksepte pèmisyon an; sit la pa mande pèmisyon otomatikman.
 - **Son devan paj la** bezwen yon aksyon reyèl nan navigatè a. Louvri Paramèt nan klòch la epi peze **Teste** anba “Teste son an” pou aktive odyo a; preferans son an sove sou kont lan ak sou aparèy la. Notifikasyon fin vye granmoun pa jwe son lè paj la rechaje.
-- **Son push an aryè-plan** pa ka fòse oswa chwazi pa sit la. Service worker la montre notifikasyon natif la san li pa mete opsyon son ki ta ranplase preferans sistèm nan. Navigatè ak sistèm telefòn nan chwazi son an; mòd silans, chanèl notifikasyon Android, konsantrasyon iOS, oswa preferans navigatè ka retire son an. Sit la pa voye dosye son koutim nan push.
+- **Son push an aryè-plan** pa ka fòse oswa chwazi pa sit la. Service worker la montre notifikasyon natif la san li pa mete opsyon son ki ta ranplase preferans sistèm nan. Navigatè ak sistèm telefòn nan chwazi son an; mòd silans, chanèl notifikasyon Android, konsantrasyon iOS, oswa preferans navigatè ka retire son an. Sit la pa voye dosye son koutim nan push. Son tès anndan paj la se yon lòt bagay: li jwe lè paj la louvri epi navigatè a pèmèt Web Audio.
 - **Brevo** se founisè imèl pou nouvo sant notifikasyon sa a. Edge Function `notification-delivery` itilize `BREVO_API_KEY` ak `BREVO_SENDER_EMAIL` sèlman; li pa itilize kle Resend ki rete pou ansyen sistèm nan.
 - Imèl pwomosyonèl oswa kanpay Brevo yo dwe rete separe ak imèl tranzaksyonèl yo. Pa enpòte adrès moun nan yon lis maketing san konsantman yo ak yon fason fasil pou yo dezabòne.
 
-Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak iOS/iPadOS 16.4 oswa pi resan. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a. Sistèm operasyon an dwe pèmèt son pou notifikasyon sit la/PWA a.
+Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak iOS/iPadOS 16.4 oswa pi resan. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a. Chak telefòn/navigatè se yon abònman apa: konekte sou chak aparèy, aktive Push sou aparèy sa a, epi aksepte pèmisyon notifikasyon an. Lè plizyè aparèy sou menm kont lan abòne, sèvè a voye push sou yo tout. Sistèm operasyon an dwe pèmèt son pou notifikasyon sit la/PWA a.
 
 ## Etap pou mete push an fonksyon
 
@@ -47,7 +47,7 @@ NOTIFICATION_DELIVERY_URL = https://boutiquepiyay.com/.netlify/functions/process
 SITE_ORIGIN = https://boutiquepiyay.com
 ```
 
-`NOTIFICATION_DELIVERY_URL` se pò pon pou livrezon Web Push ki deja itilize kle VAPID Netlify yo. Si li pa konfigire, Edge Function ap pwosese imel sèlman; repons lan ap bay yon erè klè pou pati push la.
+`NOTIFICATION_DELIVERY_URL` se pò pon pou livrezon Web Push ki deja itilize kle VAPID Netlify yo. `INTERNAL_NOTIFICATION_SECRET` dwe egal ak `INTERNAL_SECRET` Netlify. Si youn nan yo manke oswa pon an pa reponn, fonksyon an retounen echèk la nan log pwograme a olye li make kous livrezon an kòm reyisi.
 
 Fonksyon Netlify `notification-delivery-scheduled` lan rele Edge Function lan otomatikman chak 2 minit. Li bezwen `SUPABASE_URL` ak `SUPABASE_SERVICE_ROLE_KEY` nan Netlify Environment Variables. Apre piblikasyon, verifye log fonksyon pwograme sa a pou rezilta imel ak push yo. Pou teste yon fwa manyèlman:
 

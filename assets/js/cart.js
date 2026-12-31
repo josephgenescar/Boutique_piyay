@@ -397,7 +397,7 @@ async function refreshCartQuote(cart) {
     if (status) {
       status.textContent = productUnavailable
         ? 'Pwodwi sa a pa disponib ankò oswa stock li pa sifi. Retire l oswa chwazi yon lòt.'
-        : 'Nou pa rive kontakte fonksyon checkout la. Sou òdinatè lokal, lanse sit la ak “netlify dev” (pa “jekyll serve”) epi louvri adrès Netlify Dev la.';
+        : 'Nou pa kapab verifye pri ak disponiblite pwodwi yo kounye a. Rafrechi paj la oswa kontakte sipò si pwoblèm nan kontinye.';
     }
     checkoutButtons.forEach(button => { button.disabled = true; });
     window.cartQuoteReady = false;

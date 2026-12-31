@@ -171,7 +171,13 @@ Deno.serve(async (request) => {
   // Existing Netlify delivery keeps Web Push support and expired subscription cleanup.
   const netlifyDeliveryUrl = Deno.env.get("NOTIFICATION_DELIVERY_URL");
   let pushResult: unknown = null;
-  if (netlifyDeliveryUrl) {
+  if (!netlifyDeliveryUrl || !internalSecret) {
+    pushResult = {
+      error: !netlifyDeliveryUrl
+        ? "NOTIFICATION_DELIVERY_URL is not configured."
+        : "INTERNAL_NOTIFICATION_SECRET is not configured.",
+    };
+  } else {
     try {
       const pushResponse = await fetch(netlifyDeliveryUrl, {
         method: "POST",
@@ -193,15 +199,17 @@ Deno.serve(async (request) => {
     } catch (error) {
       pushResult = { error: error instanceof Error ? error.message : "Push delivery bridge failed." };
     }
-  } else {
-    pushResult = { error: "NOTIFICATION_DELIVERY_URL is not configured." };
   }
+
+  const pushFailed = typeof pushResult === "object"
+    && pushResult !== null
+    && ("error" in pushResult || Number("failed" in pushResult ? pushResult.failed : 0) > 0);
 
   return json({
     processed: logs?.length ?? 0,
     email: { sent, failed, skipped },
     push: pushResult,
-  });
+  }, pushFailed ? 502 : 200);
 });
 
 function json(body: unknown, status = 200) {

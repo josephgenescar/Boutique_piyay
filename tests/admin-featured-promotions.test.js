@@ -27,15 +27,20 @@ test('active homepage promotion function includes free admin-sponsored rows', ()
   assert.match(adminMigration, /GRANT EXECUTE ON FUNCTION public\.get_active_paid_promotional_products\(\) TO anon, authenticated/);
 });
 
-test('security advisor repair changes only the two catalog view security options', () => {
+test('security advisor repair backs public catalog views with restricted definer functions', () => {
   const migration = fs.readFileSync(
-    'supabase-migration-fix-public-view-security-invoker.sql',
+    'supabase-migration-fix-security-definer-views.sql',
     'utf8'
   );
 
-  assert.match(migration, /ALTER VIEW public\.marketplace_public_products\s+SET \(security_invoker = true\)/);
-  assert.match(migration, /ALTER VIEW public\.active_paid_promotional_products\s+SET \(security_invoker = true\)/);
-  assert.doesNotMatch(migration, /UPDATE public\.|DELETE FROM public\.|DROP (TABLE|VIEW|FUNCTION)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_marketplace_public_products\(\)/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_active_paid_promotional_products\(\)/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_marketplace_public_products\(\) TO anon, authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.get_active_paid_promotional_products\(\) TO anon, authenticated/);
+  assert.match(migration, /WITH \(security_invoker = true\) AS SELECT %s FROM public\.get_marketplace_public_products\(\) AS source/);
+  assert.match(migration, /WITH \(security_invoker = true\) AS SELECT %s FROM public\.get_active_paid_promotional_products\(\) AS source/);
+  assert.doesNotMatch(migration, /INSERT INTO public\.|UPDATE public\.|DELETE FROM public\./);
 });
 
 test('Tranzak seller promotions use a separate amount-constraint repair without changing rows', () => {
