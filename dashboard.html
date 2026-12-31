@@ -444,6 +444,11 @@
         .payment-method-button img { width: 68px; height: 32px; object-fit: contain; }
         .product-monetization-actions button:disabled { opacity: .5; cursor: not-allowed; }
         .product-promotion-state { margin: 0; color: #13744c; font-size: 10px; font-weight: 800; }
+        .product-promotion-offer { display: grid; gap: 8px; }
+        .product-promotion-offer p { margin: 0; color: #475569; font-size: 11px; line-height: 1.5; }
+        .product-promotion-offer > button { justify-self: start; padding: 8px 10px; border: 0; border-radius: 8px; background: #0f172a; color: white; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .promotion-payment-options { width: 100%; }
+        .promotion-payment-options[hidden] { display: none; }
         .seller-subscription-panel { display: none; margin: 0 0 20px; padding: 18px; border: 1px solid #dce5ef; border-radius: 16px; background: linear-gradient(120deg,#f8fafc,#fff); }
         .seller-subscription-panel h2 { margin: 0 0 6px; font-size: 17px; }
         .seller-subscription-panel p { margin: 0 0 12px; color: #475569; font-size: 13px; }
@@ -1508,6 +1513,13 @@
         }
     }
 
+    function togglePromotionPaymentOptions(productId, button) {
+        const options = document.getElementById(`promotion-payment-options-${productId}`);
+        if (!options) return;
+        options.hidden = !options.hidden;
+        button.setAttribute('aria-expanded', String(!options.hidden));
+    }
+
     async function verifyPromotionPayment(orderId) {
         try {
             const result = await vendorMonetizationRequest('verify-promotion-payment', { order_id: orderId });
@@ -2132,10 +2144,16 @@
                         <div class="product-promotion-state">${sellerNetPreview}</div>
                         <div class="product-monetization-actions">
                             <button type="button" onclick="saveProductAffiliateSettings('${escapeDashboardHtml(p.id)}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>${dashboardText('save_affiliate', 'Save affiliate settings')}</button>
-                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `
-                                <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'moncash', this)"><img src="/assets/images/moncash-logo.png" alt=""><span>${dashboardText('promote_moncash', 'Pay 500 HTG with MonCash')}</span></button>
-                                <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'natcash', this)"><img src="/assets/images/natcash-logo.png" alt=""><span>${dashboardText('promote_natcash', 'Pay 500 HTG with NatCash')}</span></button>` : ''}
                         </div>
+                        ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `
+                            <div class="product-promotion-offer">
+                                <p>${dashboardText('promote_product', 'Feature on the home page for 14 days — 500 HTG.')}</p>
+                                <button type="button" aria-expanded="false" aria-controls="promotion-payment-options-${escapeDashboardHtml(p.id)}" onclick="togglePromotionPaymentOptions('${escapeDashboardHtml(p.id)}', this)">${dashboardText('promotion_choose_method', 'Choose MonCash or NatCash')}</button>
+                                <div id="promotion-payment-options-${escapeDashboardHtml(p.id)}" class="product-monetization-actions promotion-payment-options" hidden>
+                                    <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'moncash', this)"><img src="/assets/images/moncash-logo.png" alt=""><span>${dashboardText('promote_moncash', 'Pay 500 HTG with MonCash')}</span></button>
+                                    <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'natcash', this)"><img src="/assets/images/natcash-logo.png" alt=""><span>${dashboardText('promote_natcash', 'Pay 500 HTG with NatCash')}</span></button>
+                                </div>
+                            </div>` : ''}
                     </div>
                 </div>`;
             }).join('');

@@ -6,7 +6,7 @@ const {
   verifyPayment
 } = require('../netlify/functions/vendor-monetization');
 
-function createPromotionDb(product, promotionResults = []) {
+function createPromotionDb(product, promotionResults = [], promotionInsertError = null) {
   const inserts = [];
   const updates = [];
   const db = {
@@ -23,7 +23,11 @@ function createPromotionDb(product, promotionResults = []) {
           inserts.push({ table, values });
           return {
             select() { return this; },
-            async single() { return { data: { id: 'promotion-id' }, error: null }; }
+            async single() {
+              return promotionInsertError
+                ? { data: null, error: promotionInsertError }
+                : { data: { id: 'promotion-id' }, error: null };
+            }
           };
         },
         update(values) {
@@ -206,6 +210,28 @@ test('an open promotion payment cannot be switched to another payment method', a
     getTranzakConfig: () => ({ mode: 'live' })
   }), /MonCash payment is already open/);
   assert.equal(inserts.length, 0);
+});
+
+test('promotion insert reports the exact Supabase amount-constraint migration requirement', async () => {
+  const product = {
+    id: '65f4acb6-486a-4ff9-97ce-861393cf9019',
+    seller_id: 'seller-id',
+    stock: 1,
+    is_approved: true,
+    affiliate_enabled: false
+  };
+  const { db } = createPromotionDb(product, [[], []], {
+    code: '23514',
+    constraint: 'product_promotions_expected_amount_check',
+    message: 'new row violates check constraint'
+  });
+  await assert.rejects(() => createPromotionPayment('seller-id', {
+    product_id: product.id,
+    payment_method: 'natcash'
+  }, {
+    client: db,
+    getTranzakConfig: () => ({ mode: 'live' })
+  }), /Apply the separate Tranzak promotion amount-check SQL migration/);
 });
 
 test('promotion verification requires Tranzak completion and the selected payment method', async () => {

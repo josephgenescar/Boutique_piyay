@@ -17,31 +17,47 @@ test('admin featured migration keeps free placements isolated from paid sellers'
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.admin_set_product_featured/);
 });
 
-test('homepage promotion view includes active admin-sponsored rows and can be repaired separately', () => {
-  const paidMigration = fs.readFileSync(
-    'supabase-migration-paid-promotions-subscriptions.sql',
-    'utf8'
-  );
-  const repair = fs.readFileSync(
-    'supabase-migration-fix-admin-featured-view.sql',
+test('active homepage promotion function includes free admin-sponsored rows', () => {
+  const adminMigration = fs.readFileSync(
+    'supabase-migration-admin-featured-products.sql',
     'utf8'
   );
 
-  assert.match(paidMigration, /WHERE promotion\.status IN \('paid', 'sponsored'\)/);
-  assert.doesNotMatch(paidMigration, /AND promotion\.paid_at IS NOT NULL/);
-  assert.match(repair, /CREATE OR REPLACE VIEW public\.active_paid_promotional_products/);
-  assert.match(repair, /FROM public\.get_active_paid_promotional_products\(\) AS source/);
-  assert.doesNotMatch(repair, /UPDATE public\.product_promotions|ALTER TABLE public\.product_promotions/);
+  assert.match(adminMigration, /WHERE promotion\.status IN \('paid', 'sponsored'\)/);
+  assert.match(adminMigration, /GRANT EXECUTE ON FUNCTION public\.get_active_paid_promotional_products\(\) TO anon, authenticated/);
 });
 
-test('homepage promotion cards use the live public view price columns', () => {
+test('security advisor repair changes only the two catalog view security options', () => {
+  const migration = fs.readFileSync(
+    'supabase-migration-fix-public-view-security-invoker.sql',
+    'utf8'
+  );
+
+  assert.match(migration, /ALTER VIEW public\.marketplace_public_products\s+SET \(security_invoker = true\)/);
+  assert.match(migration, /ALTER VIEW public\.active_paid_promotional_products\s+SET \(security_invoker = true\)/);
+  assert.doesNotMatch(migration, /UPDATE public\.|DELETE FROM public\.|DROP (TABLE|VIEW|FUNCTION)/);
+});
+
+test('Tranzak seller promotions use a separate amount-constraint repair without changing rows', () => {
+  const migration = fs.readFileSync(
+    'supabase-migration-fix-tranzak-promotion-amount-check.sql',
+    'utf8'
+  );
+
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS product_promotions_expected_amount_check/);
+  assert.match(migration, /payment_provider IN \('moncash', '4poch', 'tranzak'\)/);
+  assert.match(migration, /payment_provider = 'admin' AND expected_amount = 0/);
+  assert.match(migration, /expected_amount = 500/);
+  assert.match(migration, /\) NOT VALID;/);
+  assert.doesNotMatch(migration, /UPDATE public\.product_promotions|DELETE FROM public\.product_promotions/);
+});
+
+test('homepage promotion cards consume the public active-promotion function fields', () => {
   const homepage = fs.readFileSync('index.html', 'utf8');
 
-  assert.match(
-    homepage,
-    /\.select\('promotion_id,product_id,seller_id,title,image_url,shop_name,stock,original_price,promotional_price,paid_at,expires_at'\)/
-  );
+  assert.match(homepage, /supabaseHome\.rpc\('get_active_paid_promotional_products'\)/);
+  assert.match(homepage, /product\.product_id && product\.image_url && product\.title/);
+  assert.match(homepage, /product\.promotional_price \?\? product\.original_price/);
   assert.match(homepage, /data-paid-promo-slot/);
   assert.match(homepage, /rotatePaidPromoSlot\(slotIndex\)/);
-  assert.doesNotMatch(homepage, /stock,product_price/);
 });

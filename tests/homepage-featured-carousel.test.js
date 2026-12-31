@@ -17,6 +17,8 @@ test('homepage featured promotion refresh uses database realtime and polling', (
 
   assert.match(homepage, /table:\s*'product_promotions'/);
   assert.match(homepage, /setInterval\(loadPaidPromotions,\s*60000\)/);
+  assert.match(homepage, /supabaseHome\.rpc\('get_active_paid_promotional_products'\)/);
   assert.match(homepage, /filter\(product =>/);
+  assert.match(homepage, /if \(section\) section\.hidden = true/);
   assert.doesNotMatch(homepage, /paidPromoAutoplay/);
 });

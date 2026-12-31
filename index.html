@@ -2135,17 +2135,20 @@ title: Akèy - Boutique Piyay
   }
 
   async function loadPaidPromotions() {
-    const { data, error } = await supabaseHome.from('active_paid_promotional_products')
-      .select('promotion_id,product_id,seller_id,title,image_url,shop_name,stock,original_price,promotional_price,paid_at,expires_at')
-      .order('paid_at', { ascending: true });
+    const section = document.getElementById('paid-promotions');
+    const { data, error } = await supabaseHome.rpc('get_active_paid_promotional_products');
     if (error) {
       console.error('Pa t ka chaje pwomosyon peye yo:', error);
       paidPromoProducts = [];
+      stopPaidPromoSlotTimers();
+      if (section) section.hidden = true;
+      return;
     } else {
       paidPromoProducts = (data || []).filter(product =>
         product.product_id && product.image_url && product.title && Number(product.stock) > 0
-      );
+      ).sort((left, right) => Date.parse(left.paid_at) - Date.parse(right.paid_at));
     }
+    if (section) section.hidden = false;
     renderPaidPromotions();
     startPaidPromoSlotTimers();
   }

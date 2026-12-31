@@ -28,6 +28,10 @@ test('seller registration, subscription, and promotion choices use the supplied 
     assert.ok(dashboard.includes(logo));
     assert.ok(fs.existsSync(`assets/images/${brand}-logo.png`));
   }
+  assert.match(dashboard, /dashboardText\('promote_product'/);
+  assert.match(dashboard, /togglePromotionPaymentOptions\(/);
+  assert.match(dashboard, /aria-expanded="false"/);
+  assert.match(dashboard, /class="product-monetization-actions promotion-payment-options" hidden/);
   assert.match(dashboard, /startPaidPromotion\('[^']+', 'moncash', this\)/);
   assert.match(dashboard, /startPaidPromotion\('[^']+', 'natcash', this\)/);
 });

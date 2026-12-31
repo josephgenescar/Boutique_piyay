@@ -348,6 +348,18 @@ async function createPromotionPayment(userId, body, {
     if (insertError.code === '23505') {
       throw publicError(409, 'A promotion payment is already being prepared for this product.');
     }
+    const constraintDetails = [
+      insertError.constraint,
+      insertError.message,
+      insertError.details
+    ].filter(Boolean).join(' ');
+    if (insertError.code === '23514'
+      && constraintDetails.includes('product_promotions_expected_amount_check')) {
+      throw publicError(
+        503,
+        'Supabase is rejecting the 500 HTG promotion amount. Apply the separate Tranzak promotion amount-check SQL migration, then try again.'
+      );
+    }
     throw insertError;
   }
 
