@@ -54,7 +54,7 @@ test('Tranzak creates an HTG MonCash payment and stores the transaction referenc
           status: 'processing',
           amount: '500.00',
           currency: 'HTG',
-          payment_url: 'https://tranzak.co/pay/17843268616389'
+          payment_url: 'https://checkout.provider.example/pay/17843268616389'
         }
       };
     };
@@ -71,7 +71,7 @@ test('Tranzak creates an HTG MonCash payment and stores the transaction referenc
     assert.equal(requestBody.payment_method, 'moncash');
     assert.equal(requestBody.reference, 'PROMO-test');
     assert.equal(payment.transaction_id, '17843268616389');
-    assert.equal(payment.payment_url, 'https://tranzak.co/pay/17843268616389');
+    assert.equal(payment.payment_url, 'https://checkout.provider.example/pay/17843268616389');
   } finally {
     axios.post = originalPost;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
@@ -96,30 +96,36 @@ test('Tranzak status and webhook helpers distinguish completed, retryable, and s
   assert.equal(verifyTranzakWebhookSignature(rawBody, '0'.repeat(64), secret), false);
 });
 
-test('Tranzak rejects payment URLs outside the trusted Tranzak domain', async () => {
+test('Tranzak accepts provider-hosted HTTPS URLs and rejects unsafe checkout URLs', async () => {
   const originalPost = axios.post;
   const originalKey = process.env.TRANZAK_API_KEY;
   const originalMode = process.env.TRANZAK_MODE;
   process.env.TRANZAK_API_KEY = 'tk_test_example';
   process.env.TRANZAK_MODE = 'test';
   try {
-    axios.post = async () => ({
-      status: 201,
-      data: {
-        success: true,
-        transaction_id: '17843268616391',
-        status: 'processing',
-        amount: '500.00',
-        currency: 'HTG',
-        payment_url: 'https://attacker.example/pay'
-      }
-    });
-    await assert.rejects(() => createTranzakPayment({
-      amount: 500,
-      orderId: 'BP-TEST',
-      customerName: 'Test',
-      paymentMethod: 'moncash'
-    }), /outside the trusted Tranzak domain/);
+    for (const paymentUrl of [
+      'http://checkout.provider.example/pay',
+      'https://user:password@checkout.provider.example/pay',
+      'https://checkout.provider.example:8443/pay'
+    ]) {
+      axios.post = async () => ({
+        status: 201,
+        data: {
+          success: true,
+          transaction_id: '17843268616391',
+          status: 'processing',
+          amount: '500.00',
+          currency: 'HTG',
+          payment_url: paymentUrl
+        }
+      });
+      await assert.rejects(() => createTranzakPayment({
+        amount: 500,
+        orderId: 'BP-TEST',
+        customerName: 'Test',
+        paymentMethod: 'moncash'
+      }), /lyen peman ki pa an sekirite/);
+    }
   } finally {
     axios.post = originalPost;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;

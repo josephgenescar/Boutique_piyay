@@ -73,14 +73,14 @@ async function createTranzakPayment({
   try {
     paymentUrl = new URL(response.data.payment_url);
   } catch {
-    throwTranzakResponseError(response);
+    const error = new Error('Tranzak pa retounen yon URL peman ki valab.');
+    error.publicMessage = true;
+    throw error;
   }
   if (paymentUrl.protocol !== 'https:' || paymentUrl.port
-    || paymentUrl.username || paymentUrl.password
-    || (paymentUrl.hostname !== 'tranzak.co'
-      && !paymentUrl.hostname.endsWith('.tranzak.co'))) {
-    const error = new Error('Tranzak returned a payment URL outside the trusted Tranzak domain.');
-    error.response = { status: 502, data: response.data };
+    || paymentUrl.username || paymentUrl.password || !paymentUrl.hostname) {
+    const error = new Error('Tranzak retounen yon lyen peman ki pa an sekirite.');
+    error.publicMessage = true;
     throw error;
   }
   return {

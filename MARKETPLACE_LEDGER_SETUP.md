@@ -38,6 +38,7 @@ Before requesting live Tranzak access:
 2. In Netlify private environment variables, set `TRANZAK_MODE=test`, `TRANZAK_API_KEY` to a `tk_test_...` key, and `TRANZAK_WEBHOOK_SECRET` to the matching test webhook secret. Set `TRANZAK_BASE_URL=https://tranzak.co` only if the project needs an explicit base URL.
 3. Apply `supabase-migration-tranzak-marketplace-payments.sql` once in Supabase SQL Editor. It creates the Tranzak order-confirmation RPC while preserving existing 4Poch and MonCash compatibility.
 4. Redeploy Netlify after changing private environment variables. Production must use `TRANZAK_MODE=live`; the function rejects a mode/key-prefix mismatch and simulated responses in live mode. Treat a browser redirect as pending; only a signed webhook or a completed Tranzak payment read is proof of payment.
+5. Redirect to the HTTPS `payment_url` returned by Tranzak. Its hostname may belong to a payment provider, so do not assume it must be `tranzak.co`; reject insecure URLs rather than rewriting the gateway URL.
 
 ## Money Rules
 
