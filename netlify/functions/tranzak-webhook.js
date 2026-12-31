@@ -43,7 +43,8 @@ exports.handler = async (event) => {
   const transaction = payload.data || {};
   const transactionId = String(transaction.transaction_id || '').trim();
   if (!transactionId) return respond(400, { error: 'Transaction ID is required' });
-  if (!['payment.success', 'payment.failed'].includes(eventName)) {
+  const failureEvents = ['payment.failed', 'payment.cancelled', 'payment.canceled', 'payment.expired'];
+  if (eventName !== 'payment.success' && !failureEvents.includes(eventName)) {
     return respond(400, { error: 'Unsupported Tranzak webhook event' });
   }
   if (eventName === 'payment.success' && String(transaction.status || '').toLowerCase() !== 'completed') {
@@ -51,6 +52,26 @@ exports.handler = async (event) => {
   }
 
   try {
+    const registrationResult = await processVendorPayment({
+      table: 'vendor_registration_payments',
+      rpc: 'confirm_vendor_registration_payment',
+      transactionId,
+      transaction,
+      eventName: failureEvents.includes(eventName) ? 'payment.failed' : eventName,
+      amount: 1000
+    });
+    if (registrationResult === 'processed') return respond(200, { received: true });
+
+    const subscriptionResult = await processVendorPayment({
+      table: 'vendor_subscription_payments',
+      rpc: 'confirm_vendor_subscription_payment',
+      transactionId,
+      transaction,
+      eventName: failureEvents.includes(eventName) ? 'payment.failed' : eventName,
+      amount: 1000
+    });
+    if (subscriptionResult === 'processed') return respond(200, { received: true });
+
     const { data: promotion, error: promotionError } = await supabase
       .from('product_promotions')
       .select('id,order_id,status,expected_amount,currency')
@@ -58,7 +79,7 @@ exports.handler = async (event) => {
       .maybeSingle();
     if (promotionError) throw promotionError;
     if (promotion) {
-      if (eventName === 'payment.failed') {
+      if (failureEvents.includes(eventName)) {
         await supabase.from('product_promotions')
           .update({ status: 'failed', updated_at: new Date().toISOString() })
           .eq('id', promotion.id).eq('status', 'pending');
@@ -104,4 +125,36 @@ function respond(statusCode, payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   };
+}
+
+async function processVendorPayment({ table, rpc, transactionId, transaction, eventName, amount }) {
+  const { data: payment, error } = await supabase.from(table)
+    .select('id,order_id,status,expected_amount,currency,payment_provider,payment_method')
+    .eq('provider_transaction_id', transactionId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!payment || payment.payment_provider !== 'tranzak') return 'not-found';
+  if (eventName === 'payment.failed') {
+    const { error: updateError } = await supabase.from(table)
+      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .eq('id', payment.id).eq('status', 'pending');
+    if (updateError) throw updateError;
+    return 'processed';
+  }
+  const gatewayAmount = Number(transaction.amount);
+  if (String(transaction.reference || '') !== payment.order_id
+    || !Number.isFinite(gatewayAmount)
+    || Math.round(gatewayAmount * 100) !== Math.round(Number(payment.expected_amount || amount) * 100)
+    || String(transaction.currency || '').toUpperCase() !== String(payment.currency || 'HTG').toUpperCase()
+    || !['moncash', 'natcash'].includes(String(transaction.payment_method || '').toLowerCase())
+    || String(transaction.payment_method || '').toLowerCase()
+      !== String(payment.payment_method || 'moncash').toLowerCase()) {
+    throw new Error('Tranzak vendor payment webhook does not match the stored payment');
+  }
+  const { error: confirmError } = await supabase.rpc(rpc, {
+    p_order_id: payment.order_id,
+    p_provider_transaction_id: transactionId
+  });
+  if (confirmError) throw confirmError;
+  return 'processed';
 }

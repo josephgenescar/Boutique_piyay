@@ -15,9 +15,15 @@
         <span id="cart-server-total">Ap kalkile sou sèvè…</span>
       </div>
       <p id="cart-quote-status" class="cart-quote-status" role="status"></p>
-      <button class="cart-checkout-button" id="cart-checkout-button" type="button" onclick="goToCheckout()" disabled>
-        Kontinye nan checkout <span aria-hidden="true">→</span>
-      </button>
+      <p class="cart-payment-prompt">Chwazi metòd peman an pou kontinye nan checkout:</p>
+      <div class="cart-payment-options">
+        <button class="cart-checkout-button" id="cart-checkout-moncash" type="button" onclick="goToCheckout('moncash')" disabled>
+          MonCash <span aria-hidden="true">→</span>
+        </button>
+        <button class="cart-checkout-button" id="cart-checkout-natcash" type="button" onclick="goToCheckout('natcash')" disabled>
+          NatCash <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </footer>
   </section>
 </div>
@@ -55,6 +61,8 @@
   .cart-total-row { display:flex; align-items:center; justify-content:space-between; gap:14px; color:#526d66; font-size:13px; font-weight:700; }
   .cart-total-row span:last-child { color:#176a59; font-size:18px; font-weight:850; }
   .cart-quote-status { min-height:18px; margin:7px 0 12px; color:#8a6227; font-size:12px; line-height:1.45; }
+  .cart-payment-prompt { margin:0 0 9px; color:#31574f; font-size:13px; font-weight:750; }
+  .cart-payment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .cart-checkout-button { display:flex; justify-content:center; align-items:center; gap:10px; width:100%; min-height:50px; border:0; border-radius:12px; background:linear-gradient(110deg,#176a59,#138266); color:#fff; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 8px 18px rgba(23,106,89,.2); transition:transform .18s ease, box-shadow .18s ease, background .18s ease; }
   .cart-checkout-button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 24px rgba(23,106,89,.28); background:linear-gradient(110deg,#125847,#0f7058); }
   .cart-checkout-button:focus-visible, .cart-close:focus-visible, .cart-qty-button:focus-visible, .cart-remove-button:focus-visible { outline:3px solid rgba(244,122,60,.55); outline-offset:2px; }
@@ -68,6 +76,7 @@
     .cart-note { padding:12px 18px; }
     .cart-items { padding:2px 14px 8px; }
     .cart-footer { padding:14px 18px calc(18px + env(safe-area-inset-bottom)); }
+    .cart-payment-options { grid-template-columns:minmax(0,1fr); }
     .cart-line { grid-template-columns:60px minmax(0,1fr) auto; gap:10px; padding:10px; }
     .cart-line-image { width:60px; height:60px; }
   }

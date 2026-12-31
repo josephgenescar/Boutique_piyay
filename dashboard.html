@@ -889,7 +889,8 @@
                 <p id="seller-subscription-status" data-i18n="dashboard.subscription_loading">Chargement du statut de l’abonnement...</p>
                 <p data-i18n="dashboard.subscription_terms">Vous bénéficiez de 3 mois d’essai après approbation (les vendeurs déjà actifs obtiennent 3 mois à compter du lancement). Ensuite, le renouvellement volontaire coûte 1 000 HTG par mois. Un délai de grâce de 7 jours s’applique; après ce délai, les produits sont masqués aux clients, mais vous gardez accès au tableau de bord.</p>
                 <div class="seller-subscription-actions">
-                    <button id="seller-subscription-pay" type="button" hidden onclick="startSubscriptionPayment()" data-i18n="dashboard.subscription_pay">Payer 1 000 HTG par MonCash</button>
+                    <button id="seller-subscription-pay-moncash" type="button" hidden onclick="startSubscriptionPayment('moncash')" data-i18n="dashboard.subscription_pay">Payer 1 000 HTG par MonCash via Tranzak</button>
+                    <button id="seller-subscription-pay-natcash" type="button" hidden onclick="startSubscriptionPayment('natcash')" data-i18n="dashboard.subscription_pay_natcash">Payer 1 000 HTG par NatCash via Tranzak</button>
                     <button id="seller-subscription-verify" type="button" hidden onclick="verifySubscriptionPayment()" data-i18n="dashboard.verify_payment">Vérifier le paiement</button>
                 </div>
             </section>
@@ -1288,15 +1289,17 @@
             if (profile?.role === 'affiliate') {
                 return window.location.assign('/affiliate-dashboard.html');
             }
-            if (!profile || (profile.role !== 'admin' && (profile.role !== 'seller' || profile.is_active_seller !== true))) {
+            const hasActiveShop = profile?.is_active_seller === true
+                && (profile.role === 'seller' || profile.role === 'admin');
+            if (!profile || (profile.role !== 'admin' && !hasActiveShop)) {
                 alert(dashboardText('only_sellers', '⚠️ Seuls les vendeurs peuvent accéder à ce tableau de bord.'));
                 return window.location.assign('/');
             }
 
             document.getElementById('loading-overlay').style.display = 'none';
+            if (hasActiveShop) window.initVendorWhatsAppSettings?.(supD, currentUser);
             if (profile.role === 'seller') {
                 document.getElementById('seller-subscription-panel').style.display = 'block';
-                window.initVendorWhatsAppSettings?.(supD, currentUser);
                 loadSellerSubscription().catch(error => {
                     console.error('Seller subscription status failed:', error);
                     document.getElementById('seller-subscription-status').textContent =
@@ -1304,9 +1307,17 @@
                 });
             }
             const returnParams = new URLSearchParams(window.location.search);
+            const subscriptionOrderId = returnParams.get('subscription_payment') === '1'
+                ? returnParams.get('order_id') : null;
             const promotionOrderId = returnParams.get('promotion_payment') === '1'
                 ? returnParams.get('order_id') : null;
-            if (promotionOrderId) {
+            if (subscriptionOrderId) {
+                sessionStorage.setItem('bp_pending_subscription_order', subscriptionOrderId);
+                await verifySubscriptionPayment(subscriptionOrderId);
+                const cleanUrl = new URL(window.location.href);
+                ['subscription_payment', 'order_id', 'cancelled'].forEach(parameter => cleanUrl.searchParams.delete(parameter));
+                window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+            } else if (promotionOrderId) {
                 await loadAll();
                 await verifyPromotionPayment(promotionOrderId);
                 const cleanUrl = new URL(window.location.href);
@@ -1343,11 +1354,14 @@
     async function loadSellerSubscription() {
         const panel = document.getElementById('seller-subscription-panel');
         const statusNode = document.getElementById('seller-subscription-status');
-        const payButton = document.getElementById('seller-subscription-pay');
+        const payButtons = [
+            document.getElementById('seller-subscription-pay-moncash'),
+            document.getElementById('seller-subscription-pay-natcash')
+        ];
         const verifyButton = document.getElementById('seller-subscription-verify');
         const result = await vendorMonetizationRequest('subscription-status');
         const subscription = result.subscription;
-        payButton.hidden = true;
+        payButtons.forEach(button => { button.hidden = true; });
         verifyButton.hidden = true;
         if (!subscription) {
             statusNode.textContent = dashboardText('subscription_missing', 'Aucun abonnement vendeur n’est associé à ce compte. Vérifiez la migration de monétisation et la validation du compte vendeur.');
@@ -1364,34 +1378,42 @@
         if (result.pending_payment?.order_id) {
             panel.dataset.pendingOrderId = result.pending_payment.order_id;
             verifyButton.hidden = false;
+            const resumeButtonId = result.pending_payment.payment_method === 'natcash'
+                ? 'seller-subscription-pay-natcash' : 'seller-subscription-pay-moncash';
+            document.getElementById(resumeButtonId).hidden = false;
         } else {
             delete panel.dataset.pendingOrderId;
-            if (subscription.can_pay) payButton.hidden = false;
+            if (subscription.can_pay) payButtons.forEach(button => { button.hidden = false; });
         }
     }
 
-    async function startSubscriptionPayment() {
-        const button = document.getElementById('seller-subscription-pay');
-        button.disabled = true;
+    async function startSubscriptionPayment(paymentMethod) {
+        const buttons = [
+            document.getElementById('seller-subscription-pay-moncash'),
+            document.getElementById('seller-subscription-pay-natcash')
+        ];
+        buttons.forEach(button => { button.disabled = true; });
         try {
-            const result = await vendorMonetizationRequest('create-subscription-payment');
+            const result = await vendorMonetizationRequest('create-subscription-payment', {
+                payment_method: paymentMethod
+            });
             if (result.status === 'creating') {
                 alert(dashboardText('payment_preparing', 'Le paiement est toujours en préparation. Patientez un instant, puis réessayez.'));
-                button.disabled = false;
                 return;
             }
-            if (!result.redirect_url || !result.order_id) throw new Error(dashboardText('payment_link_missing', 'MonCash n’a pas fourni de lien de paiement.'));
+            if (!result.redirect_url || !result.order_id) throw new Error(dashboardText('payment_link_missing', 'Tranzak n’a pas fourni de lien de paiement.'));
             sessionStorage.setItem('bp_pending_subscription_order', result.order_id);
             window.location.assign(result.redirect_url);
         } catch (error) {
             alert(error.message || dashboardText('subscription_payment_create_error', 'Impossible de créer le paiement de l’abonnement.'));
-            button.disabled = false;
+        } finally {
+            buttons.forEach(button => { button.disabled = false; });
         }
     }
 
-    async function verifySubscriptionPayment() {
+    async function verifySubscriptionPayment(returnedOrderId) {
         const panel = document.getElementById('seller-subscription-panel');
-        const orderId = panel.dataset.pendingOrderId || sessionStorage.getItem('bp_pending_subscription_order');
+        const orderId = returnedOrderId || panel.dataset.pendingOrderId || sessionStorage.getItem('bp_pending_subscription_order');
         if (!orderId) {
             alert(dashboardText('no_pending_subscription_payment', 'Aucun paiement d’abonnement n’est en attente de vérification.'));
             return;
@@ -1403,8 +1425,11 @@
             if (result.status === 'paid') {
                 sessionStorage.removeItem('bp_pending_subscription_order');
                 alert(dashboardText('subscription_payment_verified', 'Le paiement de l’abonnement a été vérifié avec succès.'));
+            } else if (result.status === 'failed') {
+                sessionStorage.removeItem('bp_pending_subscription_order');
+                alert(dashboardText('subscription_payment_failed', 'Le paiement Tranzak a échoué ou a expiré. Vous pouvez relancer le paiement.'));
             } else {
-                alert(dashboardText('payment_not_confirmed', 'MonCash n’a pas encore confirmé le paiement. Réessayez plus tard.'));
+                alert(dashboardText('payment_not_confirmed', 'Tranzak n’a pas encore confirmé le paiement. Réessayez plus tard.'));
             }
             await loadSellerSubscription();
         } catch (error) {

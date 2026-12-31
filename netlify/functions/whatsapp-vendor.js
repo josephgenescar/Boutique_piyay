@@ -33,8 +33,8 @@ exports.handler = async (event) => {
     const { user, profile } = await authenticateUser(supabase, getBearerToken(event.headers));
     if (!user) return jsonResponse(401, { error: "Login is required." });
     const accountRole = profile?.role;
-    if (!["seller", "affiliate"].includes(accountRole)
-      || (accountRole === "seller" && profile.is_active_seller !== true)) {
+    if (!["seller", "affiliate", "admin"].includes(accountRole)
+      || (accountRole !== "affiliate" && profile.is_active_seller !== true)) {
       return jsonResponse(403, { error: "Only active vendors and affiliates can configure WhatsApp notifications." });
     }
 

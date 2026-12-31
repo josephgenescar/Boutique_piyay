@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS public.vendor_subscription_payments (
   order_id text NOT NULL UNIQUE,
   expected_amount numeric(12,2) NOT NULL DEFAULT 1000 CHECK (expected_amount = 1000),
   currency text NOT NULL DEFAULT 'HTG' CHECK (currency = 'HTG'),
+  payment_method text NOT NULL DEFAULT 'moncash'
+    CHECK (payment_method IN ('moncash', 'natcash')),
   status text NOT NULL DEFAULT 'creating'
     CHECK (status IN ('creating', 'pending', 'paid', 'failed', 'expired')),
   payment_url text,

@@ -2,7 +2,6 @@ const crypto = require('crypto');
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 const {
-  createMoncashPayment,
   retrieveMoncashTransaction,
   getTransactionDetails,
   isVerifiedMoncashPayment
@@ -11,7 +10,6 @@ const {
   getTranzakCredentials,
   createTranzakPayment,
   getTranzakPayment,
-  verifyTranzakPayment,
   isTranzakPaymentCompleted,
   isTranzakPaymentRetryable,
   getTranzakErrorMessage
@@ -59,7 +57,7 @@ exports.handler = async (event) => {
         result = await getSubscriptionStatus(authData.user.id);
         break;
       case 'create-subscription-payment':
-        result = await createSubscriptionPayment(authData.user.id);
+        result = await createSubscriptionPayment(authData.user.id, body.payment_method);
         break;
       case 'verify-subscription-payment':
         result = await verifyPayment({
@@ -68,7 +66,9 @@ exports.handler = async (event) => {
           table: 'vendor_subscription_payments',
           ownerColumn: 'user_id',
           amount: 1000,
-          rpc: 'confirm_vendor_subscription_payment'
+          rpc: 'confirm_vendor_subscription_payment',
+          providerColumn: 'payment_provider',
+          paymentMethodColumn: 'payment_method'
         });
         break;
       case 'create-promotion-payment':
@@ -97,14 +97,14 @@ exports.handler = async (event) => {
   }
 };
 
-async function getSubscriptionStatus(userId) {
-  const { data, error } = await supabase.from('vendor_subscriptions')
+async function getSubscriptionStatus(userId, client = supabase) {
+  const { data, error } = await client.from('vendor_subscriptions')
     .select('status,trial_ends_at,current_period_end,referred_by_affiliate_id')
     .eq('user_id', userId).maybeSingle();
   if (error) throw error;
   if (!data) return { subscription: null };
-  const { data: pendingRows, error: pendingError } = await supabase.from('vendor_subscription_payments')
-    .select('order_id,status').eq('user_id', userId).eq('status', 'pending')
+  const { data: pendingRows, error: pendingError } = await client.from('vendor_subscription_payments')
+    .select('order_id,status,payment_method').eq('user_id', userId).eq('status', 'pending')
     .order('created_at', { ascending: false }).limit(1);
   if (pendingError) throw pendingError;
   const dueAt = data.status === 'trial' ? data.trial_ends_at : data.current_period_end;
@@ -127,42 +127,75 @@ async function getSubscriptionStatus(userId) {
   };
 }
 
-async function createSubscriptionPayment(userId) {
-  const { data: profile, error: profileError } = await supabase.from('profiles')
+async function createSubscriptionPayment(userId, requestedPaymentMethod = 'moncash', {
+  client = supabase,
+  createTranzak = createTranzakPayment,
+  getTranzakConfig = getTranzakCredentials,
+  env = process.env
+} = {}) {
+  const paymentMethod = String(requestedPaymentMethod || 'moncash').toLowerCase();
+  if (!['moncash', 'natcash'].includes(paymentMethod)) {
+    throw publicError(400, 'Choose MonCash or NatCash for the Tranzak payment.');
+  }
+  const { data: profile, error: profileError } = await client.from('profiles')
     .select('role,is_active_seller').eq('id', userId).maybeSingle();
   if (profileError) throw profileError;
   if (profile?.role !== 'seller' || profile.is_active_seller !== true) {
     throw publicError(403, 'Only approved active sellers can renew their subscription.');
   }
 
-  const { subscription } = await getSubscriptionStatus(userId);
+  const { subscription } = await getSubscriptionStatus(userId, client);
   if (!subscription) throw publicError(409, 'Seller subscription is not set up yet.');
   if (!subscription.can_pay) {
     throw publicError(409, 'Your next 1,000 HTG payment is not due yet.');
   }
 
-  const { data: previousRows, error: previousError } = await supabase.from('vendor_subscription_payments')
-    .select('id,order_id,status,payment_url,created_at')
+  const { data: previousRows, error: previousError } = await client.from('vendor_subscription_payments')
+    .select('id,order_id,status,payment_url,payment_provider,payment_method,created_at')
     .eq('user_id', userId).in('status', ['creating', 'pending'])
     .order('created_at', { ascending: false }).limit(1);
   if (previousError) throw previousError;
   const previous = previousRows?.[0];
   if (previous?.status === 'pending') {
-    return { status: 'pending', order_id: previous.order_id, redirect_url: previous.payment_url };
+    if (previous.payment_provider !== 'tranzak') {
+      throw publicError(409, 'An older subscription payment is still pending. Verify it before opening a new Tranzak payment.');
+    }
+    if ((previous.payment_method || 'moncash') !== paymentMethod) {
+      throw publicError(409, `A ${previous.payment_method || 'moncash'} payment is already pending. Finish or verify it before choosing the other method.`);
+    }
+    return {
+      status: 'pending',
+      order_id: previous.order_id,
+      redirect_url: previous.payment_url,
+      payment_method: paymentMethod
+    };
   }
   if (previous?.status === 'creating'
     && Date.now() - Date.parse(previous.created_at) < 2 * 60 * 1000) {
     return { status: 'creating', order_id: previous.order_id };
   }
+  try {
+    getTranzakConfig();
+  } catch (error) {
+    throw publicError(503, error.message);
+  }
   if (previous?.status === 'creating') {
-    const { error } = await supabase.from('vendor_subscription_payments')
+    const { error } = await client.from('vendor_subscription_payments')
       .update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', previous.id);
     if (error) throw error;
   }
 
   const orderId = `SUB-${crypto.randomUUID()}`;
-  const { data: payment, error: insertError } = await supabase.from('vendor_subscription_payments')
-    .insert({ user_id: userId, order_id: orderId, expected_amount: 1000, status: 'creating' })
+  const { data: payment, error: insertError } = await client.from('vendor_subscription_payments')
+    .insert({
+      user_id: userId,
+      order_id: orderId,
+      expected_amount: 1000,
+      currency: 'HTG',
+      payment_provider: 'tranzak',
+      payment_method: paymentMethod,
+      status: 'creating'
+    })
     .select('id').single();
   if (insertError) {
     if (insertError.code === '23505') {
@@ -172,17 +205,45 @@ async function createSubscriptionPayment(userId) {
   }
 
   try {
-    const redirectUrl = await createMoncashPayment({ amount: 1000, orderId });
-    const { error } = await supabase.from('vendor_subscription_payments')
-      .update({ status: 'pending', payment_url: redirectUrl, updated_at: new Date().toISOString() })
+    const redirect = new URL('/dashboard.html', String(env.SITE_ORIGIN || env.URL || 'https://boutiquepiyay.com')
+      .split(',')[0].trim());
+    redirect.searchParams.set('subscription_payment', '1');
+    redirect.searchParams.set('order_id', orderId);
+    const cancel = new URL(redirect.href);
+    cancel.searchParams.set('cancelled', '1');
+    const providerPayment = await createTranzak({
+      amount: 1000,
+      orderId,
+      customerName: 'Boutique Piyay vendeur',
+      paymentMethod,
+      metadata: { payment_type: 'vendor_subscription', user_id: userId },
+      returnUrl: redirect.href,
+      cancelUrl: cancel.href
+    });
+    const redirectUrl = providerPayment.payment_url || providerPayment.checkout_url;
+    const transactionId = providerPayment.transaction_id || providerPayment.payment_id;
+    if (!redirectUrl || !transactionId) {
+      throw publicError(502, 'Tranzak pa retounen yon lyen peman konplè.');
+    }
+    const { error } = await client.from('vendor_subscription_payments')
+      .update({
+        status: 'pending',
+        payment_url: redirectUrl,
+        provider_transaction_id: transactionId,
+        updated_at: new Date().toISOString()
+      })
       .eq('id', payment.id).eq('status', 'creating');
     if (error) throw error;
-    return { status: 'pending', order_id: orderId, redirect_url: redirectUrl };
+    return { status: 'pending', order_id: orderId, redirect_url: redirectUrl, payment_method: paymentMethod };
   } catch (error) {
-    const { error: updateError } = await supabase.from('vendor_subscription_payments')
+    const { error: updateError } = await client.from('vendor_subscription_payments')
       .update({ status: 'failed', updated_at: new Date().toISOString() })
       .eq('id', payment.id).eq('status', 'creating');
     if (updateError) throw updateError;
+    if (!error.publicMessage) {
+      error.publicMessage = error.response ? getTranzakErrorMessage(error) : error.message;
+      error.statusCode = error.statusCode || (error.response ? 502 : 500);
+    }
     throw error;
   }
 }
@@ -338,18 +399,23 @@ async function verifyPayment({
   amount,
   rpc,
   providerColumn,
+  paymentMethodColumn,
   client = supabase
 }) {
   const id = String(orderId || '');
   if (!id || id.length > 100) throw publicError(400, 'Payment reference is invalid.');
   const columns = ['id', 'order_id', 'expected_amount', 'status', 'provider_transaction_id'];
   if (providerColumn) columns.push(providerColumn, 'currency');
+  if (paymentMethodColumn) columns.push(paymentMethodColumn);
   const { data: payment, error: paymentError } = await client.from(table)
     .select(columns.join(','))
     .eq('order_id', id).eq(ownerColumn, ownerId).maybeSingle();
   if (paymentError) throw paymentError;
   if (!payment) throw publicError(404, 'Payment was not found.');
   if (payment.status === 'paid') return { status: 'paid', order_id: id };
+  if (payment.status === 'failed' || payment.status === 'expired' || payment.status === 'canceled') {
+    return { status: 'failed', order_id: id };
+  }
   if (payment.status !== 'pending') throw publicError(409, 'This payment is not awaiting confirmation.');
   if (Number(payment.expected_amount) !== amount) {
     throw publicError(409, 'The saved payment amount does not match the required amount.');
@@ -379,7 +445,8 @@ async function verifyPayment({
     if (!Number.isFinite(gatewayAmount)
       || Math.round(gatewayAmount * 100) !== Math.round(amount * 100)
       || gatewayCurrency !== String(payment.currency || '').toUpperCase()
-      || !['moncash', 'natcash'].includes(gatewayMethod)) {
+      || !['moncash', 'natcash'].includes(gatewayMethod)
+      || (paymentMethodColumn && gatewayMethod !== String(payment[paymentMethodColumn] || 'moncash').toLowerCase())) {
       throw publicError(409, 'The completed Tranzak payment does not match the required amount, currency, or method.');
     }
     const { error } = await client.rpc(rpc, {
@@ -477,3 +544,4 @@ function respond(statusCode, body, headers) {
 
 exports.verifyPayment = verifyPayment;
 exports.createPromotionPayment = createPromotionPayment;
+exports.createSubscriptionPayment = createSubscriptionPayment;

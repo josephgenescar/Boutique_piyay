@@ -174,7 +174,7 @@ async function resolveRecipient(supabase, globalSettings, log, notification) {
   if (profileError || preferencesError) {
     return { skipReason: "Vendor WhatsApp settings could not be verified." };
   }
-  if (profile?.role !== "seller" || profile.is_active_seller !== true) {
+  if (!["seller", "admin"].includes(profile?.role) || profile.is_active_seller !== true) {
     return { skipReason: "Recipient is not an active vendor." };
   }
   if (!preferences?.enabled || !preferences.verified_at) {

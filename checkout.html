@@ -364,6 +364,11 @@ async function renderCheckoutSummary() {
 function loadCheckout() {
   const cart = JSON.parse(localStorage.getItem('boutique_piyay_cart') || '[]');
   if (cart.length === 0) { window.location.href = '/'; return; }
+  const requestedMethod = new URLSearchParams(window.location.search).get('payment_method');
+  if (['moncash', 'natcash'].includes(requestedMethod)) {
+    const selectedMethod = document.querySelector(`input[name="payment-method"][value="${requestedMethod}"]`);
+    if (selectedMethod) selectedMethod.checked = true;
+  }
   renderCheckoutSummary();
 }
 </script>

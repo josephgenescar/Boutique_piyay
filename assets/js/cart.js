@@ -255,7 +255,10 @@ function drawCart() {
   const cart = getCart();
   const total = document.getElementById('cart-server-total');
   const status = document.getElementById('cart-quote-status');
-  const checkoutButton = document.getElementById('cart-checkout-button');
+  const checkoutButtons = [
+    document.getElementById('cart-checkout-moncash'),
+    document.getElementById('cart-checkout-natcash')
+  ].filter(Boolean);
   window.cartQuoteReady = false;
 
   if (!cart.length) {
@@ -272,7 +275,7 @@ function drawCart() {
   footer.hidden = false;
   if (total) total.textContent = 'Ap verifye…';
   if (status) status.textContent = 'Pri ak disponibilite yo verifye sou sèvè a.';
-  if (checkoutButton) checkoutButton.disabled = true;
+  checkoutButtons.forEach(button => { button.disabled = true; });
 
   const fragment = document.createDocumentFragment();
   cart.forEach((item) => {
@@ -345,7 +348,10 @@ async function refreshCartQuote(cart) {
   const requestId = ++cartQuoteSequence;
   const status = document.getElementById('cart-quote-status');
   const total = document.getElementById('cart-server-total');
-  const checkoutButton = document.getElementById('cart-checkout-button');
+  const checkoutButtons = [
+    document.getElementById('cart-checkout-moncash'),
+    document.getElementById('cart-checkout-natcash')
+  ].filter(Boolean);
   try {
     const response = await fetch('/.netlify/functions/create-order', {
       method: 'POST',
@@ -380,7 +386,7 @@ async function refreshCartQuote(cart) {
     });
     if (total) total.textContent = `${formatServerMoney(quote.total_amount)} HTG`;
     if (status) status.textContent = 'Total sa a sòti nan sèvè a; checkout ap verifye l ankò anvan kòmand lan.';
-    if (checkoutButton) checkoutButton.disabled = false;
+    checkoutButtons.forEach(button => { button.disabled = false; });
     window.cartQuoteReady = true;
   } catch (error) {
     if (requestId !== cartQuoteSequence) return;
@@ -393,7 +399,7 @@ async function refreshCartQuote(cart) {
         ? 'Pwodwi sa a pa disponib ankò oswa stock li pa sifi. Retire l oswa chwazi yon lòt.'
         : 'Nou pa rive kontakte fonksyon checkout la. Sou òdinatè lokal, lanse sit la ak “netlify dev” (pa “jekyll serve”) epi louvri adrès Netlify Dev la.';
     }
-    if (checkoutButton) checkoutButton.disabled = true;
+    checkoutButtons.forEach(button => { button.disabled = true; });
     window.cartQuoteReady = false;
   }
 }
@@ -402,10 +408,11 @@ function formatServerMoney(value) {
   return Number(value).toLocaleString('fr-HT', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
-function goToCheckout() {
+function goToCheckout(paymentMethod) {
   if (!getCart().length || !window.cartQuoteReady) return;
+  if (!['moncash', 'natcash'].includes(paymentMethod)) return;
   closeOrderModal();
-  window.location.href = '/checkout.html';
+  window.location.href = `/checkout.html?payment_method=${encodeURIComponent(paymentMethod)}`;
 }
 
 function removeItem(id) {

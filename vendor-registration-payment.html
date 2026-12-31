@@ -30,11 +30,12 @@
   <main>
     <h1 id="page-title"></h1>
     <p id="page-intro"></p>
-    <div class="amount">1 000 HTG · MonCash</div>
+    <div class="amount">1 000 HTG · Tranzak</div>
     <p id="payment-note"></p>
     <p id="payment-status" class="status" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button id="retry-button" type="button" hidden></button>
+      <button id="moncash-button" type="button" hidden></button>
+      <button id="natcash-button" type="button" hidden></button>
       <button id="verify-button" type="button" hidden></button>
       <a class="secondary" id="home-link" href="/"></a>
     </div>
@@ -46,14 +47,15 @@
     const orderId = new URLSearchParams(location.search).get('orderId') || '';
     const phrase = (ht, fr) => window.currentLang === 'fr' ? fr : ht;
     const statusEl = document.getElementById('payment-status');
-    const retryButton = document.getElementById('retry-button');
+    const moncashButton = document.getElementById('moncash-button');
+    const natcashButton = document.getElementById('natcash-button');
     const verifyButton = document.getElementById('verify-button');
     let working = false;
 
     function readyStatusMessage() {
       return phrase(
-        'Li eksplikasyon frè a anlè a. Lè w pare, klike sou bouton an pou kontinye sou MonCash.',
-        'Lisez l’explication des frais ci-dessus. Quand vous êtes prêt, cliquez pour continuer sur MonCash.'
+        'Li eksplikasyon frè a anlè a. Lè w pare, chwazi MonCash oswa NatCash pou kontinye sou paj peman Tranzak la.',
+        'Lisez l’explication des frais ci-dessus. Choisissez MonCash ou NatCash pour continuer vers la page de paiement Tranzak.'
       );
     }
 
@@ -62,14 +64,15 @@
       document.title = phrase('Peman enskripsyon machann | Boutique Piyay', 'Paiement d’inscription vendeur | Boutique Piyay');
       document.getElementById('page-title').textContent = phrase('Peye frè enskripsyon machann nan', 'Payer les frais d’inscription vendeur');
       document.getElementById('page-intro').textContent = phrase(
-        'Aplikasyon ou a anrejistre. Peye 1,000 HTG yon sèl fwa pa MonCash. Admin nan ap verifye tranzaksyon an epi revize aplikasyon an.',
-        'Votre demande est enregistrée. Payez une seule fois les frais de 1 000 HTG par MonCash. L’admin vérifiera la transaction puis examinera votre dossier.'
+        'Aplikasyon ou a anrejistre. Peye 1,000 HTG yon sèl fwa atravè Tranzak. Admin nan ap verifye tranzaksyon an epi revize aplikasyon an.',
+        'Votre demande est enregistrée. Payez une seule fois les frais de 1 000 HTG via Tranzak. L’admin vérifiera la transaction puis examinera votre dossier.'
       );
       document.getElementById('payment-note').textContent = phrase(
         'Sou frè 1,000 HTG la, si yon afilye refere w, li touche 375 HTG (37.5%) apre peman an verifye epi aplikasyon w apwouve; lòt 625 HTG yo ede peye piblisite ak fonksyònman platfòm nan. San referans afilye, pa gen komisyon epi frè a sèvi pou depans platfòm nan. Peman an pa garanti apwobasyon; si yo refize dosye a, y ap ranbouse frè a.',
         'Sur les frais de 1 000 HTG, si un affilié vous a recommandé, il reçoit 375 HTG (37,5 %) après vérification du paiement et approbation de votre dossier; les 625 HTG restants contribuent à la publicité et au fonctionnement de la plateforme. Sans recommandation, aucune commission n’est versée et les frais contribuent aux dépenses de la plateforme. Le paiement ne garantit pas l’approbation; si le dossier est refusé, les frais seront remboursés.'
       );
-      retryButton.textContent = phrase('Kontinye sou MonCash', 'Continuer sur MonCash');
+      moncashButton.textContent = phrase('Peye ak MonCash', 'Payer avec MonCash');
+      natcashButton.textContent = phrase('Peye ak NatCash', 'Payer avec NatCash');
       verifyButton.textContent = phrase('Verifye peman mwen an', 'Vérifier mon paiement');
       document.getElementById('home-link').textContent = phrase('Retounen sou sit la', 'Retour au site');
       if (statusEl.dataset.state === 'ready') statusEl.textContent = readyStatusMessage();
@@ -78,7 +81,8 @@
     function setStatus(message, state) {
       statusEl.textContent = message;
       statusEl.dataset.state = state || '';
-      retryButton.hidden = true;
+      moncashButton.hidden = true;
+      natcashButton.hidden = true;
       verifyButton.hidden = true;
     }
 
@@ -93,17 +97,22 @@
       return result;
     }
 
-    async function startPayment() {
+    async function startPayment(paymentMethod) {
       if (working) return;
       working = true;
-      retryButton.disabled = true;
-      setStatus(phrase('N ap prepare paj MonCash la…', 'Préparation de la page MonCash…'));
+      moncashButton.disabled = true;
+      natcashButton.disabled = true;
+      setStatus(phrase('N ap prepare paj peman Tranzak la…', 'Préparation de la page de paiement Tranzak…'));
       try {
         if (!userId || !accessKey) throw new Error(phrase(
           'Kle sesyon peman an pa disponib nan navigatè sa a. Tanpri kontakte sipò ak imèl ou te itilize pou enskri a.',
           'La clé de paiement de cette session est indisponible. Contactez le support avec l’adresse e-mail utilisée lors de l’inscription.'
         ));
-        const result = await requestPayment('create', { user_id: userId, access_key: accessKey });
+        const result = await requestPayment('create', {
+          user_id: userId,
+          access_key: accessKey,
+          payment_method: paymentMethod
+        });
         if (result.status === 'paid') {
           renderPaid();
           return;
@@ -115,14 +124,17 @@
           return;
         }
         setStatus(phrase('Peman an ap prepare toujou. Tann yon ti moman epi eseye ankò.', 'Le paiement est en cours de préparation. Patientez puis réessayez.'), 'pending');
-        retryButton.hidden = false;
+        moncashButton.hidden = false;
+        natcashButton.hidden = false;
       } catch (error) {
         console.error('Unable to start vendor registration payment:', error);
         setStatus(error.message || phrase('Nou pa kapab lanse peman an kounye a.', 'Impossible de lancer le paiement pour le moment.'), 'error');
-        retryButton.hidden = false;
+        moncashButton.hidden = false;
+        natcashButton.hidden = false;
       } finally {
         working = false;
-        retryButton.disabled = false;
+        moncashButton.disabled = false;
+        natcashButton.disabled = false;
       }
     }
 
@@ -130,7 +142,7 @@
       if (working) return;
       working = true;
       verifyButton.disabled = true;
-      setStatus(phrase('N ap verifye tranzaksyon an ak MonCash…', 'Vérification de la transaction auprès de MonCash…'));
+      setStatus(phrase('N ap verifye peman an ak Tranzak…', 'Vérification du paiement auprès de Tranzak…'));
       try {
         if (!userId || !accessKey) throw new Error(phrase(
           'Kle sesyon peman an pa disponib. Retounen nan menm navigatè a oswa kontakte sipò.',
@@ -141,8 +153,14 @@
           : { user_id: userId, access_key: accessKey });
         if (result.status === 'paid') {
           renderPaid();
+        } else if (result.status === 'failed') {
+          setStatus(phrase('Peman Tranzak la echwe oswa li ekspire. Ou ka eseye ankò.', 'Le paiement Tranzak a échoué ou a expiré. Vous pouvez réessayer.'), 'error');
+          moncashButton.hidden = false;
+          natcashButton.hidden = false;
         } else {
-          setStatus(phrase('Nou poko jwenn konfimasyon MonCash. Tann yon ti moman epi verifye ankò.', 'MonCash n’a pas encore confirmé le paiement. Patientez puis vérifiez à nouveau.'), 'pending');
+          setStatus(phrase('Tranzak poko konfime peman an. Tann yon ti moman epi verifye ankò.', 'Tranzak n’a pas encore confirmé le paiement. Patientez puis vérifiez à nouveau.'), 'pending');
+          moncashButton.hidden = false;
+          natcashButton.hidden = false;
           verifyButton.hidden = false;
         }
       } catch (error) {
@@ -165,7 +183,8 @@
       ), 'success');
     }
 
-    retryButton.addEventListener('click', startPayment);
+    moncashButton.addEventListener('click', () => startPayment('moncash'));
+    natcashButton.addEventListener('click', () => startPayment('natcash'));
     verifyButton.addEventListener('click', verifyPayment);
     window.addEventListener('bp:language-changed', renderLabels);
     document.addEventListener('DOMContentLoaded', async () => {
@@ -174,13 +193,16 @@
       if (orderId) await verifyPayment();
       else if (sessionStorage.getItem('vendor_registration_payment_started') === '1') {
         setStatus(phrase(
-          'Apre ou fini sou paj MonCash la, tounen isit la epi verifye peman an.',
-          'Après le paiement sur MonCash, revenez ici et vérifiez la transaction.'
+          'Apre ou fin peye sou Tranzak, tounen isit la epi verifye peman an.',
+          'Après le paiement sur Tranzak, revenez ici et vérifiez la transaction.'
         ), 'pending');
+        moncashButton.hidden = false;
+        natcashButton.hidden = false;
         verifyButton.hidden = false;
       }       else {
         setStatus(readyStatusMessage(), 'ready');
-        retryButton.hidden = false;
+        moncashButton.hidden = false;
+        natcashButton.hidden = false;
       }
     });
   </script>

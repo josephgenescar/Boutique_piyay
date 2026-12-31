@@ -44,16 +44,24 @@ async function getDashboardLink(profile) {
   };
   vm.runInNewContext(headerAuthSource, context);
   await context.updateHeaderAuth();
-  return elements['btn-merchant-dash'];
+  return {
+    dashboardLink: elements['btn-merchant-dash'],
+    sellerLink: elements['nav-sell-link']
+  };
 }
 
-test('active sellers and administrators can return to the dashboard from the site header', async () => {
-  for (const profile of [
-    { role: 'seller', is_active_seller: true },
-    { role: 'admin', is_active_seller: false }
-  ]) {
-    const dashboardLink = await getDashboardLink(profile);
-    assert.equal(dashboardLink.style.display, 'flex');
-    assert.equal(dashboardLink.href, '/dashboard.html');
-  }
+test('active sellers and administrators can access the dashboard and active admin shops get the seller link', async () => {
+  const seller = await getDashboardLink({ role: 'seller', is_active_seller: true });
+  assert.equal(seller.dashboardLink.style.display, 'flex');
+  assert.equal(seller.dashboardLink.href, '/dashboard.html');
+  assert.equal(seller.sellerLink.style.display, 'inline-block');
+
+  const adminWithShop = await getDashboardLink({ role: 'admin', is_active_seller: true });
+  assert.equal(adminWithShop.dashboardLink.style.display, 'flex');
+  assert.equal(adminWithShop.dashboardLink.href, '/dashboard.html');
+  assert.equal(adminWithShop.sellerLink.style.display, 'inline-block');
+
+  const adminWithoutShop = await getDashboardLink({ role: 'admin', is_active_seller: false });
+  assert.equal(adminWithoutShop.dashboardLink.style.display, 'flex');
+  assert.equal(adminWithoutShop.sellerLink.style.display, 'none');
 });

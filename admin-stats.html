@@ -1210,7 +1210,10 @@ title: Sant Kontwòl Total - Boutique Piyay
         </tr>
       `).join('') || '<tr><td colspan="5" style="text-align:center;padding:20px;">Pa gen notifikasyon</td></tr>';
 
-      document.getElementById('sellers-list').innerHTML = (users || []).map(u => `
+      document.getElementById('sellers-list').innerHTML = (users || []).map(u => {
+        const hasShopAccess = u.role === 'seller' || (u.role === 'admin' && Boolean(u.shop_name));
+        const roleLabel = u.role === 'admin' && hasShopAccess ? 'admin / machann' : (u.role || 'kliyan');
+        return `
         <tr>
           <td>
             <div style="display:flex;align-items:center;gap:10px;">
@@ -1221,18 +1224,19 @@ title: Sant Kontwòl Total - Boutique Piyay
               </div>
             </div>
           </td>
-          <td><span class="badge ${u.role === 'seller' ? 'active' : 'pending'}">${u.role || 'kliyan'}</span></td>
-          <td><span class="badge ${u.is_active_seller ? 'active' : 'blocked'}">${u.is_active_seller ? '✅ Aktif' : '🔒 Bloke'}</span></td>
+          <td><span class="badge ${hasShopAccess ? 'active' : 'pending'}">${roleLabel}</span></td>
+          <td><span class="badge ${!hasShopAccess ? 'pending' : u.is_active_seller ? 'active' : 'blocked'}">${!hasShopAccess ? 'Pa gen boutik' : u.is_active_seller ? '✅ Aktif' : '🔒 Bloke'}</span></td>
           <td style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button onclick="toggleSeller('${u.id}', ${u.is_active_seller})"
+            ${hasShopAccess ? `<button onclick="toggleSeller('${u.id}')"
                     class="btn-action ${u.is_active_seller ? 'btn-block' : 'btn-unblock'}">
               ${u.is_active_seller ? '🔒 Bloke' : '🔓 Debloke'}
             </button>
-            <button onclick="deleteNewShop('${u.id}')" class="btn-action btn-delete">
+            ${u.role === 'seller' ? `<button onclick="deleteNewShop('${u.id}')" class="btn-action btn-delete">
               🗑️ Efase
-            </button>
+            </button>` : ''}` : '<span>Kont sa a pa yon boutik</span>'}
           </td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
 
       populateBoostSellerSelect(users);
 
@@ -1333,10 +1337,27 @@ title: Sant Kontwòl Total - Boutique Piyay
     }
   }
 
-  async function toggleSeller(id, status) {
-    await supA.from('profiles').update({ is_active_seller: !status }).eq('id', id);
-    showToast(status ? '🔒 Vendeur bloke' : '🔓 Vendeur debloke', 'success');
-    loadAdminData();
+  async function toggleSeller(id) {
+    try {
+      const { data: profile, error: profileError } = await supA.from('profiles')
+        .select('role,shop_name,is_active_seller').eq('id', id).maybeSingle();
+      if (profileError) throw profileError;
+      const hasShopAccess = profile?.role === 'seller'
+        || (profile?.role === 'admin' && Boolean(profile.shop_name?.trim()));
+      if (!profile || !hasShopAccess) {
+        showToast('❌ Se pwofil machann oswa administratè ki gen boutik ki ka aktive. Afilye pa gen boutik.', 'error');
+        return;
+      }
+      const nextStatus = !profile.is_active_seller;
+      const { error } = await supA.from('profiles')
+        .update({ is_active_seller: nextStatus }).eq('id', id).eq('role', profile.role);
+      if (error) throw error;
+      showToast(nextStatus ? '🔓 Boutik machann nan aktive' : '🔒 Boutik machann nan bloke', 'success');
+      await loadAdminData();
+    } catch (error) {
+      console.error('Seller shop access update failed:', error);
+      showToast(`❌ Nou pa kapab chanje aksè boutik la: ${error.message}`, 'error');
+    }
   }
 
   async function archiveAllOrders() {
@@ -1574,7 +1595,7 @@ title: Sant Kontwòl Total - Boutique Piyay
     const selector = document.getElementById('boost-seller-select');
     if (!selector) return;
 
-    const sellers = (users || []).filter(u => u.role === 'seller' || u.is_active_seller === true);
+    const sellers = (users || []).filter(u => u.role === 'seller' || (u.role === 'admin' && u.is_active_seller === true));
     selector.innerHTML = '<option value="">Chwazi vendeur...</option>' + sellers.map(u => {
       const label = `${u.shop_name || u.full_name || u.email || u.id}`;
       return `<option value="${u.id}">${label}</option>`;
@@ -1586,6 +1607,7 @@ title: Sant Kontwòl Total - Boutique Piyay
 
     const { data: allShops } = await supA.from('profiles')
       .select('*')
+      .in('role', ['seller', 'admin'])
       .eq('is_active_seller', true)
       .order('created_at', { ascending: false });
 

@@ -8,7 +8,8 @@ const {
   getTranzakPayment,
   verifyTranzakWebhookSignature,
   isTranzakPaymentCompleted,
-  isTranzakPaymentRetryable
+  isTranzakPaymentRetryable,
+  isMatchingTranzakPayment
 } = require('../netlify/functions/_tranzak-client');
 const fs = require('node:fs');
 
@@ -85,6 +86,29 @@ test('Tranzak status and webhook helpers distinguish completed, retryable, and s
   assert.equal(isTranzakPaymentCompleted({ status: 'completed' }), true);
   assert.equal(isTranzakPaymentCompleted({ status: 'processing' }), false);
   assert.equal(isTranzakPaymentRetryable({ status: 'failed' }), true);
+  assert.equal(isTranzakPaymentRetryable({ status: 'cancelled' }), true);
+  const completedPayment = {
+    transaction_id: 'tx-1234',
+    reference: 'VND-order',
+    amount: 1000,
+    currency: 'HTG',
+    payment_method: 'moncash'
+  };
+  assert.equal(isMatchingTranzakPayment(completedPayment, {
+    transactionId: 'tx-1234',
+    reference: 'VND-order',
+    amount: 1000
+  }), true);
+  assert.equal(isMatchingTranzakPayment(completedPayment, {
+    transactionId: 'tx-1234',
+    reference: 'VND-other',
+    amount: 1000
+  }), false);
+  assert.equal(isMatchingTranzakPayment({ ...completedPayment, amount: 999 }, {
+    transactionId: 'tx-1234',
+    reference: 'VND-order',
+    amount: 1000
+  }), false);
 
   const secret = 'whsec_test_secret';
   const rawBody = Buffer.from(JSON.stringify({

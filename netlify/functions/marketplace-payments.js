@@ -143,7 +143,7 @@ exports.handler = async (event) => {
 
     if (action === 'save-payout-settings') {
       const { data: profile } = await supabase.from('profiles').select('role,is_active_seller').eq('id', identity.user.id).maybeSingle();
-      if (profile?.role !== 'seller' || profile.is_active_seller !== true) return respond(403, { error: 'Active supplier account required' }, headers);
+      if (!isActiveSellerProfile(profile)) return respond(403, { error: 'Active supplier account required' }, headers);
       const method = String(body.method || '').toLowerCase();
       if (!['moncash', 'natcash', 'bank'].includes(method)) return respond(400, { error: 'Invalid payout method' }, headers);
       const values = {
@@ -181,7 +181,7 @@ exports.handler = async (event) => {
       let accountType = 'supplier';
       let accountId = identity.user.id;
       let settings;
-      if (profile?.role === 'seller' && profile.is_active_seller === true) {
+      if (isActiveSellerProfile(profile)) {
         const { data } = await supabase.from('supplier_payout_settings').select('*').eq('supplier_id', identity.user.id).maybeSingle();
         settings = data;
       } else if (profile?.role === 'affiliate') {
@@ -288,7 +288,7 @@ async function getRequest(event, headers) {
 
   if (params.view === 'supplier') {
     const { data: profile } = await supabase.from('profiles').select('role,is_active_seller').eq('id', identity.user.id).maybeSingle();
-    if (profile?.role !== 'seller' || profile.is_active_seller !== true) return respond(403, { error: 'Active supplier account required' }, headers);
+    if (!isActiveSellerProfile(profile)) return respond(403, { error: 'Active supplier account required' }, headers);
     const [{ data: balance }, { data: payoutSettings }, { data: payouts }, { data: sales }, { data: paymentSettings, error: paymentSettingsError }] = await Promise.all([
       supabase.from('supplier_balances').select('*').eq('supplier_id', identity.user.id).maybeSingle(),
       supabase.from('supplier_payout_settings').select('method,account_name,account_number').eq('supplier_id', identity.user.id).maybeSingle(),
@@ -403,7 +403,7 @@ async function getRequest(event, headers) {
         .select('application_id,expected_amount,status').eq('status', 'paid')
         .order('created_at').range(offset, end)),
       fetchAllRows((offset, end) => supabase.from('profiles')
-        .select('id,full_name,email,shop_name').or('role.eq.seller,is_active_seller.eq.true')
+        .select('id,full_name,email,shop_name').in('role', ['seller', 'admin']).eq('is_active_seller', true)
         .order('id').range(offset, end)),
       fetchAllRows((offset, end) => supabase.from('affiliates')
         .select('id,user_id,referral_code').order('id').range(offset, end)),
@@ -629,7 +629,7 @@ async function submitDeliveryProof(body, user, headers) {
   const { data: profile, error: profileError } = await supabase.from('profiles')
     .select('role,is_active_seller').eq('id', user.id).maybeSingle();
   if (profileError) throw profileError;
-  if (profile?.role !== 'seller' || profile.is_active_seller !== true) {
+  if (!isActiveSellerProfile(profile)) {
     return respond(403, { error: 'Active supplier account required' }, headers);
   }
 
@@ -963,6 +963,11 @@ async function getIdentity(authorization = '') {
 async function isAdmin(userId) {
   const { data } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();
   return data?.role === 'admin';
+}
+
+function isActiveSellerProfile(profile) {
+  return profile?.is_active_seller === true
+    && (profile.role === 'seller' || profile.role === 'admin');
 }
 
 function respond(statusCode, payload, headers) {

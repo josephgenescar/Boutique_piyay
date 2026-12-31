@@ -1,0 +1,51 @@
+html.motion-enabled .motion-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms ease,
+    transform 620ms cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--motion-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+html.motion-enabled .motion-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  will-change: auto;
+}
+
+.home-hero.motion-ready .home-hero-eyebrow,
+.home-hero.motion-ready h1,
+.home-hero.motion-ready p,
+.home-hero.motion-ready .home-hero-actions {
+  animation: home-copy-enter 620ms both cubic-bezier(.2, .7, .2, 1);
+}
+
+.home-hero.motion-ready h1 { animation-delay: 80ms; }
+.home-hero.motion-ready p { animation-delay: 150ms; }
+.home-hero.motion-ready .home-hero-actions { animation-delay: 220ms; }
+
+.home-hero-actions a:active,
+.btn-add-light:active,
+.cart-checkout-button:active {
+  transform: scale(.98);
+}
+
+@keyframes home-copy-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.motion-enabled .motion-reveal,
+  html.motion-enabled .motion-reveal.is-visible,
+  .home-hero.motion-ready .home-hero-eyebrow,
+  .home-hero.motion-ready h1,
+  .home-hero.motion-ready p,
+  .home-hero.motion-ready .home-hero-actions {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

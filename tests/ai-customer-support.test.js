@@ -26,13 +26,13 @@ test('AI function initializes Supabase Realtime with Node-compatible WebSocket t
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('customer payment guidance uses 4Poch and warns not to pay the seller directly', () => {
+test('customer payment guidance offers Tranzak MonCash and NatCash and warns not to pay the seller directly', () => {
   const creoleReply = getSupportReply('Kijan m peye ak MonCash?', 'ht').toLowerCase();
   const frenchReply = getSupportReply('Comment payer par NatCash ?', 'fr').toLowerCase();
 
-  assert.match(creoleReply, /4poch htg sèlman/);
+  assert.match(creoleReply, /tranzak moncash oswa natcash htg/);
   assert.match(creoleReply, /pa peye vandè a dirèkteman/);
-  assert.match(frenchReply, /propose uniquement 4poch htg/);
+  assert.match(frenchReply, /propose tranzak moncash ou natcash htg/);
   assert.match(frenchReply, /ne payez pas directement le vendeur/);
 });
 
@@ -41,7 +41,7 @@ test('AI prompt file contains the current payment policy and safe-response rules
   assert.match(prompt, /Pa janm di kliyan an peye vandè a dirèkteman/i);
   assert.match(prompt, /Pa voye HTML/i);
   assert.match(prompt, /mande l si li vle achte, vin machann, oswa vin afilye/i);
-  assert.match(prompt, /1,000 HTG yon sèl fwa pa MonCash/i);
+  assert.match(prompt, /frè enskripsyon an se 1,000 HTG yon sèl fwa sou Tranzak/i);
   assert.match(prompt, /enskripsyon an gratis/i);
 });
 
@@ -106,7 +106,7 @@ test('AI endpoint answers payment questions from verified policy without model o
   const result = JSON.parse(response.body);
 
   assert.equal(response.statusCode, 200);
-  assert.match(result.reply, /4Poch HTG sèlman/);
+  assert.match(result.reply, /Tranzak MonCash oswa NatCash HTG/);
   assert.match(result.reply, /Pa peye vandè a dirèkteman/);
   assert.deepEqual(result.products, []);
 });

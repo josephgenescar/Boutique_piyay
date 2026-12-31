@@ -67,7 +67,7 @@ async function updateHeaderAuth() {
                     btnMerchantDash.href = '/dashboard.html';
                     btnMerchantDash.textContent = '📊 Dashboard';
                 }
-                if (navSellLink) navSellLink.style.display = 'none';
+                if (navSellLink) navSellLink.style.display = profile.is_active_seller === true ? 'inline-block' : 'none';
             }
             // Si se yon vandè, montre bouton dashboard la epi lyen "Vann pa w"
             else if (profile && profile.role === 'seller' && profile.is_active_seller === true) {

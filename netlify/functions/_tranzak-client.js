@@ -140,7 +140,24 @@ function isTranzakPaymentCompleted(payment) {
 }
 
 function isTranzakPaymentRetryable(payment) {
-  return String(payment?.status || '').toLowerCase() === 'failed';
+  return ['failed', 'cancelled', 'canceled', 'expired']
+    .includes(String(payment?.status || '').toLowerCase());
+}
+
+function isMatchingTranzakPayment(payment, {
+  transactionId,
+  reference,
+  amount,
+  currency = 'HTG',
+  paymentMethods = ['moncash', 'natcash']
+}) {
+  const paymentAmount = Number(payment?.amount);
+  return String(payment?.transaction_id || '') === String(transactionId)
+    && String(payment?.reference || '') === String(reference)
+    && Number.isFinite(paymentAmount)
+    && Math.round(paymentAmount * 100) === Math.round(Number(amount) * 100)
+    && String(payment?.currency || '').toUpperCase() === String(currency).toUpperCase()
+    && paymentMethods.includes(String(payment?.payment_method || '').toLowerCase());
 }
 
 function verifyTranzakWebhookSignature(rawBody, signature, secret) {
@@ -189,6 +206,7 @@ module.exports = {
   verifyTranzakPayment,
   isTranzakPaymentCompleted,
   isTranzakPaymentRetryable,
+  isMatchingTranzakPayment,
   verifyTranzakWebhookSignature,
   getTranzakErrorMessage
 };

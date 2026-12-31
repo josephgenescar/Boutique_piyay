@@ -8,7 +8,9 @@
     const result = single ? await query.maybeSingle() : await query;
     if (result.error?.code !== 'PGRST205') return result;
 
-    let fallback = client.from('profiles').select(columns).eq('is_active_seller', true);
+    let fallback = client.from('profiles').select(columns)
+      .in('role', ['seller', 'admin'])
+      .eq('is_active_seller', true);
     if (sellerIds.length === 1) fallback = fallback.eq('id', sellerIds[0]);
     else if (sellerIds.length > 1) fallback = fallback.in('id', sellerIds);
     return single ? fallback.maybeSingle() : fallback;
