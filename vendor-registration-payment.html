@@ -16,6 +16,8 @@
     .status { min-height: 48px; margin: 18px 0; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; }
     button, a { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 16px; border: 0; border-radius: 10px; background: #ff4747; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .actions .payment-method-button { gap: 9px; background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+    .payment-method-button img { width: 82px; height: 38px; object-fit: contain; }
     .actions [hidden] { display: none !important; }
     button:disabled { opacity: .6; cursor: wait; }
     a.secondary { background: #e2e8f0; color: #0f172a; }
@@ -34,8 +36,8 @@
     <p id="payment-note"></p>
     <p id="payment-status" class="status" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button id="moncash-button" type="button" hidden></button>
-      <button id="natcash-button" type="button" hidden></button>
+      <button id="moncash-button" class="payment-method-button" type="button" hidden><img src="/assets/images/moncash-logo.png" alt=""><span></span></button>
+      <button id="natcash-button" class="payment-method-button" type="button" hidden><img src="/assets/images/natcash-logo.png" alt=""><span></span></button>
       <button id="verify-button" type="button" hidden></button>
       <a class="secondary" id="home-link" href="/"></a>
     </div>
@@ -71,8 +73,8 @@
         'Sou frè 1,000 HTG la, si yon afilye refere w, li touche 375 HTG (37.5%) apre peman an verifye epi aplikasyon w apwouve; lòt 625 HTG yo ede peye piblisite ak fonksyònman platfòm nan. San referans afilye, pa gen komisyon epi frè a sèvi pou depans platfòm nan. Peman an pa garanti apwobasyon; si yo refize dosye a, y ap ranbouse frè a.',
         'Sur les frais de 1 000 HTG, si un affilié vous a recommandé, il reçoit 375 HTG (37,5 %) après vérification du paiement et approbation de votre dossier; les 625 HTG restants contribuent à la publicité et au fonctionnement de la plateforme. Sans recommandation, aucune commission n’est versée et les frais contribuent aux dépenses de la plateforme. Le paiement ne garantit pas l’approbation; si le dossier est refusé, les frais seront remboursés.'
       );
-      moncashButton.textContent = phrase('Peye ak MonCash', 'Payer avec MonCash');
-      natcashButton.textContent = phrase('Peye ak NatCash', 'Payer avec NatCash');
+      moncashButton.querySelector('span').textContent = phrase('Peye ak MonCash', 'Payer avec MonCash');
+      natcashButton.querySelector('span').textContent = phrase('Peye ak NatCash', 'Payer avec NatCash');
       verifyButton.textContent = phrase('Verifye peman mwen an', 'Vérifier mon paiement');
       document.getElementById('home-link').textContent = phrase('Retounen sou sit la', 'Retour au site');
       if (statusEl.dataset.state === 'ready') statusEl.textContent = readyStatusMessage();

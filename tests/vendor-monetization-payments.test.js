@@ -52,6 +52,10 @@ function createPaymentDb(payment) {
       return {
         select() { return this; },
         eq() { return this; },
+        in() { return this; },
+        then(resolve, reject) {
+          return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+        },
         maybeSingle: async () => ({ data: payment, error: null }),
         update(values) {
           updates.push(values);
@@ -70,6 +74,32 @@ function createPaymentDb(payment) {
     }
   };
   return { db, rpcCalls, updates };
+}
+
+async function verifyTranzakPromotionPayment() {
+  const payment = {
+    id: 'promotion-row',
+    order_id: 'PROMO-test',
+    expected_amount: 500,
+    status: 'pending',
+    payment_provider: 'tranzak',
+    payment_method: 'natcash',
+    provider_transaction_id: 'tranzak_promotion_123',
+    currency: 'HTG'
+  };
+  const state = createPaymentDb(payment);
+  const result = await verifyPayment({
+    orderId: payment.order_id,
+    ownerId: 'seller-id',
+    table: 'product_promotions',
+    ownerColumn: 'seller_id',
+    amount: 500,
+    rpc: 'confirm_product_promotion_payment',
+    providerColumn: 'payment_provider',
+    paymentMethodColumn: 'payment_method',
+    client: state.db
+  });
+  return { result, ...state };
 }
 
 async function verifyFourPochPayment() {
@@ -96,7 +126,7 @@ async function verifyFourPochPayment() {
   return { result, ...state };
 }
 
-test('homepage promotion charges its placement fee through the configured gateway without changing product price', async () => {
+test('homepage promotion creates a Tranzak checkout with the selected payment method', async () => {
   const product = {
     id: '65f4acb6-486a-4ff9-97ce-861393cf9019',
     seller_id: 'seller-id',
@@ -107,39 +137,136 @@ test('homepage promotion charges its placement fee through the configured gatewa
   };
   const { db, inserts, updates } = createPromotionDb(product);
   let chargedAmount;
+  let gatewayRequest;
   const result = await createPromotionPayment('seller-id', {
-    product_id: product.id
+    product_id: product.id,
+    payment_method: 'natcash'
   }, {
     client: db,
-    getFourPochConfig: () => ({}),
-    createFourPoch: async ({ amount }) => {
-      chargedAmount = amount;
+    getTranzakConfig: () => ({ mode: 'live' }),
+    createTranzak: async request => {
+      gatewayRequest = request;
+      chargedAmount = request.amount;
       return {
-        payment_id: '4poch_promotion_123',
-        checkout_url: 'https://4poch.com/gateway/pay/4poch_promotion_123'
+        transaction_id: 'tranzak_promotion_123',
+        payment_url: 'https://checkout.provider.example/pay/promotion'
       };
     }
   });
 
-  assert.equal(result.redirect_url, 'https://4poch.com/gateway/pay/4poch_promotion_123');
+  assert.equal(result.redirect_url, 'https://checkout.provider.example/pay/promotion');
   assert.equal(result.payment_provider, 'tranzak');
+  assert.equal(result.payment_method, 'natcash');
   assert.equal(chargedAmount, 500);
+  assert.equal(gatewayRequest.paymentMethod, 'natcash');
   assert.equal(product.price, 500);
   assert.deepEqual(inserts[0].values, {
     product_id: product.id,
     seller_id: 'seller-id',
     order_id: result.order_id,
     payment_provider: 'tranzak',
+    payment_method: 'natcash',
     expected_amount: 500,
     status: 'creating'
   });
   assert.equal(updates[0].table, 'product_promotions');
-  assert.equal(updates[0].values.provider_transaction_id, '4poch_promotion_123');
+  assert.equal(updates[0].values.provider_transaction_id, 'tranzak_promotion_123');
 
   await assert.rejects(() => createPromotionPayment('seller-id', {
     product_id: product.id,
+    payment_method: 'bitcoin'
+  }, { client: db }), /Choose MonCash or NatCash/);
+  await assert.rejects(() => createPromotionPayment('seller-id', {
+    product_id: product.id,
+    payment_method: 'moncash',
+    payment_provider: 'moncash'
+  }, { client: db }), /must use the Tranzak checkout/);
+});
+
+test('an open promotion payment cannot be switched to another payment method', async () => {
+  const product = {
+    id: '65f4acb6-486a-4ff9-97ce-861393cf9019',
+    seller_id: 'seller-id',
+    stock: 1,
+    is_approved: true,
+    affiliate_enabled: false
+  };
+  const { db, inserts } = createPromotionDb(product, [[], [{
+    id: 'pending-promotion',
+    order_id: 'PROMO-pending',
+    status: 'pending',
+    payment_provider: 'tranzak',
     payment_method: 'moncash'
-  }, { client: db }), /Tranzak checkout/);
+  }]]);
+  await assert.rejects(() => createPromotionPayment('seller-id', {
+    product_id: product.id,
+    payment_method: 'natcash'
+  }, {
+    client: db,
+    getTranzakConfig: () => ({ mode: 'live' })
+  }), /MonCash payment is already open/);
+  assert.equal(inserts.length, 0);
+});
+
+test('promotion verification requires Tranzak completion and the selected payment method', async () => {
+  const originalGet = axios.get;
+  const originalApiKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
+  process.env.TRANZAK_API_KEY = 'tk_test_promotion_verification';
+  process.env.TRANZAK_MODE = 'test';
+  try {
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          transaction_id: 'tranzak_promotion_123',
+          status: 'processing',
+          amount: 500,
+          currency: 'HTG',
+          payment_method: 'natcash'
+        }
+      }
+    });
+    const pending = await verifyTranzakPromotionPayment();
+    assert.equal(pending.result.status, 'pending');
+    assert.equal(pending.rpcCalls.length, 0);
+
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          transaction_id: 'tranzak_promotion_123',
+          status: 'completed',
+          amount: 500,
+          currency: 'HTG',
+          payment_method: 'moncash'
+        }
+      }
+    });
+    await assert.rejects(() => verifyTranzakPromotionPayment(), /does not match/);
+
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          transaction_id: 'tranzak_promotion_123',
+          status: 'completed',
+          amount: 500,
+          currency: 'HTG',
+          payment_method: 'natcash'
+        }
+      }
+    });
+    const paid = await verifyTranzakPromotionPayment();
+    assert.equal(paid.result.status, 'paid');
+    assert.equal(paid.rpcCalls[0].name, 'confirm_product_promotion_payment');
+  } finally {
+    axios.get = originalGet;
+    if (originalApiKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalApiKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
+  }
 });
 
 test('admin-sponsored homepage promotion blocks a seller from opening another promotion payment', async () => {

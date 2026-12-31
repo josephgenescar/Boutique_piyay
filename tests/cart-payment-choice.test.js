@@ -9,7 +9,25 @@ test('cart exposes both Tranzak payment choices and preserves the choice in chec
 
   assert.match(cartModal, /goToCheckout\('moncash'\)/);
   assert.match(cartModal, /goToCheckout\('natcash'\)/);
+  assert.match(cartModal, /assets\/images\/moncash-logo\.png/);
+  assert.match(cartModal, /assets\/images\/natcash-logo\.png/);
   assert.match(cartScript, /payment_method=\$\{encodeURIComponent\(paymentMethod\)\}/);
   assert.match(checkout, /get\('payment_method'\)/);
   assert.match(checkout, /input\[name="payment-method"\]\[value="\$\{requestedMethod\}"\]/);
+  assert.match(checkout, /assets\/images\/moncash-logo\.png/);
+  assert.match(checkout, /assets\/images\/natcash-logo\.png/);
+});
+
+test('seller registration, subscription, and promotion choices use the supplied payment logos', () => {
+  const registration = fs.readFileSync('vendor-registration-payment.html', 'utf8');
+  const dashboard = fs.readFileSync('dashboard.html', 'utf8');
+
+  for (const brand of ['moncash', 'natcash']) {
+    const logo = `assets/images/${brand}-logo.png`;
+    assert.ok(registration.includes(logo));
+    assert.ok(dashboard.includes(logo));
+    assert.ok(fs.existsSync(`assets/images/${brand}-logo.png`));
+  }
+  assert.match(dashboard, /startPaidPromotion\('[^']+', 'moncash', this\)/);
+  assert.match(dashboard, /startPaidPromotion\('[^']+', 'natcash', this\)/);
 });

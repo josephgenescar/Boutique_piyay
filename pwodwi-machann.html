@@ -427,10 +427,12 @@ title: Detay Pwodwi
         }
 
         // Profil machann
+        let sellerProfile = null;
         if (p.seller_id) {
           const { data: prof } = await window.loadPublicSellerProfiles(
             client, 'id,shop_name,is_active_seller,seller_zone,whatsapp,whatsapp_number', p.seller_id
           );
+          sellerProfile = prof;
 
           if (prof) {
             const name = prof.shop_name || "Boutique Piyay";
@@ -467,8 +469,8 @@ title: Detay Pwodwi
         cartButton.onclick = (event) => {
           if (!hasStock) return;
           if (window.orderProduct) {
-            const sellerPhone = (prof?.whatsapp_number || prof?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
-            const sellerName = prof?.shop_name || 'Boutique Piyay';
+            const sellerPhone = (sellerProfile?.whatsapp_number || sellerProfile?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
+            const sellerName = sellerProfile?.shop_name || 'Boutique Piyay';
             window.orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName, 1, event, p.stock);
           }
           else alert("Fonksyon panye pa disponib.");
@@ -476,11 +478,11 @@ title: Detay Pwodwi
         buyButton.onclick = () => {
           if (!hasStock) return;
           if (window.orderProduct) {
-            const sellerPhone = (prof?.whatsapp_number || prof?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
-            const sellerName = prof?.shop_name || 'Boutique Piyay';
+            const sellerPhone = (sellerProfile?.whatsapp_number || sellerProfile?.whatsapp || '50948868964').replace(/[^0-9]/g, '');
+            const sellerName = sellerProfile?.shop_name || 'Boutique Piyay';
             const added = window.orderProduct(p.title, p.price, p.id, p.image_url, p.seller_id, sellerPhone, sellerName);
             if (added && window.openCart) window.openCart();
-          }
+          } else alert("Fonksyon panye pa disponib.");
         };
 
         // Afiche kontni

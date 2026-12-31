@@ -72,24 +72,15 @@ exports.handler = async (event) => {
     });
     if (subscriptionResult === 'processed') return respond(200, { received: true });
 
-    const { data: promotion, error: promotionError } = await supabase
-      .from('product_promotions')
-      .select('id,order_id,status,expected_amount,currency')
-      .eq('provider_transaction_id', transactionId)
-      .maybeSingle();
-    if (promotionError) throw promotionError;
-    if (promotion) {
-      if (failureEvents.includes(eventName)) {
-        await supabase.from('product_promotions')
-          .update({ status: 'failed', updated_at: new Date().toISOString() })
-          .eq('id', promotion.id).eq('status', 'pending');
-      } else if (eventName === 'payment.success') {
-        await supabase.rpc('confirm_product_promotion_payment', {
-          p_order_id: promotion.order_id,
-          p_provider_transaction_id: transactionId
-        });
-      }
-    }
+    const promotionResult = await processVendorPayment({
+      table: 'product_promotions',
+      rpc: 'confirm_product_promotion_payment',
+      transactionId,
+      transaction,
+      eventName: failureEvents.includes(eventName) ? 'payment.failed' : eventName,
+      amount: 500
+    });
+    if (promotionResult === 'processed') return respond(200, { received: true });
 
     const { data: orderPayment, error: orderPaymentError } = await supabase
       .from('marketplace_payments')

@@ -18,10 +18,10 @@
       <p class="cart-payment-prompt">Chwazi metòd peman an pou kontinye nan checkout:</p>
       <div class="cart-payment-options">
         <button class="cart-checkout-button" id="cart-checkout-moncash" type="button" onclick="goToCheckout('moncash')" disabled>
-          MonCash <span aria-hidden="true">→</span>
+          <img src="/assets/images/moncash-logo.png" alt=""><span>MonCash</span><span aria-hidden="true">→</span>
         </button>
         <button class="cart-checkout-button" id="cart-checkout-natcash" type="button" onclick="goToCheckout('natcash')" disabled>
-          NatCash <span aria-hidden="true">→</span>
+          <img src="/assets/images/natcash-logo.png" alt=""><span>NatCash</span><span aria-hidden="true">→</span>
         </button>
       </div>
     </footer>
@@ -64,6 +64,7 @@
   .cart-payment-prompt { margin:0 0 9px; color:#31574f; font-size:13px; font-weight:750; }
   .cart-payment-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .cart-checkout-button { display:flex; justify-content:center; align-items:center; gap:10px; width:100%; min-height:50px; border:0; border-radius:12px; background:linear-gradient(110deg,#176a59,#138266); color:#fff; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 8px 18px rgba(23,106,89,.2); transition:transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .cart-checkout-button img { width:76px; height:34px; object-fit:contain; border-radius:4px; }
   .cart-checkout-button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 12px 24px rgba(23,106,89,.28); background:linear-gradient(110deg,#125847,#0f7058); }
   .cart-checkout-button:focus-visible, .cart-close:focus-visible, .cart-qty-button:focus-visible, .cart-remove-button:focus-visible { outline:3px solid rgba(244,122,60,.55); outline-offset:2px; }
   .cart-checkout-button:disabled { background:#afbfba; box-shadow:none; cursor:not-allowed; }

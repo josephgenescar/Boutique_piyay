@@ -82,7 +82,8 @@ exports.handler = async (event) => {
           ownerColumn: 'seller_id',
           amount: 500,
           rpc: 'confirm_product_promotion_payment',
-          providerColumn: 'payment_provider'
+          providerColumn: 'payment_provider',
+          paymentMethodColumn: 'payment_method'
         });
         break;
       default:
@@ -258,13 +259,14 @@ async function createPromotionPayment(userId, body, {
 } = {}) {
   const productId = String(body.product_id || '');
   const paymentProvider = 'tranzak';
-  const promotionPaymentMethod = ['moncash', 'natcash'].includes(
-    String(body.payment_method || '').toLowerCase()
-  ) ? String(body.payment_method).toLowerCase() : 'moncash';
+  const promotionPaymentMethod = String(body.payment_method || 'moncash').toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
     throw publicError(400, 'Product is invalid.');
   }
-  if (body.payment_method && String(body.payment_method).toLowerCase() !== paymentProvider) {
+  if (!['moncash', 'natcash'].includes(promotionPaymentMethod)) {
+    throw publicError(400, 'Choose MonCash or NatCash for the Tranzak checkout.');
+  }
+  if (body.payment_provider && String(body.payment_provider).toLowerCase() !== paymentProvider) {
     throw publicError(400, 'Product promotions must use the Tranzak checkout.');
   }
   const selectedConfig = getFourPochConfig || getTranzakConfig;
@@ -298,7 +300,7 @@ async function createPromotionPayment(userId, body, {
   if (activeRows?.length) throw publicError(409, 'This product already has an active homepage promotion.');
 
   const { data: openRows, error: openError } = await client.from('product_promotions')
-    .select('id,order_id,status,payment_url,payment_provider,created_at')
+    .select('id,order_id,status,payment_url,payment_provider,payment_method,created_at')
     .eq('product_id', productId).in('status', ['creating', 'pending'])
     .order('created_at', { ascending: false }).limit(1);
   if (openError) throw openError;
@@ -306,12 +308,18 @@ async function createPromotionPayment(userId, body, {
   if (previous && (previous.payment_provider || 'moncash') !== paymentProvider) {
     throw publicError(409, 'A payment is already open with a different provider. Finish or verify it first.');
   }
+  const previousPaymentMethod = String(previous?.payment_method || 'moncash').toLowerCase();
+  if (previous && previousPaymentMethod !== promotionPaymentMethod) {
+    const previousMethodLabel = previousPaymentMethod === 'natcash' ? 'NatCash' : 'MonCash';
+    throw publicError(409, `A ${previousMethodLabel} payment is already open. Finish or verify it before choosing the other method.`);
+  }
   if (previous?.status === 'pending') {
     return {
       status: 'pending',
       order_id: previous.order_id,
       redirect_url: previous.payment_url,
-      payment_provider: previous.payment_provider || 'moncash'
+      payment_provider: previous.payment_provider,
+      payment_method: previous.payment_method || 'moncash'
     };
   }
   if (previous?.status === 'creating'
@@ -331,6 +339,7 @@ async function createPromotionPayment(userId, body, {
       seller_id: userId,
       order_id: orderId,
       payment_provider: paymentProvider,
+      payment_method: promotionPaymentMethod,
       expected_amount: 500,
       status: 'creating'
     })
@@ -376,7 +385,8 @@ async function createPromotionPayment(userId, body, {
       status: 'pending',
       order_id: orderId,
       redirect_url: paymentUrl,
-      payment_provider: paymentProvider
+      payment_provider: paymentProvider,
+      payment_method: promotionPaymentMethod
     };
   } catch (error) {
     const { error: updateError } = await client.from('product_promotions')

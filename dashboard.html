@@ -440,6 +440,8 @@
         .product-monetization input[type="number"] { width: 76px; padding: 5px 7px; border: 1px solid #d5dde7; border-radius: 7px; }
         .product-monetization-actions { display: flex; flex-wrap: wrap; gap: 7px; }
         .product-monetization-actions button { padding: 7px 9px; border: 0; border-radius: 8px; background: #0f172a; color: white; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer; }
+        .product-monetization-actions .payment-method-button { display: inline-flex; align-items: center; gap: 7px; background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+        .payment-method-button img { width: 68px; height: 32px; object-fit: contain; }
         .product-monetization-actions button:disabled { opacity: .5; cursor: not-allowed; }
         .product-promotion-state { margin: 0; color: #13744c; font-size: 10px; font-weight: 800; }
         .seller-subscription-panel { display: none; margin: 0 0 20px; padding: 18px; border: 1px solid #dce5ef; border-radius: 16px; background: linear-gradient(120deg,#f8fafc,#fff); }
@@ -447,6 +449,8 @@
         .seller-subscription-panel p { margin: 0 0 12px; color: #475569; font-size: 13px; }
         .seller-subscription-actions { display: flex; flex-wrap: wrap; gap: 8px; }
         .seller-subscription-actions button { padding: 9px 13px; border: 0; border-radius: 9px; background: #0f172a; color: white; font: inherit; font-weight: 800; cursor: pointer; }
+        .seller-subscription-actions .payment-method-button { display: inline-flex; align-items: center; gap: 9px; background: white; color: #0f172a; border: 1px solid #cbd5e1; }
+        .seller-subscription-actions .payment-method-button img { width: 76px; height: 36px; object-fit: contain; }
         .seller-subscription-actions button[hidden] { display: none; }
         .btn-boost { background: #eff6ff; color: #2563eb; border: 1.5px dashed #3b82f6; }
         .btn-boost:hover { background: #dbeafe; }
@@ -889,8 +893,8 @@
                 <p id="seller-subscription-status" data-i18n="dashboard.subscription_loading">Chargement du statut de l’abonnement...</p>
                 <p data-i18n="dashboard.subscription_terms">Vous bénéficiez de 3 mois d’essai après approbation (les vendeurs déjà actifs obtiennent 3 mois à compter du lancement). Ensuite, le renouvellement volontaire coûte 1 000 HTG par mois. Un délai de grâce de 7 jours s’applique; après ce délai, les produits sont masqués aux clients, mais vous gardez accès au tableau de bord.</p>
                 <div class="seller-subscription-actions">
-                    <button id="seller-subscription-pay-moncash" type="button" hidden onclick="startSubscriptionPayment('moncash')" data-i18n="dashboard.subscription_pay">Payer 1 000 HTG par MonCash via Tranzak</button>
-                    <button id="seller-subscription-pay-natcash" type="button" hidden onclick="startSubscriptionPayment('natcash')" data-i18n="dashboard.subscription_pay_natcash">Payer 1 000 HTG par NatCash via Tranzak</button>
+                    <button id="seller-subscription-pay-moncash" class="payment-method-button" type="button" hidden onclick="startSubscriptionPayment('moncash')"><img src="/assets/images/moncash-logo.png" alt=""><span data-i18n="dashboard.subscription_pay">Payer 1 000 HTG par MonCash via Tranzak</span></button>
+                    <button id="seller-subscription-pay-natcash" class="payment-method-button" type="button" hidden onclick="startSubscriptionPayment('natcash')"><img src="/assets/images/natcash-logo.png" alt=""><span data-i18n="dashboard.subscription_pay_natcash">Payer 1 000 HTG par NatCash via Tranzak</span></button>
                     <button id="seller-subscription-verify" type="button" hidden onclick="verifySubscriptionPayment()" data-i18n="dashboard.verify_payment">Vérifier le paiement</button>
                 </div>
             </section>
@@ -1479,11 +1483,13 @@
         }
     }
 
-    async function startPaidPromotion(productId, button) {
-        button.disabled = true;
+    async function startPaidPromotion(productId, paymentMethod, button) {
+        const paymentButtons = button.parentElement.querySelectorAll('.promotion-payment-button');
+        paymentButtons.forEach(paymentButton => { paymentButton.disabled = true; });
         try {
             const result = await vendorMonetizationRequest('create-promotion-payment', {
-                product_id: productId
+                product_id: productId,
+                payment_method: paymentMethod
             });
             if (result.redirect_url) {
                 sessionStorage.setItem('bp_pending_promotion_order', result.order_id);
@@ -1498,7 +1504,7 @@
         } catch (error) {
             alert(error.message || dashboardText('promotion_payment_create_error', 'Impossible de créer le paiement de la promotion.'));
         } finally {
-            button.disabled = false;
+            paymentButtons.forEach(paymentButton => { paymentButton.disabled = false; });
         }
     }
 
@@ -2126,7 +2132,9 @@
                         <div class="product-promotion-state">${sellerNetPreview}</div>
                         <div class="product-monetization-actions">
                             <button type="button" onclick="saveProductAffiliateSettings('${escapeDashboardHtml(p.id)}')" ${activePromotion || promotionInProgress ? 'disabled' : ''}>${dashboardText('save_affiliate', 'Save affiliate settings')}</button>
-                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `<button type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', this)">${dashboardText('promote_product', 'Feature on home page — 500 HTG / 14 days (Tranzak)')}</button>` : ''}
+                            ${!activePromotion && !promotionInProgress && !p.affiliate_enabled ? `
+                                <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'moncash', this)"><img src="/assets/images/moncash-logo.png" alt=""><span>${dashboardText('promote_moncash', 'Pay 500 HTG with MonCash')}</span></button>
+                                <button class="payment-method-button promotion-payment-button" type="button" onclick="startPaidPromotion('${escapeDashboardHtml(p.id)}', 'natcash', this)"><img src="/assets/images/natcash-logo.png" alt=""><span>${dashboardText('promote_natcash', 'Pay 500 HTG with NatCash')}</span></button>` : ''}
                         </div>
                     </div>
                 </div>`;

@@ -30,7 +30,8 @@ title: Finaliser la Commande - Boutique Piyay
     .payment-card { display: flex; gap: 16px; align-items: flex-start; min-width: 0; padding: 18px; border-radius: 16px; border: 1px solid #dce9e3; background: #fff; transition: transform .2s, border-color .2s, background .2s, box-shadow .2s; }
     .payment-option input { margin-right: 12px; accent-color: #176a59; }
     .payment-option input:checked + .payment-card { border-color: #27866d; background: #f3faf6; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(23,106,89,.08); }
-    .payment-icon { width: 44px; height: 44px; border-radius: 14px; background: #e6f4ed; color: #176a59; display: grid; place-items: center; font-size: 20px; }
+    .payment-icon { width: 84px; height: 48px; display: grid; place-items: center; }
+    .payment-icon img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
     .payment-info { min-width: 0; overflow-wrap: anywhere; }
     .payment-info strong { display: block; margin-bottom: 6px; }
     .payment-info p { margin: 0; line-height: 1.55; }
@@ -132,7 +133,7 @@ title: Finaliser la Commande - Boutique Piyay
               <label class="payment-option">
                 <input type="radio" name="payment-method" value="moncash" checked>
                 <div class="payment-card">
-                  <div class="payment-icon">⚡</div>
+                  <div class="payment-icon"><img src="/assets/images/moncash-logo.png" alt=""></div>
                   <div class="payment-info">
                     <strong data-i18n="pages.checkout.payment_moncash">Tranzak MonCash HTG</strong>
                     <p data-i18n="pages.checkout.payment_moncash_desc">Apre konfimasyon kòmand lan, w ap ale sou paj peman Tranzak la pou peye an goud.</p>
@@ -142,7 +143,7 @@ title: Finaliser la Commande - Boutique Piyay
               <label class="payment-option">
                 <input type="radio" name="payment-method" value="natcash">
                 <div class="payment-card">
-                  <div class="payment-icon">💸</div>
+                  <div class="payment-icon"><img src="/assets/images/natcash-logo.png" alt=""></div>
                   <div class="payment-info">
                     <strong data-i18n="pages.checkout.payment_natcash">Tranzak NatCash HTG</strong>
                     <p data-i18n="pages.checkout.payment_natcash_desc">Peye ak NatCash atravè paj peman Tranzak la.</p>

@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS public.product_promotions (
   order_id text NOT NULL UNIQUE,
   payment_provider text NOT NULL DEFAULT 'moncash'
     CHECK (payment_provider IN ('moncash', '4poch', 'tranzak')),
+  payment_method text NOT NULL DEFAULT 'moncash'
+    CHECK (payment_method IN ('moncash', 'natcash')),
   expected_amount numeric(12,2) NOT NULL DEFAULT 500 CHECK (expected_amount = 500),
   currency text NOT NULL DEFAULT 'HTG' CHECK (currency = 'HTG'),
   original_price numeric(12,2),
@@ -76,6 +78,8 @@ CREATE TABLE IF NOT EXISTS public.product_promotions (
 ALTER TABLE public.product_promotions
   ADD COLUMN IF NOT EXISTS payment_provider text NOT NULL DEFAULT 'moncash';
 ALTER TABLE public.product_promotions
+  ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT 'moncash';
+ALTER TABLE public.product_promotions
   ALTER COLUMN original_price DROP NOT NULL,
   ALTER COLUMN promotional_price DROP NOT NULL;
 DO $$
@@ -88,6 +92,19 @@ BEGIN
     ALTER TABLE public.product_promotions
       ADD CONSTRAINT product_promotions_payment_provider_check
       CHECK (payment_provider IN ('moncash', '4poch', 'tranzak'));
+  END IF;
+END;
+$$;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.product_promotions'::regclass
+      AND conname = 'product_promotions_payment_method_check'
+  ) THEN
+    ALTER TABLE public.product_promotions
+      ADD CONSTRAINT product_promotions_payment_method_check
+      CHECK (payment_method IN ('moncash', 'natcash'));
   END IF;
 END;
 $$;
@@ -431,6 +448,8 @@ BEGIN
   END IF;
   IF promotion_row.status <> 'pending'
     OR promotion_row.expected_amount <> 500
+    OR promotion_row.payment_provider <> 'tranzak'
+    OR promotion_row.payment_method NOT IN ('moncash', 'natcash')
     OR length(trim(COALESCE(p_provider_transaction_id, ''))) < 4 THEN
     RAISE EXCEPTION 'Product promotion payment is invalid';
   END IF;

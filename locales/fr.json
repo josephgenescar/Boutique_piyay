@@ -837,6 +837,8 @@
       "affiliate_rate": "Taux d’affiliation :",
       "save_affiliate": "Enregistrer les paramètres d’affiliation",
       "promote_product": "Mettre en vedette sur l’accueil — 500 HTG / 14 jours (Tranzak)",
+      "promote_moncash": "Payer 500 HTG avec MonCash",
+      "promote_natcash": "Payer 500 HTG avec NatCash",
       "no_products": "Vous n’avez encore publié aucun produit.",
       "publish_product": "➕ Publier un produit",
       "shop_share_message": "Découvrez les produits de {shop} ! {url}",
