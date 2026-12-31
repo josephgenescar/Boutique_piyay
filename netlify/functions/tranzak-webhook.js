@@ -46,6 +46,9 @@ exports.handler = async (event) => {
   if (!['payment.success', 'payment.failed'].includes(eventName)) {
     return respond(400, { error: 'Unsupported Tranzak webhook event' });
   }
+  if (eventName === 'payment.success' && String(transaction.status || '').toLowerCase() !== 'completed') {
+    return respond(400, { error: 'Tranzak success event is not completed' });
+  }
 
   try {
     const { data: promotion, error: promotionError } = await supabase
@@ -53,7 +56,8 @@ exports.handler = async (event) => {
       .select('id,order_id,status,expected_amount,currency')
       .eq('provider_transaction_id', transactionId)
       .maybeSingle();
-    if (!promotionError && promotion) {
+    if (promotionError) throw promotionError;
+    if (promotion) {
       if (eventName === 'payment.failed') {
         await supabase.from('product_promotions')
           .update({ status: 'failed', updated_at: new Date().toISOString() })
@@ -71,8 +75,12 @@ exports.handler = async (event) => {
       .select('order_group_id')
       .eq('provider_transaction_id', transactionId)
       .maybeSingle();
-    if (!orderPaymentError && orderPayment?.order_group_id) {
+    if (orderPaymentError) throw orderPaymentError;
+    if (orderPayment?.order_group_id) {
       if (eventName === 'payment.success') {
+        if (String(transaction.reference || '') !== String(orderPayment.order_group_id)) {
+          return respond(400, { error: 'Tranzak reference does not match the stored order' });
+        }
         await supabase.rpc('confirm_tranzak_marketplace_payment', {
           p_order_group_id: orderPayment.order_group_id,
           p_payment_id: transactionId,

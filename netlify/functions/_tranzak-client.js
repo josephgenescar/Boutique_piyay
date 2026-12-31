@@ -8,10 +8,18 @@ function getTranzakCredentials(env = process.env) {
   if (!apiKey) {
     throw new Error('Fonksyon an pa jwenn kle Tranzak la. Mete TRANZAK_API_KEY nan anviwònman sèvè a.');
   }
-  if (!/^tk_(test|live)_/i.test(apiKey)) {
+  const keyMode = /^tk_(test|live)_/i.exec(apiKey)?.[1]?.toLowerCase();
+  if (!keyMode) {
     throw new Error('Kle Tranzak la pa valab. Sèvi ak yon kle tk_test_ oswa tk_live_.');
   }
-  return { apiKey };
+  const configuredMode = String(env.TRANZAK_MODE || '').trim().toLowerCase();
+  if (!['test', 'live'].includes(configuredMode)) {
+    throw new Error('Mete TRANZAK_MODE sou test oswa live nan anviwònman sèvè a.');
+  }
+  if (configuredMode !== keyMode) {
+    throw new Error('TRANZAK_MODE pa matche ak mòd kle Tranzak la.');
+  }
+  return { apiKey, mode: keyMode };
 }
 
 function getTranzakWebhookSecret(env = process.env) {
@@ -51,6 +59,11 @@ async function createTranzakPayment({
     },
     timeout: 15000
   });
+  if (credentials.mode === 'live' && (response.data?.test_mode === true || response.data?.simulated === true)) {
+    const error = new Error('Tranzak te retounen yon peman simulation pandan mòd live la aktive.');
+    error.publicMessage = true;
+    throw error;
+  }
   if (response.data?.success !== true
     || !response.data?.transaction_id
     || !response.data?.payment_url) {

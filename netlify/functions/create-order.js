@@ -93,6 +93,9 @@ exports.handler = async (event) => {
     return respond(201, { data, payment }, headers);
   } catch (error) {
     console.error('Create marketplace order failed:', error.message);
+    if (error.publicMessage) {
+      return respond(502, { error: error.message }, headers);
+    }
     if (error.response) {
       console.error('Tranzak response body:', JSON.stringify(error.response.data));
       return respond(502, {
@@ -168,12 +171,13 @@ async function getOrCreateTranzakPayment({ order, checkoutReference, customerNam
     throw new Error('Kòmand sa a deja soumèt oswa li pa disponib pou peman ankò.');
   }
 
-  let previousPaymentId = existing.provider_transaction_id;
+  const previousPaymentId = existing.provider_transaction_id;
+  let previousPayment;
   if (previousPaymentId) {
     const isLegacyFourPoch = String(previousPaymentId).startsWith('boutique-piyay-')
       || String(previousPaymentId).startsWith('4poch');
     if (isLegacyFourPoch) {
-      const previousPayment = await getFourPochPayment(previousPaymentId);
+      previousPayment = await getFourPochPayment(previousPaymentId);
       if (isFourPochPaymentCompleted(previousPayment)) {
         const verified = await confirmFourPochMarketplacePayment(
           supabase,
@@ -189,36 +193,37 @@ async function getOrCreateTranzakPayment({ order, checkoutReference, customerNam
         }
       }
       if (!isFourPochPaymentRetryable(previousPayment)) {
-        const checkoutUrl = existing.provider_checkout_url;
-        if (checkoutUrl) {
-          return { provider: '4poch', payment_id: previousPaymentId, checkout_url: checkoutUrl };
-        }
+        throw publicPaymentError(
+          'Gen yon ansyen peman 4Poch ki poko fini pou kòmand sa a. Verifye estati peman sa a anvan ou eseye peye ankò.'
+        );
       }
     } else {
-    const previousPayment = await getTranzakPayment(previousPaymentId);
-    if (isTranzakPaymentCompleted(previousPayment)) {
-      const verified = await confirmTranzakMarketplacePayment(
-        supabase,
-        order.order_group_id,
-        previousPaymentId
-      );
-      if (verified.payment_status === 'paid') {
+      previousPayment = await getTranzakPayment(previousPaymentId);
+      if (isTranzakPaymentCompleted(previousPayment)) {
+        const verified = await confirmTranzakMarketplacePayment(
+          supabase,
+          order.order_group_id,
+          previousPaymentId
+        );
+        if (verified.payment_status === 'paid') {
+          return {
+            provider: 'tranzak',
+            payment_status: 'paid',
+            payment_id: previousPaymentId
+          };
+        }
+      }
+      const isOldSimulatedPayment = getTranzakCredentials().mode === 'live'
+        && (previousPayment.test_mode === true || previousPayment.simulated === true);
+      if (!isOldSimulatedPayment && !isTranzakPaymentRetryable(previousPayment)) {
+        const checkoutUrl = existing.provider_checkout_url || previousPayment.payment_url;
+        if (!checkoutUrl) throw new Error('Tranzak pa retounen lyen checkout pou peman sa a.');
         return {
           provider: 'tranzak',
-          payment_status: 'paid',
-          payment_id: previousPaymentId
+          payment_id: previousPaymentId,
+          checkout_url: checkoutUrl
         };
       }
-      }
-    }
-    if (!isTranzakPaymentRetryable(previousPayment)) {
-      const checkoutUrl = existing.provider_checkout_url || previousPayment.payment_url;
-      if (!checkoutUrl) throw new Error('Tranzak pa retounen lyen checkout pou peman sa a.');
-      return {
-        provider: 'tranzak',
-        payment_id: previousPaymentId,
-        checkout_url: checkoutUrl
-      };
     }
   }
 
@@ -287,6 +292,12 @@ async function getIdentity(authorization = '') {
 
 function respond(statusCode, payload, headers) {
   return { statusCode, headers, body: JSON.stringify(payload) };
+}
+
+function publicPaymentError(message) {
+  const error = new Error(message);
+  error.publicMessage = true;
+  return error;
 }
 
 function normalizeItems(items) {

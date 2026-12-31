@@ -15,20 +15,29 @@ const fs = require('node:fs');
 test('Tranzak requires a server-side test or live API key', () => {
   assert.throws(() => getTranzakCredentials({}), /TRANZAK_API_KEY/);
   assert.throws(() => getTranzakCredentials({ TRANZAK_API_KEY: 'secret' }), /tk_test_|tk_live_/);
+  assert.throws(() => getTranzakCredentials({
+    TRANZAK_API_KEY: 'tk_test_example'
+  }), /TRANZAK_MODE/);
   assert.deepEqual(
-    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_test_example ' }),
-    { apiKey: 'tk_test_example' }
+    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_test_example ', TRANZAK_MODE: 'test' }),
+    { apiKey: 'tk_test_example', mode: 'test' }
   );
   assert.deepEqual(
-    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_live_example ' }),
-    { apiKey: 'tk_live_example' }
+    getTranzakCredentials({ TRANZAK_API_KEY: ' tk_live_example ', TRANZAK_MODE: 'live' }),
+    { apiKey: 'tk_live_example', mode: 'live' }
   );
+  assert.throws(() => getTranzakCredentials({
+    TRANZAK_API_KEY: 'tk_test_example',
+    TRANZAK_MODE: 'live'
+  }), /does not match|pa matche/);
 });
 
 test('Tranzak creates an HTG MonCash payment and stores the transaction reference', async () => {
   const originalPost = axios.post;
   const originalKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
   process.env.TRANZAK_API_KEY = 'tk_test_example';
+  process.env.TRANZAK_MODE = 'test';
   try {
     let requestUrl;
     let requestBody;
@@ -67,6 +76,8 @@ test('Tranzak creates an HTG MonCash payment and stores the transaction referenc
     axios.post = originalPost;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
     else process.env.TRANZAK_API_KEY = originalKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
   }
 });
 
@@ -88,7 +99,9 @@ test('Tranzak status and webhook helpers distinguish completed, retryable, and s
 test('Tranzak rejects payment URLs outside the trusted Tranzak domain', async () => {
   const originalPost = axios.post;
   const originalKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
   process.env.TRANZAK_API_KEY = 'tk_test_example';
+  process.env.TRANZAK_MODE = 'test';
   try {
     axios.post = async () => ({
       status: 201,
@@ -111,13 +124,17 @@ test('Tranzak rejects payment URLs outside the trusted Tranzak domain', async ()
     axios.post = originalPost;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
     else process.env.TRANZAK_API_KEY = originalKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
   }
 });
 
 test('Tranzak NatCash uses the official natcash payment method', async () => {
   const originalPost = axios.post;
   const originalKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
   process.env.TRANZAK_API_KEY = 'tk_test_example';
+  process.env.TRANZAK_MODE = 'test';
   try {
     let requestBody;
     axios.post = async (_url, body) => {
@@ -147,6 +164,43 @@ test('Tranzak NatCash uses the official natcash payment method', async () => {
     axios.post = originalPost;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
     else process.env.TRANZAK_API_KEY = originalKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
+  }
+});
+
+test('Tranzak rejects a simulated checkout when configured for live mode', async () => {
+  const originalPost = axios.post;
+  const originalKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
+  process.env.TRANZAK_API_KEY = 'tk_live_example';
+  process.env.TRANZAK_MODE = 'live';
+  try {
+    axios.post = async () => ({
+      status: 201,
+      data: {
+        success: true,
+        test_mode: true,
+        simulated: true,
+        transaction_id: '17843268616392',
+        status: 'processing',
+        amount: '500.00',
+        currency: 'HTG',
+        payment_url: 'https://tranzak.co/pay/17843268616392'
+      }
+    });
+    await assert.rejects(() => createTranzakPayment({
+      amount: 500,
+      orderId: 'BP-LIVE-GUARD',
+      customerName: 'Test',
+      paymentMethod: 'moncash'
+    }), /peman simulation pandan mòd live la aktive/);
+  } finally {
+    axios.post = originalPost;
+    if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
   }
 });
 

@@ -28,16 +28,16 @@ Before requesting live Tranzak access:
 
 1. Confirm every production test order and payment record is known and intentional. Test/sandbox data is not distinguished reliably from live numeric transaction IDs in existing rows, so do not delete order or ledger records without a specific audit review.
 2. Run `supabase-production-reset-test-notifications.sql` once only when it is time to clear test notification records. The script deletes only test notification types, test event keys, notification delivery logs for those test events, and WhatsApp test-message logs. It does not delete users, sellers, products, real orders, real payments, ledger rows, or push subscriptions.
-3. In Tranzak, keep Test mode for sandbox work. Use `tk_test_...` only in Netlify Test environment variables. No live key should be placed in source code or pasted into chat.
-4. Use the Tranzak dashboard owner approval flow to go live. Configure the public webhook to `https://<production-domain>/.netlify/functions/tranzak-webhook` and the customer return URL to `https://<production-domain>/merci.html`. Set `TRANZAK_API_KEY` plus `TRANZAK_WEBHOOK_SECRET` to live values only after approval.
+3. In Tranzak, keep Test mode for sandbox work. In Netlify Test/preview contexts, set `TRANZAK_MODE=test`, `TRANZAK_API_KEY` to a `tk_test_...` key, and the matching test `TRANZAK_WEBHOOK_SECRET`. No live key should be placed in source code or pasted into chat.
+4. Use the Tranzak dashboard owner approval flow to go live. Configure the public webhook to `https://<production-domain>/.netlify/functions/tranzak-webhook` and the customer return URL to `https://<production-domain>/merci.html`. In Netlify's **Production** context, set `TRANZAK_MODE=live`, the live `TRANZAK_API_KEY`, and the matching live `TRANZAK_WEBHOOK_SECRET`; make sure the variables have the **Functions** scope.
 5. Redeploy Netlify after environment-variable changes. Verify MonCash and NatCash in production with a small real payment, then confirm the webhook, ledger, and order state.
 
 ## Tranzak Payment Deployment
 
 1. Create a test website and API key in the Tranzak developer dashboard. Configure the public webhook URL as `https://<site-domain>/.netlify/functions/tranzak-webhook`.
-2. In Netlify private environment variables, set `TRANZAK_API_KEY` to a `tk_test_...` key and `TRANZAK_WEBHOOK_SECRET` to the test webhook secret. Set `TRANZAK_BASE_URL=https://tranzak.co` only if the project needs an explicit base URL.
+2. In Netlify private environment variables, set `TRANZAK_MODE=test`, `TRANZAK_API_KEY` to a `tk_test_...` key, and `TRANZAK_WEBHOOK_SECRET` to the matching test webhook secret. Set `TRANZAK_BASE_URL=https://tranzak.co` only if the project needs an explicit base URL.
 3. Apply `supabase-migration-tranzak-marketplace-payments.sql` once in Supabase SQL Editor. It creates the Tranzak order-confirmation RPC while preserving existing 4Poch and MonCash compatibility.
-4. Redeploy Netlify after changing private environment variables. Treat a browser redirect as pending; only a signed webhook or a completed Tranzak payment read is proof of payment.
+4. Redeploy Netlify after changing private environment variables. Production must use `TRANZAK_MODE=live`; the function rejects a mode/key-prefix mismatch and simulated responses in live mode. Treat a browser redirect as pending; only a signed webhook or a completed Tranzak payment read is proof of payment.
 
 ## Money Rules
 
