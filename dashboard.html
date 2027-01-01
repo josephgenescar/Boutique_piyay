@@ -1991,7 +1991,7 @@
         const status = document.getElementById('notifications-status');
         try {
             const { data, error } = await supD.from('notifications')
-                .update({ is_read: true })
+                .update({ is_read: true, read: true, read_at: new Date().toISOString() })
                 .eq('id', notificationId)
                 .eq('seller_id', currentUser.id)
                 .eq('is_read', false)
@@ -2000,6 +2000,7 @@
             if (error) throw error;
             const refreshed = await loadNotifications();
             if (refreshed) {
+                await window.PiyayNotifications?.refresh?.();
                 status.textContent = data ? dashboardText('notification_marked_read', 'Notification marked as read.') : dashboardText('notification_already_read', 'This notification was already marked as read.');
                 status.dataset.state = 'success';
             }
@@ -2018,12 +2019,13 @@
         status.dataset.state = '';
         try {
             const { error } = await supD.from('notifications')
-                .update({ is_read: true })
+                .update({ is_read: true, read: true, read_at: new Date().toISOString() })
                 .eq('seller_id', currentUser.id)
-                .eq('is_read', false);
+                .or('is_read.eq.false,read.eq.false');
             if (error) throw error;
             const refreshed = await loadNotifications();
             if (refreshed) {
+                await window.PiyayNotifications?.refresh?.();
                 status.textContent = dashboardText('all_notifications_read', 'All notifications have been marked as read.');
                 status.dataset.state = 'success';
             }

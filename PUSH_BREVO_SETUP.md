@@ -10,7 +10,7 @@
 
 Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak iOS/iPadOS 16.4 oswa pi resan. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a. Chak telefòn/navigatè se yon abònman apa: konekte sou chak aparèy, aktive Push sou aparèy sa a, epi aksepte pèmisyon notifikasyon an. Lè plizyè aparèy sou menm kont lan abòne, sèvè a voye push sou yo tout. Sistèm operasyon an dwe pèmèt son pou notifikasyon sit la/PWA a.
 
-Bouton flòtan **Aktive notifikasyon yo** parèt sou paj sit la pou aparèy ki poko aktive push, epi li disparèt sou aparèy ki deja abòne. Klike bouton an kòmanse enskripsyon push la epi sove preferans lan pou kont konekte a. Si vizitè a poko konekte, sit la mennen l sou login anvan; apre sa li dwe peze bouton an pou konfime pèmisyon navigatè a. Mesaj Byenveni a parèt yon sèl fwa pa sesyon, nan tèt paj la, epi li tann lòt bann oswa ti mesaj yo fini anvan li parèt.
+Bouton flòtan **Aktive notifikasyon yo** parèt nan pati anlè paj sit la pou aparèy ki poko aktive push, epi li disparèt sou aparèy ki deja abòne. Nenpòt vizitè ka aktive l san li pa konekte. Vizitè ki pa konekte yo resevwa sèlman anons piblik, tankou nouvo pwodwi; avi prive sou kòmand, peman oswa kont rete pou moun ki konekte ak kont ki konsène a. Lè yon moun konekte, abònman aparèy li a mare ak kont li pou avi prive yo ka rive jwenn li. Pa gen nouvo migrasyon SQL ki nesesè pou abònman vizitè yo: kolòn `push_subscriptions.user_id` la deja pèmèt valè `NULL`. Mesaj Byenveni a parèt yon sèl fwa pa sesyon, nan tèt paj la, epi li tann lòt bann oswa ti mesaj yo fini anvan li parèt.
 
 ## Etap pou mete push an fonksyon
 
@@ -70,7 +70,7 @@ Migrasyon `supabase-migration-order-notification-dedup.sql` la fè yon sèl kont
 4. Kreye yon pè kle VAPID yon sèl fwa avèk `npx web-push generate-vapid-keys`; mete yo nan Netlify Environment Variables kòm `VAPID_PUBLIC_KEY` ak `VAPID_PRIVATE_KEY`. Pa mete kle prive a nan kòd, nan navigatè, oswa nan Git.
 5. Mete `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_ORIGIN`, ak `INTERNAL_SECRET` nan Netlify. `INTERNAL_SECRET` dwe menm ak `INTERNAL_NOTIFICATION_SECRET` nan Supabase Edge Function Secrets. `SITE_ORIGIN` dwe gen domèn sit la ap sèvi a; si gen plizyè domèn, separe yo ak vigil. Kenbe tout kle yo sekrè.
 6. Pibliye fonksyon Netlify yo ak aplikasyon an.
-7. Sou telefòn oswa navigatè a, louvri sit la, konekte nan kont ki dwe resevwa avi yo, ouvri paramèt klòch la, epi aksepte notifikasyon push yo. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
+7. Sou telefòn oswa navigatè a, louvri sit la epi peze bouton flòtan ki anlè a pou aksepte notifikasyon push yo; vizitè ka fè sa san kont. Konekte sou aparèy la si ou vle resevwa avi prive ki asosye ak kont ou. Administratè a ka teste diferan gwoup nan **Admin → Voye Alèt Push**.
 
 Nan paramèt klòch admin nan, peze **Envoyer une notification test** pou voye yon vrè push depi sèvè Netlify a bay tout aparèy admin sa a ki abòne. Yon rezilta pozitif vle di founisè push la aksepte demann nan; sa pa pwouve telefòn nan montre li oswa jwe son. Tès notifikasyon lokal yo pa sèvi kòm verifikasyon pou push sèvè a ankò. Push travay sèlman apre fonksyon yo, kle VAPID yo, migrasyon SQL yo ak abònman aparèy la fin aktive. Livrezon push evènman baz done yo pase nan fonksyon pwograme a, ki kouri chak 2 minit; se pa yon garanti livrezon imedya pandan paj la fèmen.
 
@@ -104,7 +104,7 @@ $$;
 
 Badge la ta dwe parèt lè paj la louvri; push ak imel ka pran jiska de minit. Tcheke `notification_delivery_logs` ak log Netlify `notification-delivery-scheduled` pou erè yo.
 
-Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Pou alèt otomatik, evènman prive yo ale sèlman bay kont ki konsène yo ak administratè ki bezwen swiv peman/aplikasyon yo; nouvo pwodwi piblik ale bay tout aparèy ki abòne epi ki kite push aktive. Chak moun dwe aktive push sou chak telefòn/navigatè li vle itilize.
+Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Pou alèt otomatik, evènman prive yo ale sèlman bay kont ki konsène yo ak administratè ki bezwen swiv peman/aplikasyon yo; nouvo pwodwi piblik ale bay tout aparèy ki abòne epi ki kite push aktive, sa gen ladan vizitè yo. Chak moun dwe aktive push sou chak telefòn/navigatè li vle itilize.
 
 ## Lòt fonksyon Brevo
 

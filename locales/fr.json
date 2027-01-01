@@ -950,6 +950,7 @@
       "notification": "Notification",
       "general": "Général",
       "mark_read": "Marquer comme lu",
+      "mark_all_error": "Impossible de marquer toutes les notifications comme lues. Veuillez réessayer.",
       "activate_sound_first": "Activez le son avant de le tester.",
       "sound_test_complete": "Test sonore terminé.",
       "sound_activation_failed": "Le navigateur n’a pas pu activer le son. Cliquez à nouveau sur le bouton.",
@@ -995,7 +996,7 @@
       "test_error": "Impossible d’envoyer la notification de test.",
       "prompt_title": "Activer les notifications",
       "close": "Fermer",
-      "prompt_description": "Recevez des alertes sur les commandes, paiements, le compte et les nouveaux produits. Le son push dépend des réglages de votre téléphone.",
+      "prompt_description": "Recevez les alertes publiques sur les nouveaux produits et le site; connectez-vous pour les alertes de votre compte.",
       "activate_now": "Activer les notifications"
     },
     "product_publish": {

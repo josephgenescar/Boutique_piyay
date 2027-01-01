@@ -53,15 +53,18 @@ exports.handler = async (event) => {
     return respond(400, { error: "Push subscription is too large" }, headers);
   }
 
+  const token = (event.headers.authorization || event.headers.Authorization || "")
+    .replace(/^Bearer\s+/i, "").trim();
+  let userId = null;
+  if (event.httpMethod === "POST" && token) {
+    const { data, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !data?.user) return respond(401, { error: "Invalid login session" }, headers);
+    userId = data.user.id;
+  }
+
   if (event.httpMethod === "DELETE") {
-    const token = (event.headers.authorization || event.headers.Authorization || "")
-      .replace(/^Bearer\s+/i, "").trim();
-    if (!token) return respond(401, { error: "Login required" }, headers);
-    const { data: userData, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !userData?.user) return respond(401, { error: "Invalid login session" }, headers);
     const { error } = await supabase.from("push_subscriptions")
       .delete()
-      .eq("user_id", userData.user.id)
       .eq("endpoint", endpoint)
       .eq("p256dh", keys.p256dh)
       .eq("auth", keys.auth);
@@ -71,13 +74,6 @@ exports.handler = async (event) => {
     }
     return respond(200, { removed: true }, headers);
   }
-
-  const token = (event.headers.authorization || event.headers.Authorization || "")
-    .replace(/^Bearer\s+/i, "").trim();
-  if (!token) return respond(401, { error: "Login required" }, headers);
-  const { data, error: authError } = await supabase.auth.getUser(token);
-  if (authError || !data?.user) return respond(401, { error: "Invalid login session" }, headers);
-  const userId = data.user.id;
 
   const { error } = await supabase.from("push_subscriptions").upsert({
     endpoint,

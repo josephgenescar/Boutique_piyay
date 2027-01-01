@@ -138,7 +138,105 @@ test('floating push activation is available until the device is subscribed', () 
   assert.match(pushClient, /id = "piyay-push-floating"/);
   assert.match(pushClient, /togglePushNotifications\(true\)/);
   assert.match(pushClient, /active \|\| Notification\.permission === "denied"/);
+  assert.match(pushClient, /top: 150px/);
+  assert.match(pushClient, /if \(subscription\) await savePushSubscription\(subscription\)/);
+  assert.doesNotMatch(pushClient, /activationOnly && !pushUserSignedIn/);
+  assert.doesNotMatch(pushClient, /window\.location\.href = `\/login\.html\?redirect=/);
   assert.doesNotMatch(pushClient, /piyay_push_prompt_dismissed_until/);
+});
+
+test('push registration supports guest opt-in and unsubscribe while validating supplied sessions', async () => {
+  const registrationPath = path.resolve(__dirname, '../netlify/functions/push-registration.js');
+  const registrationSource = fs.readFileSync(registrationPath, 'utf8');
+  let savedSubscription;
+  let authCalls = 0;
+  const deleteFilters = [];
+  const fakeSupabase = {
+    auth: {
+      async getUser(token) {
+        authCalls += 1;
+        return token === 'valid-token'
+          ? { data: { user: { id: 'account-1' } }, error: null }
+          : { data: { user: null }, error: new Error('Invalid token') };
+      },
+    },
+    from(tableName) {
+      assert.equal(tableName, 'push_subscriptions');
+      return {
+        async upsert(subscription) {
+          savedSubscription = subscription;
+          return { error: null };
+        },
+        delete() {
+          const query = {
+            eq(column, value) {
+              deleteFilters.push([column, value]);
+              return query;
+            },
+            then(resolve, reject) {
+              return Promise.resolve({ error: null }).then(resolve, reject);
+            },
+          };
+          return query;
+        },
+      };
+    },
+  };
+  const moduleExports = {};
+  vm.runInNewContext(registrationSource, {
+    exports: moduleExports,
+    require: (name) => {
+      if (name === '@supabase/supabase-js') return { createClient: () => fakeSupabase };
+      if (name === 'ws') return {};
+      throw new Error(`Unexpected dependency: ${name}`);
+    },
+    process: { env: { SUPABASE_SERVICE_ROLE_KEY: 'service-key', SITE_ORIGIN: siteOrigin } },
+    URL,
+    console,
+    Date,
+  });
+
+  const baseEvent = {
+    headers: { origin: siteOrigin },
+    body: JSON.stringify({
+      subscription: {
+        endpoint: 'https://push.example.test/device',
+        keys: { p256dh: 'public-key', auth: 'auth-key' },
+      },
+    }),
+  };
+  const guestResponse = await moduleExports.handler({ ...baseEvent, httpMethod: 'POST' });
+  assert.equal(guestResponse.statusCode, 200);
+  assert.equal(savedSubscription.user_id, null);
+  assert.equal(authCalls, 0);
+
+  const accountResponse = await moduleExports.handler({
+    ...baseEvent,
+    httpMethod: 'POST',
+    headers: { ...baseEvent.headers, authorization: 'Bearer valid-token' },
+  });
+  assert.equal(accountResponse.statusCode, 200);
+  assert.equal(savedSubscription.user_id, 'account-1');
+  assert.equal(authCalls, 1);
+
+  const invalidSessionResponse = await moduleExports.handler({
+    ...baseEvent,
+    httpMethod: 'POST',
+    headers: { ...baseEvent.headers, authorization: 'Bearer invalid-token' },
+  });
+  assert.equal(invalidSessionResponse.statusCode, 401);
+
+  const guestDeleteResponse = await moduleExports.handler({
+    ...baseEvent,
+    httpMethod: 'DELETE',
+    headers: { ...baseEvent.headers, authorization: 'Bearer invalid-token' },
+  });
+  assert.equal(guestDeleteResponse.statusCode, 200);
+  assert.deepEqual(deleteFilters, [
+    ['endpoint', 'https://push.example.test/device'],
+    ['p256dh', 'public-key'],
+    ['auth', 'auth-key'],
+  ]);
 });
 
 test('welcome toast appears once per session and waits for other prompts or toasts', () => {

@@ -38,6 +38,7 @@
       .notification-panel-header strong{font-size:16px}.notification-panel-actions{display:flex;gap:8px}
       .notification-panel button{border:0;cursor:pointer;font-weight:800}
       .notification-settings-button,.notification-mark-all{background:#f1f5f9;color:#334155;border-radius:999px;padding:8px 10px;font-size:11px}
+      .notification-action-status{padding:0 16px;color:#b42338;font-size:12px}.notification-action-status:empty{display:none}
       .notification-list{overflow-y:auto;max-height:430px}
       .notification-item-center{display:grid;grid-template-columns:42px 1fr auto;gap:10px;padding:12px 14px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:inherit;background:#fff}
       .notification-item-center.unread{background:#eff6ff}.notification-icon-center{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#fff3f3;font-size:20px}
@@ -80,6 +81,7 @@
           <button type="button" class="notification-mark-all" id="notification-mark-all" data-i18n="notifications_center.mark_all">Mark all read</button>
         </div>
       </div>
+      <div id="notification-action-status" class="notification-action-status" role="status" aria-live="polite"></div>
       <div class="notification-list" id="notification-list"></div>
       <button type="button" class="notification-load-more" id="notification-load-more" hidden data-i18n="notifications_center.load_older">Load older notifications</button>
       <div class="notification-settings" id="notification-settings">
@@ -277,6 +279,8 @@
       badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
       badge.style.display = unreadCount ? "flex" : "none";
     }
+    const markAllButton = document.getElementById("notification-mark-all");
+    if (markAllButton) markAllButton.disabled = unreadCount === 0;
     const list = document.getElementById("notification-list");
     if (!list) return;
     if (!notifications.length) {
@@ -381,14 +385,23 @@
   }
 
   async function markAllRead() {
-    const { error } = await client.rpc("mark_all_notifications_read");
-    if (error) {
+    const button = document.getElementById("notification-mark-all");
+    const status = document.getElementById("notification-action-status");
+    if (button) button.disabled = true;
+    if (status) status.textContent = "";
+    try {
+      const { error } = await client.from("notifications")
+        .update({ is_read: true, read: true, read_at: new Date().toISOString() })
+        .or(`user_id.eq.${user.id},seller_id.eq.${user.id}`)
+        .eq("is_read", false)
+        .eq("read", false);
+      if (error) throw error;
+      await loadNotifications(true);
+    } catch (error) {
       console.error("Could not mark all notifications as read:", error);
-      return;
+      if (status) status.textContent = t("mark_all_error", "Could not mark all notifications as read. Please try again.");
+      if (button) button.disabled = false;
     }
-    unreadCount = 0;
-    notifications = notifications.map((item) => ({ ...item, is_read: true, read: true }));
-    render();
   }
 
   async function toggleSound() {

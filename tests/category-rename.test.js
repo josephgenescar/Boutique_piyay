@@ -24,6 +24,10 @@ test('perfume category is consistent across product forms, catalog, and translat
 
 test('category migration moves existing flower-category products to perfume', () => {
   const migration = read('supabase-migration-rename-fleurs-to-parfum.sql');
+  assert.match(migration, /pg_get_expr\(constraint_row\.conbin, constraint_row\.conrelid\)/);
+  assert.match(migration, /regexp_replace\([\s\S]*'''fleurs''',[\s\S]*'''parfum'''/);
+  assert.match(migration, /DROP CONSTRAINT user_products_category_check/);
+  assert.match(migration, /ADD CONSTRAINT user_products_category_check CHECK/);
   assert.match(migration, /UPDATE public\.user_products/);
   assert.match(migration, /SET category = 'parfum'/);
   assert.match(migration, /lower\(btrim\(category\)\) = 'fleurs'/);

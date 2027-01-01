@@ -4,7 +4,6 @@ const PUSH_TEST_URL = "/.netlify/functions/admin-test-push";
 const PUSH_SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
 const PUSH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJsZXR5ZmVyZmpweG1zdG9odmdjaiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzc0MjI3MDAyLCJleHAiOjIwODk4MDMwMDJ9.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
 let fallbackPushClient = null;
-let pushUserSignedIn = false;
 const pushText = (key, fallback, values = {}) => {
   const message = window.t ? window.t(`notifications_center.${key}`, fallback) : fallback;
   return Object.entries(values).reduce(
@@ -48,7 +47,7 @@ function ensureFloatingPushButton() {
   style.textContent = `
     #piyay-push-floating[hidden] { display: none !important; }
     #piyay-push-floating {
-      position: fixed; left: 16px; bottom: 18px; z-index: 9996;
+      position: fixed; right: 16px; top: 150px; z-index: 9996;
       width: min(290px, calc(100vw - 104px));
     }
     #piyay-push-enable {
@@ -76,7 +75,7 @@ function ensureFloatingPushButton() {
     }
     #piyay-push-floating-status:empty { display: none; }
     @media (max-width: 480px) {
-      #piyay-push-floating { left: 10px; bottom: 12px; width: min(270px, calc(100vw - 96px)); }
+      #piyay-push-floating { right: 10px; top: 150px; width: min(270px, calc(100vw - 20px)); }
       #piyay-push-enable { min-height: 54px; gap: 8px; padding: 8px 10px; }
       .piyay-push-floating-icon { width: 34px; height: 34px; flex-basis: 34px; }
       .piyay-push-floating-copy strong { font-size: 12px; }
@@ -98,7 +97,7 @@ function ensureFloatingPushButton() {
       <span class="piyay-push-floating-icon" aria-hidden="true">🔔</span>
       <span class="piyay-push-floating-copy">
         <strong data-i18n="notifications_center.activate_now">${pushText("activate_now", "Aktive notifikasyon yo")}</strong>
-        <small data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Resevwa nouvèl sou kòmand, peman ak pwodwi.")}</small>
+        <small data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Resevwa alèt piblik sou nouvo pwodwi ak nouvèl sit la; konekte pou alèt sou kont ou.")}</small>
       </span>
     </button>
   `;
@@ -109,11 +108,13 @@ function ensureFloatingPushButton() {
 }
 
 async function savePushSubscription(subscription, method = "POST") {
-  const client = getPushClient();
-  const { data, error } = client?.auth ? await client.auth.getSession() : { data: null, error: null };
-  if (error) throw error;
-
-  const token = data?.session?.access_token;
+  let token;
+  if (method !== "DELETE") {
+    const client = getPushClient();
+    const { data, error } = client?.auth ? await client.auth.getSession() : { data: null, error: null };
+    if (error) throw error;
+    token = data?.session?.access_token;
+  }
   const response = await fetch(PUSH_REGISTRATION_URL, {
     method,
     headers: {
@@ -153,7 +154,7 @@ async function refreshPushButton() {
     const title = floatingButton.querySelector("strong");
     const description = floatingButton.querySelector("small");
     if (title) title.textContent = pushText("activate_now", "Aktive notifikasyon yo");
-    if (description) description.textContent = pushText("prompt_description", "Resevwa nouvèl sou kòmand, peman ak pwodwi.");
+    if (description) description.textContent = pushText("prompt_description", "Resevwa alèt piblik sou nouvo pwodwi ak nouvèl sit la; konekte pou alèt sou kont ou.");
   }
 
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
@@ -179,11 +180,10 @@ async function refreshPushButton() {
       : { data: null, error: null };
     if (sessionError) throw sessionError;
     signedIn = Boolean(sessionData?.session);
-    pushUserSignedIn = signedIn;
     const registration = await getPushRegistration();
     const subscription = await registration.pushManager.getSubscription();
-    if (subscription && signedIn) await savePushSubscription(subscription);
-    const active = Boolean(subscription && signedIn);
+    if (subscription) await savePushSubscription(subscription);
+    const active = Boolean(subscription);
     if (button) {
       button.hidden = !signedIn;
       button.setAttribute("aria-pressed", String(active));
@@ -226,11 +226,6 @@ async function refreshPushButton() {
 async function togglePushNotifications(activationOnly = false) {
   const button = document.getElementById(activationOnly ? "piyay-push-enable" : "notif-bell-btn");
   if (!button || button.disabled) return;
-  if (activationOnly && !pushUserSignedIn) {
-    const redirect = window.location.pathname + window.location.search;
-    window.location.href = `/login.html?redirect=${encodeURIComponent(redirect)}`;
-    return;
-  }
   button.disabled = true;
   setPushStatus("");
   try {
@@ -250,25 +245,24 @@ async function togglePushNotifications(activationOnly = false) {
       ? Notification.requestPermission()
       : Promise.resolve(Notification.permission);
     const client = getPushClient();
-    const { data: sessionData } = client?.auth
+    const { data: sessionData, error: sessionError } = client?.auth
       ? await client.auth.getSession()
-      : { data: null };
-    if (!sessionData?.session) {
-      const redirect = window.location.pathname + window.location.search;
-      window.location.href = `/login.html?redirect=${encodeURIComponent(redirect)}`;
-      return;
-    }
+      : { data: null, error: null };
+    if (sessionError) throw sessionError;
+    const userId = sessionData?.session?.user?.id;
 
     const registration = await registrationPromise;
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
       if (activationOnly) {
-        const { error: preferenceError } = await client.from("notification_preferences").upsert({
-          user_id: sessionData.session.user.id,
-          push_enabled: true,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "user_id" });
-        if (preferenceError) throw preferenceError;
+        if (userId) {
+          const { error: preferenceError } = await client.from("notification_preferences").upsert({
+            user_id: userId,
+            push_enabled: true,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: "user_id" });
+          if (preferenceError) throw preferenceError;
+        }
         await savePushSubscription(existing);
         setPushStatus(pushText("push_enabled_device", "Notifications are on for this device."));
         return;
@@ -295,12 +289,14 @@ async function togglePushNotifications(activationOnly = false) {
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(publicKey),
     });
-    const { error: preferenceError } = await client.from("notification_preferences").upsert({
-      user_id: sessionData.session.user.id,
-      push_enabled: true,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
-    if (preferenceError) throw preferenceError;
+    if (userId) {
+      const { error: preferenceError } = await client.from("notification_preferences").upsert({
+        user_id: userId,
+        push_enabled: true,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (preferenceError) throw preferenceError;
+    }
     await savePushSubscription(subscription);
     setPushStatus(pushText("push_enabled_device", "Notifications are on for this device."));
   } catch (error) {
@@ -370,7 +366,6 @@ window.addEventListener("load", () => {
   const auth = getPushClient()?.auth;
   auth?.onAuthStateChange((event, session) => {
     window.setTimeout(() => {
-      pushUserSignedIn = Boolean(session);
       if (event === "SIGNED_IN" && session) {
         syncPushSubscription().catch((error) => {
           console.warn("Could not sync push subscription with the current account:", error);

@@ -950,6 +950,7 @@
       "notification": "Notifikasyon",
       "general": "Jeneral",
       "mark_read": "Make kòm li",
+      "mark_all_error": "Nou pa t kapab make tout notifikasyon yo kòm li. Tanpri eseye ankò.",
       "activate_sound_first": "Aktive son an anvan ou teste li.",
       "sound_test_complete": "Tès son an fini.",
       "sound_activation_failed": "Navigatè a pa t kapab aktive son an. Klike bouton an ankò.",
@@ -995,7 +996,7 @@
       "test_error": "Nou pa t kapab voye notifikasyon tès la.",
       "prompt_title": "Aktive notifikasyon yo",
       "close": "Fèmen",
-      "prompt_description": "Resevwa alèt sou kòmand, peman, kont ou ak nouvo pwodwi. Son push la depann de paramèt telefòn ou.",
+      "prompt_description": "Resevwa alèt piblik sou nouvo pwodwi ak nouvèl sit la; konekte pou alèt sou kont ou.",
       "activate_now": "Aktive notifikasyon yo"
     },
     "product_publish": {
