@@ -612,6 +612,7 @@
       "vendor_fee": "Frè enskripsyon machann nan se 1,000 HTG, yon sèl fwa, sou Tranzak kote ou chwazi MonCash oswa NatCash. Apre peman an verifye ak aplikasyon an apwouve, nouvo machann jwenn 3 mwa esè. Apre sa, renouvèlman an se 1,000 HTG pa mwa sou Tranzak; gen 7 jou gras. Si yon afilye refere w, li touche 375 HTG sou premye enskripsyon an apwouve epi 10% nan chak renouvèlman verifye. Peman an pa garanti apwobasyon; yo ranbouse frè a si yo refize dosye a.",
       "seller_submit": "Kontinye pou peye 1,000 HTG",
       "affiliate_submit": "Kreye kont afilye mwen",
+      "affiliate_note": "Enskripsyon afilye a pa bezwen apwobasyon administratè. Verifye imèl ou si sit la mande w fè sa. Yon kont afilye pa ka gen boutik.",
       "already_have_account": "Ou deja gen yon kont ?",
       "login": "Konekte isit la →"
     },
@@ -994,7 +995,7 @@
       "test_error": "Nou pa t kapab voye notifikasyon tès la.",
       "prompt_title": "Aktive notifikasyon yo",
       "close": "Fèmen",
-      "prompt_description": "Resevwa nouvèl sou kòmand ak kont ou. Son push la depann de paramèt telefòn ou.",
+      "prompt_description": "Resevwa alèt sou kòmand, peman, kont ou ak nouvo pwodwi. Son push la depann de paramèt telefòn ou.",
       "activate_now": "Aktive notifikasyon yo"
     },
     "product_publish": {
@@ -1018,7 +1019,7 @@
       "category_home": "🏠 Kay ak biwo",
       "category_beauty": "💄 Bote ak pwodui kosmetik",
       "category_grocery": "🛒 Episri ak makèt",
-      "category_flowers": "💐 Flè",
+      "category_perfumes": "🧴 Pafen",
       "category_crafts": "🎨 Pwodui atizanal",
       "description": "Deskripsyon",
       "description_placeholder": "Bay detay sou pwodwi a...",

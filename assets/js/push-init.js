@@ -4,6 +4,7 @@ const PUSH_TEST_URL = "/.netlify/functions/admin-test-push";
 const PUSH_SUPABASE_URL = "https://letyferfjpxmstohvgcj.supabase.co";
 const PUSH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJsZXR5ZmVyZmpweG1zdG9odmdjaiIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzc0MjI3MDAyLCJleHAiOjIwODk4MDMwMDJ9.Y5BVX8ewoEyiVfyy5AZRNXdn-phbhBWqwfYuWmSBjKg";
 let fallbackPushClient = null;
+let pushUserSignedIn = false;
 const pushText = (key, fallback, values = {}) => {
   const message = window.t ? window.t(`notifications_center.${key}`, fallback) : fallback;
   return Object.entries(values).reduce(
@@ -33,6 +34,78 @@ function setPushStatus(message) {
     const status = document.getElementById(id);
     if (status) status.textContent = message;
   }
+}
+
+function setFloatingPushStatus(message) {
+  const floatingStatus = document.getElementById("piyay-push-floating-status");
+  if (floatingStatus) floatingStatus.textContent = message;
+}
+
+function ensureFloatingPushButton() {
+  if (document.getElementById("piyay-push-floating")) return;
+  const style = document.createElement("style");
+  style.id = "piyay-push-floating-styles";
+  style.textContent = `
+    #piyay-push-floating[hidden] { display: none !important; }
+    #piyay-push-floating {
+      position: fixed; left: 16px; bottom: 18px; z-index: 9996;
+      width: min(290px, calc(100vw - 104px));
+    }
+    #piyay-push-enable {
+      display: flex; width: 100%; align-items: center; gap: 11px;
+      min-height: 58px; padding: 10px 15px; border: 0; border-radius: 16px;
+      background: linear-gradient(120deg, #f04438, #d92d20); color: #fff;
+      box-shadow: 0 8px 26px rgba(127, 29, 29, .28);
+      cursor: pointer; text-align: left; font: inherit;
+    }
+    #piyay-push-enable:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    #piyay-push-enable:focus-visible { outline: 3px solid #0f172a; outline-offset: 3px; }
+    #piyay-push-enable:disabled { cursor: wait; opacity: .75; }
+    .piyay-push-floating-icon {
+      display: grid; width: 38px; height: 38px; flex: 0 0 38px;
+      place-items: center; border-radius: 12px; background: rgba(255,255,255,.18);
+      font-size: 21px;
+    }
+    .piyay-push-floating-copy { display: grid; gap: 2px; min-width: 0; }
+    .piyay-push-floating-copy strong { font-size: 13px; line-height: 1.2; }
+    .piyay-push-floating-copy small { font-size: 10px; line-height: 1.3; opacity: .9; }
+    #piyay-push-floating-status {
+      display: block; margin: 0 8px 6px; padding: 7px 10px;
+      border-radius: 9px; background: #fff; color: #334155;
+      box-shadow: 0 3px 12px rgba(15,23,42,.16); font-size: 11px; line-height: 1.35;
+    }
+    #piyay-push-floating-status:empty { display: none; }
+    @media (max-width: 480px) {
+      #piyay-push-floating { left: 10px; bottom: 12px; width: min(270px, calc(100vw - 96px)); }
+      #piyay-push-enable { min-height: 54px; gap: 8px; padding: 8px 10px; }
+      .piyay-push-floating-icon { width: 34px; height: 34px; flex-basis: 34px; }
+      .piyay-push-floating-copy strong { font-size: 12px; }
+      .piyay-push-floating-copy small { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #piyay-push-enable { transition: none; }
+      #piyay-push-enable:hover { transform: none; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  const container = document.createElement("aside");
+  container.id = "piyay-push-floating";
+  container.hidden = true;
+  container.innerHTML = `
+    <span id="piyay-push-floating-status" role="status" aria-live="polite"></span>
+    <button id="piyay-push-enable" type="button">
+      <span class="piyay-push-floating-icon" aria-hidden="true">🔔</span>
+      <span class="piyay-push-floating-copy">
+        <strong data-i18n="notifications_center.activate_now">${pushText("activate_now", "Aktive notifikasyon yo")}</strong>
+        <small data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Resevwa nouvèl sou kòmand, peman ak pwodwi.")}</small>
+      </span>
+    </button>
+  `;
+  document.body.appendChild(container);
+  container.querySelector("#piyay-push-enable")?.addEventListener("click", () => {
+    togglePushNotifications(true);
+  });
 }
 
 async function savePushSubscription(subscription, method = "POST") {
@@ -71,41 +144,65 @@ async function syncPushSubscription() {
 }
 
 async function refreshPushButton() {
+  ensureFloatingPushButton();
   const button = document.getElementById("notif-bell-btn");
   const icon = document.getElementById("bell-icon");
-  if (!button || !icon) return;
-  icon.textContent = "🔔";
+  if (icon) icon.textContent = "🔔";
+  const floatingButton = document.getElementById("piyay-push-enable");
+  if (floatingButton) {
+    const title = floatingButton.querySelector("strong");
+    const description = floatingButton.querySelector("small");
+    if (title) title.textContent = pushText("activate_now", "Aktive notifikasyon yo");
+    if (description) description.textContent = pushText("prompt_description", "Resevwa nouvèl sou kòmand, peman ak pwodwi.");
+  }
 
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    button.hidden = false;
-    button.title = pushText("open", "Open notifications");
-    button.setAttribute("aria-label", button.title);
+    if (button) {
+      button.hidden = true;
+      button.title = pushText("open", "Open notifications");
+      button.setAttribute("aria-label", button.title);
+    }
+    document.getElementById("piyay-push-floating").hidden = true;
     const pushToggle = document.getElementById("notification-push-toggle");
     if (pushToggle) pushToggle.hidden = true;
     setPushStatus(pushText("push_unsupported", "This browser does not support push notifications."));
     return;
   }
 
-  button.hidden = false;
   const pushToggle = document.getElementById("notification-push-toggle");
   if (pushToggle) pushToggle.hidden = false;
+  let signedIn = false;
   try {
+    const client = getPushClient();
+    const { data: sessionData, error: sessionError } = client?.auth
+      ? await client.auth.getSession()
+      : { data: null, error: null };
+    if (sessionError) throw sessionError;
+    signedIn = Boolean(sessionData?.session);
+    pushUserSignedIn = signedIn;
     const registration = await getPushRegistration();
     const subscription = await registration.pushManager.getSubscription();
-    if (subscription) await savePushSubscription(subscription);
-    const active = Boolean(subscription);
-    button.setAttribute("aria-pressed", String(active));
-    button.title = active
-      ? pushText("push_active_toggle", "Notifications are on — click to turn them off")
-      : pushText("push_activate_device", "Turn on notifications for this device");
-    button.setAttribute("aria-label", button.title);
+    if (subscription && signedIn) await savePushSubscription(subscription);
+    const active = Boolean(subscription && signedIn);
+    if (button) {
+      button.hidden = !signedIn;
+      button.setAttribute("aria-pressed", String(active));
+      button.title = active
+        ? pushText("push_active_toggle", "Notifications are on — click to turn them off")
+        : pushText("push_activate_device", "Turn on notifications for this device");
+      button.setAttribute("aria-label", button.title);
+    }
+    document.getElementById("piyay-push-floating").hidden =
+      active || Notification.permission === "denied";
     if (pushToggle) {
       pushToggle.textContent = active ? pushText("deactivate", "Deactivate") : pushText("activate", "Activate");
       pushToggle.classList.toggle("on", active);
     }
     if (Notification.permission === "denied") {
-      button.title = pushText("push_blocked_title", "Notifications are blocked in browser settings");
-      button.setAttribute("aria-label", button.title);
+      if (button) {
+        button.title = pushText("push_blocked_title", "Notifications are blocked in browser settings");
+        button.setAttribute("aria-label", button.title);
+      }
       setPushStatus(pushText("permission_blocked", "Permission is blocked. Allow notifications in your site or browser settings, then reload the page."));
     } else if (Notification.permission === "default") {
       setPushStatus(pushText("permission_not_requested", "Permission has not been requested. Click Activate to allow the browser to ask."));
@@ -116,15 +213,24 @@ async function refreshPushButton() {
     }
   } catch (error) {
     console.warn("Push setup failed:", error);
-    button.title = pushText("push_setup_error", "Could not set up notifications");
-    button.setAttribute("aria-label", button.title);
+    if (button) {
+      button.hidden = !signedIn;
+      button.title = pushText("push_setup_error", "Could not set up notifications");
+      button.setAttribute("aria-label", button.title);
+    }
+    document.getElementById("piyay-push-floating").hidden = Notification.permission === "denied";
     setPushStatus(pushText("push_check_error", "Could not check push notifications. Check your connection and reload the page."));
   }
 }
 
-async function togglePushNotifications() {
-  const button = document.getElementById("notif-bell-btn");
+async function togglePushNotifications(activationOnly = false) {
+  const button = document.getElementById(activationOnly ? "piyay-push-enable" : "notif-bell-btn");
   if (!button || button.disabled) return;
+  if (activationOnly && !pushUserSignedIn) {
+    const redirect = window.location.pathname + window.location.search;
+    window.location.href = `/login.html?redirect=${encodeURIComponent(redirect)}`;
+    return;
+  }
   button.disabled = true;
   setPushStatus("");
   try {
@@ -156,6 +262,17 @@ async function togglePushNotifications() {
     const registration = await registrationPromise;
     const existing = await registration.pushManager.getSubscription();
     if (existing) {
+      if (activationOnly) {
+        const { error: preferenceError } = await client.from("notification_preferences").upsert({
+          user_id: sessionData.session.user.id,
+          push_enabled: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        if (preferenceError) throw preferenceError;
+        await savePushSubscription(existing);
+        setPushStatus(pushText("push_enabled_device", "Notifications are on for this device."));
+        return;
+      }
       if (!window.confirm(pushText("confirm_disable_device", "Do you want to stop receiving notifications on this device?"))) return;
       await savePushSubscription(existing, "DELETE");
       await existing.unsubscribe();
@@ -189,7 +306,8 @@ async function togglePushNotifications() {
   } catch (error) {
     console.error("Push subscription update failed:", error);
     setPushStatus(error.message || pushText("push_enable_error", "Could not enable notifications."));
-    window.alert(error.message || pushText("push_enable_error", "Could not enable notifications."));
+    if (activationOnly) setFloatingPushStatus(error.message || pushText("push_enable_error", "Could not enable notifications."));
+    else window.alert(error.message || pushText("push_enable_error", "Could not enable notifications."));
   } finally {
     button.disabled = false;
     await refreshPushButton();
@@ -247,17 +365,18 @@ async function testPushNotification() {
 }
 
 window.addEventListener("load", () => {
+  ensureFloatingPushButton();
   refreshPushButton();
   const auth = getPushClient()?.auth;
   auth?.onAuthStateChange((event, session) => {
     window.setTimeout(() => {
-      syncPushSubscription().catch((error) => {
-        console.warn("Could not sync push subscription with the current account:", error);
-      });
-      if (event === "SIGNED_IN" && session) addPushActivationPrompt();
-      window.addEventListener("bp:translations-loaded", () => {
-        refreshPushButton();
-      });
+      pushUserSignedIn = Boolean(session);
+      if (event === "SIGNED_IN" && session) {
+        syncPushSubscription().catch((error) => {
+          console.warn("Could not sync push subscription with the current account:", error);
+        });
+      }
+      refreshPushButton();
     }, 0);
   });
 });
@@ -267,101 +386,6 @@ window.PiyayPush = {
   refresh: refreshPushButton,
   testNotification: testPushNotification,
 };
-
-function addPushActivationPrompt() {
-  if (document.getElementById("piyay-push-prompt")) return;
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
-  if (Notification.permission === "denied") return;
-
-  const dismissedUntil = Number(localStorage.getItem("piyay_push_prompt_dismissed_until") || 0);
-  if (dismissedUntil > Date.now()) return;
-
-  const client = getPushClient();
-  if (!client?.auth) return;
-  client.auth.getSession().then(({ data, error }) => {
-    if (error || !data?.session || Notification.permission !== "default") return;
-    renderPushActivationPrompt();
-  }).catch((error) => console.warn("Could not check notification prompt session:", error));
-}
-
-function renderPushActivationPrompt() {
-  if (document.getElementById("piyay-push-prompt")) return;
-  const prompt = document.createElement("aside");
-  prompt.id = "piyay-push-prompt";
-  prompt.className = "piyay-push-prompt";
-  prompt.setAttribute("role", "dialog");
-  prompt.setAttribute("aria-label", pushText("prompt_title", "Turn on notifications"));
-  prompt.setAttribute("data-i18n-attr", "aria-label:notifications_center.prompt_title");
-  prompt.innerHTML = `
-    <button type="button" class="piyay-push-prompt-close" aria-label="${pushText("close", "Close")}" data-i18n-attr="aria-label:notifications_center.close">×</button>
-    <div class="piyay-push-prompt-mark" aria-hidden="true">🔔</div>
-    <div class="piyay-push-prompt-copy">
-      <strong data-i18n="notifications_center.prompt_title">${pushText("prompt_title", "Turn on notifications")}</strong>
-      <span data-i18n="notifications_center.prompt_description">${pushText("prompt_description", "Get order updates, product news, and account messages.")}</span>
-    </div>
-    <button type="button" class="piyay-push-prompt-enable" data-i18n="notifications_center.activate_now">
-      ${pushText("activate_now", "Turn on now")}
-    </button>
-  `;
-
-  const style = document.createElement("style");
-  style.textContent = `
-    .piyay-push-prompt {
-      position: fixed; right: 20px; bottom: 20px; z-index: 9996;
-      display: grid; grid-template-columns: 46px minmax(0, 1fr) auto;
-      align-items: center; gap: 12px;
-      width: min(520px, calc(100vw - 40px));
-      padding: 14px 46px 14px 14px;
-      border: 1px solid #cbd5e1; border-radius: 16px;
-      background: #fff; color: #0f172a;
-      box-shadow: 0 18px 50px rgba(15,23,42,.22);
-    }
-    .piyay-push-prompt-mark {
-      width: 46px; height: 46px; display: grid; place-items: center;
-      border-radius: 12px; background: #fff1f2; font-size: 22px;
-    }
-    .piyay-push-prompt-copy { display: grid; gap: 3px; min-width: 0; }
-    .piyay-push-prompt-copy strong { font-size: 14px; }
-    .piyay-push-prompt-copy span { color: #64748b; font-size: 12px; line-height: 1.35; }
-    .piyay-push-prompt-enable {
-      min-height: 42px; border: 0; border-radius: 10px; padding: 10px 14px;
-      background: #ef4444; color: #fff; font: inherit; font-weight: 850; cursor: pointer;
-    }
-    .piyay-push-prompt-close {
-      position: absolute; top: 8px; right: 8px;
-      width: 32px; height: 32px; border: 0; border-radius: 50%;
-      background: #f1f5f9; color: #475569; font-size: 20px; cursor: pointer;
-    }
-    @media (max-width: 620px) {
-      .piyay-push-prompt {
-        left: 12px; right: 12px; bottom: 12px;
-        width: auto; grid-template-columns: 42px minmax(0, 1fr);
-      }
-      .piyay-push-prompt-mark { width: 42px; height: 42px; }
-      .piyay-push-prompt-enable {
-        grid-column: 1 / -1; width: 100%;
-      }
-    }
-  `;
-  document.head.appendChild(style);
-  document.body.appendChild(prompt);
-
-  prompt.querySelector(".piyay-push-prompt-close")?.addEventListener("click", () => {
-    localStorage.setItem("piyay_push_prompt_dismissed_until", String(Date.now() + 7 * 24 * 60 * 60 * 1000));
-    prompt.remove();
-  });
-  prompt.querySelector(".piyay-push-prompt-enable")?.addEventListener("click", () => {
-    prompt.remove();
-    togglePushNotifications();
-  });
-}
-
-window.addEventListener("load", () => {
-  window.setTimeout(() => {
-    if (!("Notification" in window) || Notification.permission === "granted" || Notification.permission === "denied") {
-      refreshPushButton();
-      return;
-    }
-    addPushActivationPrompt();
-  }, 1500);
+window.addEventListener("bp:translations-loaded", () => {
+  refreshPushButton();
 });

@@ -7,6 +7,10 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  IF NEW.role = 'affiliate'
+    AND NULLIF(BTRIM(NEW.shop_name), '') IS NOT NULL THEN
+    RAISE EXCEPTION 'Affiliate accounts cannot have a shop.';
+  END IF;
   IF NEW.is_active_seller IS TRUE
     AND NEW.role IS DISTINCT FROM 'seller'
     AND NEW.role IS DISTINCT FROM 'admin' THEN

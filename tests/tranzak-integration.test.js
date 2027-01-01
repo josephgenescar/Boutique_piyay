@@ -11,6 +11,7 @@ const {
   isTranzakPaymentRetryable,
   isMatchingTranzakPayment
 } = require('../netlify/functions/_tranzak-client');
+const { confirmTranzakMarketplacePayment } = require('../netlify/functions/_tranzak-marketplace');
 const fs = require('node:fs');
 
 test('Tranzak requires a server-side test or live API key', () => {
@@ -192,6 +193,67 @@ test('Tranzak NatCash uses the official natcash payment method', async () => {
     assert.equal(payment.transaction_id, '17843268616390');
   } finally {
     axios.post = originalPost;
+    if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
+    else process.env.TRANZAK_API_KEY = originalKey;
+    if (originalMode === undefined) delete process.env.TRANZAK_MODE;
+    else process.env.TRANZAK_MODE = originalMode;
+  }
+});
+
+test('a partial Tranzak checkout payment is not recorded as a paid marketplace order', async () => {
+  const originalGet = axios.get;
+  const originalKey = process.env.TRANZAK_API_KEY;
+  const originalMode = process.env.TRANZAK_MODE;
+  process.env.TRANZAK_API_KEY = 'tk_test_partial_payment';
+  process.env.TRANZAK_MODE = 'test';
+  let confirmationCalls = 0;
+  const supabase = {
+    from(table) {
+      assert.equal(table, 'marketplace_payments');
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({
+          data: {
+            order_group_id: 'BP-ORDER-500',
+            payment_method: 'moncash',
+            expected_amount: 500,
+            currency: 'HTG',
+            payment_status: 'pending_payment',
+            provider_transaction_id: 'tranzak-partial'
+          },
+          error: null
+        })
+      };
+    },
+    async rpc() {
+      confirmationCalls += 1;
+      return { error: null };
+    }
+  };
+
+  try {
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          transaction_id: 'tranzak-partial',
+          reference: 'BP-ORDER-500',
+          status: 'completed',
+          amount: 250,
+          currency: 'HTG',
+          payment_method: 'moncash'
+        }
+      }
+    });
+
+    await assert.rejects(
+      () => confirmTranzakMarketplacePayment(supabase, 'BP-ORDER-500', 'tranzak-partial'),
+      /does not match the order amount/
+    );
+    assert.equal(confirmationCalls, 0);
+  } finally {
+    axios.get = originalGet;
     if (originalKey === undefined) delete process.env.TRANZAK_API_KEY;
     else process.env.TRANZAK_API_KEY = originalKey;
     if (originalMode === undefined) delete process.env.TRANZAK_MODE;

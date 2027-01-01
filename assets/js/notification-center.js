@@ -352,7 +352,15 @@
         return;
       }
       const openLink = event.target.closest("[data-open-notification]");
-      if (openLink) await markRead(openLink.dataset.openNotification);
+      if (openLink) {
+        event.preventDefault();
+        try {
+          await markRead(openLink.dataset.openNotification);
+        } catch (error) {
+          console.error("Could not mark notification as read before opening it:", error);
+        }
+        window.location.assign(openLink.href);
+      }
     });
   }
 

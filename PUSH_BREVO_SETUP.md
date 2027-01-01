@@ -10,6 +10,8 @@
 
 Pou resevwa push sou iPhone, kliyan an dwe ajoute PWA a sou ekran dakèy li epi sèvi ak iOS/iPadOS 16.4 oswa pi resan. Sou Android, li ka itilize sit la nan yon navigatè ki sipòte Push API oswa enstale PWA a. Chak telefòn/navigatè se yon abònman apa: konekte sou chak aparèy, aktive Push sou aparèy sa a, epi aksepte pèmisyon notifikasyon an. Lè plizyè aparèy sou menm kont lan abòne, sèvè a voye push sou yo tout. Sistèm operasyon an dwe pèmèt son pou notifikasyon sit la/PWA a.
 
+Bouton flòtan **Aktive notifikasyon yo** parèt sou paj sit la pou aparèy ki poko aktive push, epi li disparèt sou aparèy ki deja abòne. Klike bouton an kòmanse enskripsyon push la epi sove preferans lan pou kont konekte a. Si vizitè a poko konekte, sit la mennen l sou login anvan; apre sa li dwe peze bouton an pou konfime pèmisyon navigatè a. Mesaj Byenveni a parèt yon sèl fwa pa sesyon, nan tèt paj la, epi li tann lòt bann oswa ti mesaj yo fini anvan li parèt.
+
 ## Etap pou mete push an fonksyon
 
 ## Migrasyon sant notifikasyon an
@@ -21,8 +23,9 @@ Apwouve dènye migrasyon SQL sa yo nan Supabase SQL Editor, nan lòd sa a:
 3. `supabase-migration-order-notification-dedup.sql`
 4. `supabase-migration-notification-flow-hardening.sql`
 5. Si `supabase-migration-whatsapp-notifications.sql` deja aplike, kouri `supabase-migration-affiliate-email-notifications.sql` pou mete imel pou komisyon ak retrè afilye yo.
-6. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
-7. Deploy/redeploy Netlify Functions `process-notification-delivery`, `notification-delivery-scheduled` ak `admin-test-push`
+6. Verifye schema machann, aplikasyon machann, afilye, marketplace, ak peman pwomosyon/abònman yo deja aplike; apre sa kouri `supabase-migration-automatic-push-events.sql`. Fichye a verifye kondisyon sa yo epi li sispann ak yon mesaj klè si yon depandans manke. Li pa voye avi pou ansyen dosye; li aktive avi pou nouvo chanjman sèlman.
+7. Deploy/redeploy Edge Functions `notification-delivery` ak `admin-notification`
+8. Deploy/redeploy Netlify Functions `process-notification-delivery`, `notification-delivery-scheduled` ak `admin-test-push`
 
 ## Supabase Edge Function
 
@@ -58,7 +61,7 @@ curl -i \
   -H "Content-Type: application/json"
 ```
 
-Migrasyon sant notifikasyon an ajoute istwa notifikasyon wòl, preferans son/imèl/push, jounal livrezon, RLS, epi trigger pou kòmand, pwodwi ak kont. Edge Function Supabase a voye imel yo; fonksyon Netlify a voye push yo. Yo pa trete menm chanèl la ansanm.
+Migrasyon sant notifikasyon an ajoute istwa notifikasyon wòl, preferans son/imèl/push, jounal livrezon, RLS, epi trigger pou kòmand, pwodwi ak kont. Migrasyon `supabase-migration-automatic-push-events.sql` la ajoute alèt pou estati peman, aplikasyon machann, abònman, pwomosyon, retrè machann/afilye, ak komisyon afilye ki anrejistre oswa vin disponib. Li voye yon nouvo pwodwi bay tout aparèy ki abòne sèlman lè pwodwi a apwouve, gen stock, epi boutik machann nan vizib piblikman. Anons piblik sa yo pa voye imel; aparèy ki dezaktive push rete deyò. Edge Function Supabase a voye imel yo; fonksyon Netlify a voye push yo. Yo pa trete menm chanèl la ansanm.
 Migrasyon `supabase-migration-order-notification-dedup.sql` la fè yon sèl kont pa resevwa kopi menm evènman kòmand lan si li se buyer, seller, ak/oswa admin.
 
 1. Kouri `supabase-migration-push-notifications.sql` nan Supabase SQL Editor.
@@ -101,7 +104,7 @@ $$;
 
 Badge la ta dwe parèt lè paj la louvri; push ak imel ka pran jiska de minit. Tcheke `notification_delivery_logs` ak log Netlify `notification-delivery-scheduled` pou erè yo.
 
-Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Nouvo pwodwi pibliye voye yon alèt bay aparèy ki abòne. Yon nouvo kòmand voye alèt separe bay chak machann konsène a ak administratè yo.
+Fonksyon an voye kanpay admin yo sèlman bay moun ki gen yon abònman push aktif. Gwoup yo se tout aparèy ki abòne, kliyan, machann, afilye, oswa administratè. Pou alèt otomatik, evènman prive yo ale sèlman bay kont ki konsène yo ak administratè ki bezwen swiv peman/aplikasyon yo; nouvo pwodwi piblik ale bay tout aparèy ki abòne epi ki kite push aktive. Chak moun dwe aktive push sou chak telefòn/navigatè li vle itilize.
 
 ## Lòt fonksyon Brevo
 

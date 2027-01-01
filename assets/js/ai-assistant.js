@@ -2,6 +2,27 @@ if (typeof currentLang === 'undefined') {
   window.currentLang = localStorage.getItem('bp_lang') || 'fr';
 }
 
+const aiConversationHistory = [];
+
+function rememberAIConversation(role, content) {
+    aiConversationHistory.push({ role, content: String(content || '').slice(0, 1200) });
+    if (aiConversationHistory.length > 12) aiConversationHistory.splice(0, aiConversationHistory.length - 12);
+}
+
+function getAICategoryLabel(category) {
+    const labels = {
+        electronique: { fr: 'Électronique', ht: 'Elektwonik' },
+        habillement: { fr: 'Mode et vêtements', ht: 'Mòd ak rad' },
+        maison: { fr: 'Maison et bureau', ht: 'Kay ak biwo' },
+        beaute: { fr: 'Beauté et cosmétiques', ht: 'Bote ak pwodui kosmetik' },
+        epicerie: { fr: 'Épicerie et supermarché', ht: 'Episri ak makèt' },
+        parfum: { fr: 'Parfum', ht: 'Pafen' },
+        artisanat: { fr: 'Produits artisanaux', ht: 'Pwodui atizanal' }
+    };
+    const key = String(category || '').toLowerCase();
+    return labels[key]?.[currentLang === 'fr' ? 'fr' : 'ht'] || String(category || '');
+}
+
 function getWelcomeMessage() {
     if (currentLang === 'fr') {
         return "Bonjour! Je suis **Piyay AI**, votre guide sur Boutique Piyay. Je peux vous aider à créer un compte, vendre, devenir affilié ou acheter. Choisissez un sujet ci-dessous ou dites-moi ce que vous voulez faire. 😊";
@@ -129,14 +150,37 @@ function addAIMessage(role, text, products = []) {
         const title = document.createElement('strong');
         title.textContent = String(product.title);
         title.style.cssText = 'font-size:13px;color:#172a2a;overflow-wrap:anywhere;';
+        const category = document.createElement('span');
+        category.textContent = getAICategoryLabel(product.category);
+        category.style.cssText = 'font-size:11px;color:#536966;';
+        const description = document.createElement('span');
+        description.textContent = String(product.description || '').slice(0, 150);
+        description.style.cssText = 'font-size:11px;color:#536966;';
         const price = document.createElement('span');
-        price.textContent = `${Number(product.price).toLocaleString()} HTG`;
+        const numericPrice = Number(product.price);
+        price.textContent = `${new Intl.NumberFormat('fr-HT', { maximumFractionDigits: 2 }).format(numericPrice)} HTG`;
         price.style.cssText = 'font-weight:800;color:#be3f34;';
+        const oldPriceValue = Number(product.old_price);
+        const oldPrice = document.createElement('span');
+        if (Number.isFinite(oldPriceValue) && oldPriceValue > numericPrice) {
+            oldPrice.textContent = `${new Intl.NumberFormat('fr-HT', { maximumFractionDigits: 2 }).format(oldPriceValue)} HTG`;
+            oldPrice.style.cssText = 'font-size:11px;color:#64748b;text-decoration:line-through;';
+        }
+        const stock = document.createElement('span');
+        stock.textContent = currentLang === 'fr'
+            ? `Stock actuel : ${Number(product.stock)}`
+            : `Stok aktyèl: ${Number(product.stock)}`;
+        stock.style.cssText = 'font-size:11px;color:#536966;';
         const link = document.createElement('a');
         link.href = `/pwodwi-machann.html?id=${encodeURIComponent(String(product.id))}`;
         link.textContent = currentLang === 'fr' ? 'Voir le produit' : 'Wè pwodwi a';
         link.style.cssText = 'color:#176a59;font-size:12px;font-weight:700;';
-        details.append(seller, title, price, link);
+        details.append(seller, title);
+        if (category.textContent) details.appendChild(category);
+        if (description.textContent) details.appendChild(description);
+        details.append(price);
+        if (oldPrice.textContent) details.appendChild(oldPrice);
+        details.append(stock, link);
         card.appendChild(details);
         message.appendChild(card);
     });
@@ -154,6 +198,8 @@ async function sendAIMessage() {
 
     input.value = '';
     addAIMessage('user', msg);
+    const history = aiConversationHistory.slice(-8);
+    rememberAIConversation('user', msg);
 
     const typing = document.createElement('div');
     typing.id = 'ai-typing';
@@ -169,7 +215,11 @@ async function sendAIMessage() {
         const response = await fetch('/.netlify/functions/ai-chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: msg, lang: currentLang === 'fr' ? 'fr' : 'ht' })
+            body: JSON.stringify({
+                message: msg,
+                lang: currentLang === 'fr' ? 'fr' : 'ht',
+                history
+            })
         });
         let data;
         try {
@@ -181,12 +231,17 @@ async function sendAIMessage() {
             throw new Error(`Piyay AI endpoint returned HTTP ${response.status}: ${data.error || 'request failed'}`);
         }
         if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('AI reply was empty');
+        const productContext = (Array.isArray(data.products) ? data.products : [])
+            .map((product) => `${product.title} | ${product.price} HTG | ${product.category} | stock ${product.stock}`)
+            .join('\n');
+        rememberAIConversation('assistant', [data.reply, productContext].filter(Boolean).join('\n'));
         addAIMessage('assistant', data.reply, data.products);
     } catch (error) {
         console.error('Piyay AI request failed:', error);
         const fallback = currentLang === 'fr'
             ? 'L’assistant rencontre un problème de connexion pour le moment. Contactez Boutique Piyay sur WhatsApp au +509 4886-8964.'
             : 'Asistan an pa ka konekte pou reponn kounye a. Kontakte Boutique Piyay sou WhatsApp nan +509 4886-8964.';
+        rememberAIConversation('assistant', fallback);
         addAIMessage('assistant', fallback);
     } finally {
         typing.remove();

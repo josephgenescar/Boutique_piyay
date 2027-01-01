@@ -1,6 +1,6 @@
 const ws = require("ws");
 const { createClient } = require("@supabase/supabase-js");
-const { sendPushToUserIds } = require("./_push-delivery");
+const { sendPushToSubscriptions, sendPushToUserIds } = require("./_push-delivery");
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -43,8 +43,9 @@ exports.handler = async (event) => {
       continue;
     }
 
+    const publicSubscribers = notification.recipient_role === "public_subscribers";
     const userId = notification.user_id || notification.seller_id;
-    if (!userId) {
+    if (!publicSubscribers && !userId) {
       skipped += 1;
       await markSkipped(log.id, attempts, "Notification has no recipient.");
       continue;
@@ -56,17 +57,6 @@ exports.handler = async (event) => {
       continue;
     }
 
-    const { data: preference } = await supabase
-      .from("notification_preferences")
-      .select("push_enabled")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (preference?.push_enabled === false) {
-      skipped += 1;
-      await markSkipped(log.id, attempts, "User disabled push notifications.");
-      continue;
-    }
     try {
       const payload = {
         title: notification.title,
@@ -77,6 +67,42 @@ exports.handler = async (event) => {
           click_url: absoluteUrl(notification.action_url)
         }
       };
+      if (publicSubscribers) {
+        const subscriptions = await getPublicPushSubscriptions(supabase);
+        if (!subscriptions.length) {
+          skipped += 1;
+          await markSkipped(log.id, attempts, "There are no active public push subscriptions.");
+          continue;
+        }
+        const result = await sendPushToSubscriptions(supabase, subscriptions, payload);
+        if (result.skipped) {
+          skipped += 1;
+          await markSkipped(log.id, attempts, "VAPID is not configured.");
+        } else if (result.failed > 0) {
+          failed += 1;
+          await markFailed(log.id, attempts, "Some public push subscriptions could not be reached.");
+        } else if (result.sent > 0) {
+          sent += 1;
+          await markSent(log.id, attempts);
+        } else {
+          failed += 1;
+          await markFailed(log.id, attempts, "No public push subscription accepted the notification.");
+        }
+        continue;
+      }
+
+      const { data: preference } = await supabase
+        .from("notification_preferences")
+        .select("push_enabled")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (preference?.push_enabled === false) {
+        skipped += 1;
+        await markSkipped(log.id, attempts, "User disabled push notifications.");
+        continue;
+      }
+
       const result = await sendPushToUserIds(supabase, [userId], payload);
       if (result.sent > 0) {
         sent += 1;
@@ -141,3 +167,39 @@ function absoluteUrl(path) {
 function respond(statusCode, body) {
   return { statusCode, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
 }
+
+async function getPublicPushSubscriptions(client) {
+  const pageSize = 500;
+  const subscriptions = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await client
+      .from("push_subscriptions")
+      .select("user_id,endpoint,p256dh,auth")
+      .order("endpoint", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    subscriptions.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+
+  const userIds = [...new Set(subscriptions.map((subscription) => subscription.user_id).filter(Boolean))];
+  const disabledUserIds = new Set();
+  for (let offset = 0; offset < userIds.length; offset += pageSize) {
+    const userIdBatch = userIds.slice(offset, offset + pageSize);
+    const { data, error } = await client
+      .from("notification_preferences")
+      .select("user_id,push_enabled")
+      .in("user_id", userIdBatch);
+    if (error) throw error;
+    for (const preference of data || []) {
+      if (preference.push_enabled === false) disabledUserIds.add(preference.user_id);
+    }
+  }
+
+  return subscriptions.filter((subscription) =>
+    !subscription.user_id || !disabledUserIds.has(subscription.user_id)
+  );
+}
+
+exports.getPublicPushSubscriptions = getPublicPushSubscriptions;

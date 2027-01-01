@@ -612,6 +612,7 @@
       "vendor_fee": "Les frais d’inscription vendeur sont de 1 000 HTG, une seule fois, via Tranzak en choisissant MonCash ou NatCash. Après vérification du paiement et approbation de la demande, les nouveaux vendeurs bénéficient de 3 mois d’essai. Ensuite, le renouvellement coûte 1 000 HTG par mois via Tranzak; un délai de grâce de 7 jours s’applique. Si un affilié vous a recommandé, il reçoit 375 HTG pour la première inscription approuvée puis 10 % de chaque renouvellement vérifié. Le paiement ne garantit pas l’approbation; les frais sont remboursés si le dossier est refusé.",
       "seller_submit": "Continuer vers le paiement de 1 000 HTG",
       "affiliate_submit": "Créer mon compte affilié",
+      "affiliate_note": "L’inscription affilié ne nécessite pas l’approbation d’un administrateur. Confirmez votre e-mail si le site vous le demande. Un compte affilié ne peut pas avoir de boutique.",
       "already_have_account": "Vous avez déjà un compte ?",
       "login": "Se connecter ici →"
     },
@@ -994,7 +995,7 @@
       "test_error": "Impossible d’envoyer la notification de test.",
       "prompt_title": "Activer les notifications",
       "close": "Fermer",
-      "prompt_description": "Recevez des nouvelles de vos commandes et de votre compte. Le son push dépend des réglages de votre téléphone.",
+      "prompt_description": "Recevez des alertes sur les commandes, paiements, le compte et les nouveaux produits. Le son push dépend des réglages de votre téléphone.",
       "activate_now": "Activer les notifications"
     },
     "product_publish": {
@@ -1018,7 +1019,7 @@
       "category_home": "🏠 Maison et bureau",
       "category_beauty": "💄 Beauté et cosmétiques",
       "category_grocery": "🛒 Épicerie et supermarché",
-      "category_flowers": "💐 Fleurs",
+      "category_perfumes": "🧴 Parfum",
       "category_crafts": "🎨 Produits artisanaux",
       "description": "Description",
       "description_placeholder": "Donnez des détails sur le produit...",

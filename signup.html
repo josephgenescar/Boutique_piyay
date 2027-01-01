@@ -119,6 +119,7 @@
                 <div><div class="role-name" data-i18n="signup_page.affiliate">Affilié</div><div class="role-sub" data-i18n="signup_page.affiliate_subtitle">Gagner des commissions</div></div>
             </div>
         </div>
+        <p id="affiliate-note" class="registration-fee-note" hidden></p>
 
         <form id="signupForm" onsubmit="handleSignup(event)">
             <div class="form-group">
@@ -189,6 +190,14 @@
         sellerFields.querySelectorAll('[data-vendor-required]').forEach(field => {
             field.required = role === 'seller';
         });
+        const affiliateNote = document.getElementById('affiliate-note');
+        affiliateNote.hidden = role !== 'affiliate';
+        affiliateNote.textContent = window.t(
+            'signup_page.affiliate_note',
+            window.currentLang === 'fr'
+                ? 'L’inscription affilié ne nécessite pas l’approbation d’un administrateur. Confirmez votre e-mail si le site vous le demande. Un compte affilié ne peut pas avoir de boutique.'
+                : 'Enskripsyon afilye a pa bezwen apwobasyon administratè. Verifye imèl ou si sit la mande w fè sa. Yon kont afilye pa ka gen boutik.'
+        );
         document.getElementById('btnSignup').textContent = role === 'seller'
             ? window.t('signup_page.seller_submit', window.currentLang === 'fr' ? 'Continuer vers le paiement de 1 000 HTG' : 'Kontinye pou peye 1,000 HTG')
             : window.t('signup_page.affiliate_submit', window.currentLang === 'fr' ? 'Créer mon compte affilié' : 'Kreye kont afilye mwen');

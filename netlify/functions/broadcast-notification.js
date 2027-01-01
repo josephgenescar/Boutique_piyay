@@ -33,7 +33,7 @@ exports.handler = async (event) => {
 
   try {
     const { data: product, error: productError } = await supabase.from("user_products")
-      .select("id,title,seller_id,is_approved")
+      .select("id,title,category,price,seller_id,is_approved")
       .eq("id", productId)
       .maybeSingle();
     if (productError) throw productError;
@@ -59,10 +59,8 @@ exports.handler = async (event) => {
 
     const subscriptions = await getAllSubscriptions();
 
-    const isNewProduct = type === "new_product";
     const result = await sendPushToSubscriptions(supabase, subscriptions, {
-      title: isNewProduct ? "Nouvo pwodwi sou Boutique Piyay" : "Pwodwi jwenn mizajou",
-      body: `${String(product.title || "Pwodwi").slice(0, 100)} — gade li sou Boutique Piyay.`,
+      ...buildNewProductPush(product),
       type,
       data: { click_url: `https://boutiquepiyay.com/pwodwi-machann.html?id=${product.id}` },
     });
@@ -73,6 +71,33 @@ exports.handler = async (event) => {
     return respond(500, { error: "Pa t ka voye notifikasyon pwodwi a." }, headers);
   }
 };
+
+function buildNewProductPush(product) {
+  const productTitle = cleanNotificationText(product.title, 72) || "Yon nouvo pwodwi";
+  const category = cleanNotificationText(product.category, 32);
+  const hasPrice = product.price !== null
+    && product.price !== undefined
+    && String(product.price).trim() !== "";
+  const numericPrice = hasPrice ? Number(product.price) : Number.NaN;
+  const price = Number.isFinite(numericPrice) && numericPrice >= 0
+    ? `${new Intl.NumberFormat("fr-HT", { maximumFractionDigits: 2 }).format(numericPrice)} HTG`
+    : "";
+  const details = [productTitle, category, price].filter(Boolean).join(" • ");
+
+  return {
+    title: "Nouvo pwodwi disponib",
+    body: `${details}. Dekouvri l kounye a!`,
+  };
+}
+
+function cleanNotificationText(value, maxLength) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength)
+    .trim();
+}
 
 async function getAllSubscriptions() {
   const subscriptions = [];
@@ -91,3 +116,5 @@ async function getAllSubscriptions() {
 function respond(statusCode, body, headers) {
   return { statusCode, headers, body: JSON.stringify(body) };
 }
+
+exports.buildNewProductPush = buildNewProductPush;

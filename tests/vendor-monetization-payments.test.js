@@ -288,6 +288,20 @@ test('promotion verification requires Tranzak completion and the selected paymen
         data: {
           transaction_id: 'tranzak_promotion_123',
           status: 'completed',
+          amount: 250,
+          currency: 'HTG',
+          payment_method: 'natcash'
+        }
+      }
+    });
+    await assert.rejects(() => verifyTranzakPromotionPayment(), /does not match/);
+
+    axios.get = async () => ({
+      data: {
+        success: true,
+        data: {
+          transaction_id: 'tranzak_promotion_123',
+          status: 'completed',
           amount: 500,
           currency: 'HTG',
           payment_method: 'moncash'

@@ -48,3 +48,12 @@ test('seller dashboard and product publishing translations exist in French and H
         }
     }
 });
+
+test('affiliate dashboard omits WhatsApp notification settings but keeps referral sharing', () => {
+    const affiliateDashboard = read('affiliate-dashboard.html');
+    const sellerDashboard = read('dashboard.html');
+
+    assert.doesNotMatch(affiliateDashboard, /vendor-whatsapp-settings-card|initVendorWhatsAppSettings|whatsapp-vendor-settings\.js/);
+    assert.match(affiliateDashboard, /id="shareWhatsapp"/);
+    assert.match(sellerDashboard, /assets\/js\/whatsapp-vendor-settings\.js/);
+});

@@ -6,6 +6,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { normalizeBroadcast } = require('../netlify/functions/_push-validation');
 const { sendTransactionalEmail } = require('../netlify/functions/_transactional-email');
+const { getPublicPushSubscriptions } = require('../netlify/functions/process-notification-delivery');
+const { buildNewProductPush } = require('../netlify/functions/broadcast-notification');
 
 const siteOrigin = 'https://boutiquepiyay.com';
 
@@ -103,6 +105,50 @@ test('push test button calls the authenticated server endpoint instead of displa
   assert.match(pushClient, /navigator\.serviceWorker\.register\("\/sw\.js"/);
 });
 
+test('new product push highlights product details without naming the seller shop', () => {
+  const notification = buildNewProductPush({
+    title: '  Maillot 2026\nAyiti  ',
+    category: 'Rad',
+    price: 2500,
+    seller_name: 'Boutik Seller',
+  });
+
+  assert.equal(notification.title, 'Nouvo pwodwi disponib');
+  assert.match(notification.body, /Maillot 2026 Ayiti/);
+  assert.match(notification.body, /Rad/);
+  assert.match(notification.body, /HTG/);
+  assert.match(notification.body, /Dekouvri l kounye a!/);
+  assert.doesNotMatch(notification.body, /Boutik Seller/);
+  assert.doesNotMatch(buildNewProductPush({ title: 'Soulye', price: null }).body, /0 HTG/);
+});
+
+test('opening a notification marks it read before navigating and refreshes the dashboard script', () => {
+  const notificationCenter = fs.readFileSync(
+    path.resolve(__dirname, '../assets/js/notification-center.js'),
+    'utf8'
+  );
+  const dashboard = fs.readFileSync(path.resolve(__dirname, '../dashboard.html'), 'utf8');
+
+  assert.match(notificationCenter, /event\.preventDefault\(\);[\s\S]*await markRead\(openLink\.dataset\.openNotification\);[\s\S]*window\.location\.assign\(openLink\.href\)/);
+  assert.match(dashboard, /notification-center\.js\?v=3/);
+});
+
+test('floating push activation is available until the device is subscribed', () => {
+  const pushClient = fs.readFileSync(path.resolve(__dirname, '../assets/js/push-init.js'), 'utf8');
+  assert.match(pushClient, /id = "piyay-push-floating"/);
+  assert.match(pushClient, /togglePushNotifications\(true\)/);
+  assert.match(pushClient, /active \|\| Notification\.permission === "denied"/);
+  assert.doesNotMatch(pushClient, /piyay_push_prompt_dismissed_until/);
+});
+
+test('welcome toast appears once per session and waits for other prompts or toasts', () => {
+  const layout = fs.readFileSync(path.resolve(__dirname, '../_layouts/default.html'), 'utf8');
+  assert.match(layout, /piyay-welcome-notice-session:v1/);
+  assert.match(layout, /installBannerVisible \|\| otherToastVisible/);
+  assert.match(layout, /}, 4500\)/);
+  assert.match(layout, /top: 84px; left: 50%; transform: translateX\(-50%\)/);
+});
+
 test('notification scheduler reports a missing or failed Web Push bridge as an Edge Function failure', () => {
   const deliveryFunction = fs.readFileSync(
     path.resolve(__dirname, '../supabase/functions/notification-delivery/index.ts'),
@@ -142,6 +188,74 @@ test('notification flow hardening disables registration email queue but keeps in
   assert.match(migration, /p_email_delivery boolean DEFAULT true/);
   assert.match(migration, /WHEN NEW\.role = 'affiliate' THEN 'affiliate'/);
   assert.match(migration, /'profile:registered:' \|\| NEW\.id::text,[\s\S]*?false/);
+});
+
+test('public push recipients are paginated and subscriptions with push disabled are excluded', async () => {
+  const subscriptions = Array.from({ length: 501 }, (_, index) => ({
+    user_id: `user-${index}`,
+    endpoint: `https://push.example.test/${index}`,
+    p256dh: 'public-key',
+    auth: 'auth-key',
+  }));
+  subscriptions.push({
+    user_id: null,
+    endpoint: 'https://push.example.test/anonymous',
+    p256dh: 'public-key',
+    auth: 'auth-key',
+  });
+  const disabledUserIds = new Set(['user-0']);
+  const ranges = [];
+  const preferenceBatches = [];
+  const client = {
+    from(tableName) {
+      const query = {
+        select() { return query; },
+        order() { return query; },
+        range(start, end) {
+          ranges.push([start, end]);
+          return Promise.resolve({ data: subscriptions.slice(start, end + 1), error: null });
+        },
+        in(_column, userIds) {
+          preferenceBatches.push(userIds);
+          return Promise.resolve({
+            data: userIds
+              .filter((userId) => disabledUserIds.has(userId))
+              .map((user_id) => ({ user_id, push_enabled: false })),
+            error: null,
+          });
+        },
+      };
+      assert.ok(['push_subscriptions', 'notification_preferences'].includes(tableName));
+      return query;
+    },
+  };
+
+  const eligible = await getPublicPushSubscriptions(client);
+  assert.deepEqual(ranges, [[0, 499], [500, 999]]);
+  assert.deepEqual(preferenceBatches.map((batch) => batch.length), [500, 1]);
+  assert.equal(eligible.length, 501);
+  assert.ok(eligible.some((subscription) => subscription.user_id === null));
+  assert.ok(eligible.every((subscription) => subscription.user_id !== 'user-0'));
+});
+
+test('automatic push migration queues public products without email and adds missing event triggers', () => {
+  const migration = fs.readFileSync(
+    path.resolve(__dirname, '../supabase-migration-automatic-push-events.sql'),
+    'utf8'
+  );
+  assert.match(migration, /'public_subscribers', 'new_product'/);
+  assert.match(migration, /'product:public:' \|\| NEW\.id::text,\s*false/);
+  assert.match(migration, /NEW\.category/);
+  assert.match(migration, /NEW\.price/);
+  assert.match(migration, /Dekouvri l kounye a!/);
+  assert.match(migration, /NEW\.is_approved IS NOT TRUE/);
+  assert.match(migration, /trigger_marketplace_payment_status_push/);
+  assert.match(migration, /trigger_vendor_subscription_payment_push/);
+  assert.match(migration, /trigger_product_promotion_payment_push/);
+  assert.match(migration, /trigger_supplier_payout_status_push/);
+  assert.match(migration, /trigger_affiliate_payout_status_push/);
+  assert.match(migration, /trigger_affiliate_commission_status_push/);
+  assert.match(migration, /trigger_affiliate_commission_available_push/);
 });
 
 test('affiliate commission and payout notification migrations queue email delivery', () => {
