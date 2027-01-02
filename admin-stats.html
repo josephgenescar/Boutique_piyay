@@ -142,6 +142,22 @@ title: Sant Kontwòl Total - Boutique Piyay
   /* CARD */
   .admin-card { background: white; border: 1px solid #e8edf4; border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); }
   .card-title { font-size: 17px; font-weight: 900; color: var(--dark); margin-bottom: 22px; display: flex; align-items: center; gap: 8px; }
+  .traffic-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+  .traffic-header .card-title { margin: 0; }
+  .traffic-controls { display: flex; align-items: center; gap: 9px; }
+  .traffic-controls label { color: var(--gray); font-size: 12px; font-weight: 800; }
+  .traffic-controls select, .btn-traffic-refresh { min-height: 40px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: var(--dark); font: inherit; font-size: 12px; font-weight: 800; }
+  .btn-traffic-refresh { cursor: pointer; }
+  .btn-traffic-refresh:hover:not(:disabled) { background: var(--light); }
+  .btn-traffic-refresh:disabled { opacity: .6; cursor: wait; }
+  .traffic-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .traffic-metric { min-width: 0; padding: 16px; border: 1px solid #e8edf4; border-radius: 14px; background: #f8fafc; }
+  .traffic-metric strong { display: block; color: var(--dark); font-size: 23px; font-weight: 900; }
+  .traffic-metric span { display: block; margin-top: 4px; color: var(--gray); font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .traffic-status { margin: 12px 0; color: var(--gray); font-size: 13px; }
+  .traffic-page { overflow-wrap: anywhere; }
+  @media (max-width: 720px) { .traffic-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 420px) { .traffic-controls { width: 100%; } .traffic-controls select, .btn-traffic-refresh { flex: 1; } }
 
   /* TABLE */
   .admin-table { width: 100%; border-collapse: collapse; }
@@ -890,13 +906,31 @@ title: Sant Kontwòl Total - Boutique Piyay
     <!-- TAB: TRAFFIC -->
     <div id="tab-traffic" class="tab-content" style="display:none;">
       <div class="admin-card">
-        <div class="card-title">📊 Trafik Chak Jou</div>
+        <div class="traffic-header">
+          <div class="card-title">📊 Analiz trafik</div>
+          <div class="traffic-controls">
+            <label for="traffic-range">Peryòd</label>
+            <select id="traffic-range" onchange="fetchTrafficData()">
+              <option value="7">7 dènye jou</option>
+              <option value="30" selected>30 dènye jou</option>
+              <option value="90">90 dènye jou</option>
+            </select>
+            <button type="button" class="btn-traffic-refresh" id="traffic-refresh" onclick="fetchTrafficData()">Rafrechi</button>
+          </div>
+        </div>
+        <div class="traffic-summary" aria-live="polite">
+          <div class="traffic-metric"><strong id="traffic-unique-visitors">—</strong><span>Vizitè inik</span></div>
+          <div class="traffic-metric"><strong id="traffic-page-views">—</strong><span>Pajvizit</span></div>
+          <div class="traffic-metric"><strong id="traffic-average-visitors">—</strong><span>Mwayèn vizitè / jou</span></div>
+          <div class="traffic-metric"><strong id="traffic-active-days">—</strong><span>Jou ki gen vizit</span></div>
+        </div>
+        <p id="traffic-status" class="traffic-status" role="status">Chwazi peryòd la pou wè done vizit yo.</p>
         <div style="overflow-x:auto;">
           <table class="admin-table">
             <thead>
-              <tr><th>Dat</th><th>Total vizitè</th><th>Paj dominant</th></tr>
+              <tr><th>Dat</th><th>Vizitè inik</th><th>Pajvizit</th><th>Paj ki pi gade</th></tr>
             </thead>
-            <tbody id="traffic-list"></tbody>
+            <tbody id="traffic-list"><tr><td colspan="4" style="text-align:center; color:#64748b; padding:20px;">Chajman done trafik...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1496,63 +1530,67 @@ title: Sant Kontwòl Total - Boutique Piyay
 
   async function fetchTrafficData() {
     const tableBody = document.getElementById('traffic-list');
+    const status = document.getElementById('traffic-status');
+    const refreshButton = document.getElementById('traffic-refresh');
+    const days = Number(document.getElementById('traffic-range')?.value || 30);
+    refreshButton.disabled = true;
+    status.textContent = 'M ap chaje done trafik yo...';
     try {
-      const { data, error } = await supA.from('site_traffic')
-        .select('date,page,visit_count,seller_id')
-        .order('date', { ascending: false })
-        .limit(1000);
-
-      if (error) {
-        console.warn(error);
-        tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Trafik pa configure. Kreye tablo Supabase `site_traffic` ak kolòn `date`, `page`, `visit_count`, `seller_id`.</td></tr>';
-        return;
-      }
+      const { data, error } = await supA.rpc('get_site_traffic_summary', { p_days: days });
+      if (error) throw error;
 
       if (!data || data.length === 0) {
-        tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Pa gen done trafik pou kounye a.</td></tr>';
+        document.getElementById('traffic-unique-visitors').textContent = '0';
+        document.getElementById('traffic-page-views').textContent = '0';
+        document.getElementById('traffic-average-visitors').textContent = '0';
+        document.getElementById('traffic-active-days').textContent = '0';
+        tableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748b; padding:20px;">Pa gen vizit ki anrejistre nan peryòd sa a.</td></tr>';
+        status.textContent = `Rezilta pou ${days} dènye jou yo.`;
         return;
       }
 
-      const dailyTraffic = new Map();
+      const periodVisitors = Number(data[0].period_unique_visitors) || 0;
+      const pageViews = data.reduce((total, day) => total + (Number(day.page_views) || 0), 0);
+      const dailyVisitors = data.reduce((total, day) => total + (Number(day.unique_visitors) || 0), 0);
+      document.getElementById('traffic-unique-visitors').textContent = periodVisitors.toLocaleString('fr-HT');
+      document.getElementById('traffic-page-views').textContent = pageViews.toLocaleString('fr-HT');
+      document.getElementById('traffic-average-visitors').textContent = (dailyVisitors / days).toLocaleString('fr-HT', { maximumFractionDigits: 1 });
+      document.getElementById('traffic-active-days').textContent = data.length.toLocaleString('fr-HT');
 
-      data.forEach(item => {
-        const dayKey = new Date(item.date).toLocaleDateString('en-CA');
-        if (!dailyTraffic.has(dayKey)) {
-          dailyTraffic.set(dayKey, {
-            totalVisits: 0,
-            pages: {}
-          });
-        }
+      tableBody.innerHTML = data.map((day) => {
+        const dayDate = new Date(`${day.traffic_day}T12:00:00`);
+        const displayDate = Number.isNaN(dayDate.getTime())
+          ? escapeTrafficHtml(day.traffic_day)
+          : dayDate.toLocaleDateString('fr-HT', { year: 'numeric', month: 'short', day: 'numeric' });
+        const page = day.top_page
+          ? `${escapeTrafficHtml(day.top_page)} (${(Number(day.top_page_views) || 0).toLocaleString('fr-HT')})`
+          : '—';
 
-        const dayStats = dailyTraffic.get(dayKey);
-        const visitCount = Number(item.visit_count || 0);
-        dayStats.totalVisits += visitCount;
-
-        const page = item.page || 'Tout paj';
-        dayStats.pages[page] = (dayStats.pages[page] || 0) + visitCount;
-      });
-
-      const rows = Array.from(dailyTraffic.entries())
-        .sort((a, b) => b[0].localeCompare(a[0]))
-        .map(([dayKey, stats]) => {
-          const topPage = Object.entries(stats.pages).sort((a, b) => b[1] - a[1])[0];
-          const displayDate = new Date(dayKey + 'T00:00:00').toLocaleDateString('fr-FR');
-
-          return `
-            <tr>
-              <td>${displayDate}</td>
-              <td>${stats.totalVisits}</td>
-              <td>${topPage ? `${topPage[0]} (${topPage[1]})` : '—'}</td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      tableBody.innerHTML = rows;
+        return `<tr>
+          <td>${displayDate}</td>
+          <td>${(Number(day.unique_visitors) || 0).toLocaleString('fr-HT')}</td>
+          <td>${(Number(day.page_views) || 0).toLocaleString('fr-HT')}</td>
+          <td class="traffic-page">${page}</td>
+        </tr>`;
+      }).join('');
+      status.textContent = `Rezilta pou ${days} dènye jou yo. Vizitè inik yo konte yon sèl fwa pou chak peryòd.`;
     } catch (error) {
-      console.error(error);
-      tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#64748b; padding:20px;">Erè rechaje trafik. Gade konsole a.</td></tr>';
+      console.error('Unable to load site traffic:', error);
+      status.textContent = 'Done yo pa chaje. Verifye migrasyon Supabase site traffic analytics la ak dwa administratè a, epi eseye ankò.';
+      tableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#64748b; padding:20px;">Pa kapab chaje done trafik yo.</td></tr>';
+    } finally {
+      refreshButton.disabled = false;
     }
+  }
+
+  function escapeTrafficHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
   }
 
   async function saveBoostCodeToDb() {

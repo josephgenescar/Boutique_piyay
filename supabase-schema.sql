@@ -188,9 +188,11 @@ CREATE TABLE IF NOT EXISTS site_traffic (
   date timestamptz DEFAULT now(),
   page text,
   visit_count integer DEFAULT 0,
+  visitor_id uuid,
   seller_id uuid REFERENCES profiles(id)
 );
 CREATE INDEX IF NOT EXISTS idx_site_traffic_seller_id ON site_traffic(seller_id);
+CREATE INDEX IF NOT EXISTS idx_site_traffic_date_visitor ON site_traffic(date, visitor_id);
 
 -- Optional wallet support used by netlify/functions/wallet.js
 CREATE TABLE IF NOT EXISTS wallets (

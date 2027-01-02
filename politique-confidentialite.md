@@ -16,7 +16,7 @@ Nan **Boutique Piyay**, nou bay konfidansyalite ou anpil enpòtans. Paj sa a esp
 Pou nou ka ba ou yon bon sèvis, nou kolekte kèk enfòmasyon lè w ap itilize sit la :
 *   **Pou Vendeur :** Non konplè, adrès email, nimewo WhatsApp, ak enfòmasyon sou pwodwi w ap vann yo.
 *   **Pou Client :** Lè w ap fè yon kòmand, ou bay non ou, nimewo telefòn ou, ak adrès livrezon ou.
-*   **Done Teknik :** Nou ka kolekte adrès IP ou ak tip navigatè w ap sèvi a pou nou ka amelyore vitès sit la.
+*   **Done Teknik :** Pou analiz trafik, nou konte paj ou vizite yo ak yon id owaza ki rete sou aparèy ou. Nou pa anrejistre adrès IP oswa tip navigatè w pou analiz sa a.
 
 ### 2. Kijan nou sèvi ak done sa yo
 Enfòmasyon nou kolekte yo sèvi pou :
